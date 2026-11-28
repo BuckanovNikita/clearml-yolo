@@ -49,6 +49,13 @@ from clearml_yolo.adapters.observability.diagnostics import (
     log_exception_safely,
 )
 from clearml_yolo.adapters.observability.tracing import trace_operation, trace_task
+from clearml_yolo.adapters.runtime.tracking_owner import (
+    OWNER_PID_ENV as OWNER_PID_ENV,  # noqa: PLC0414 - public SDK callback compatibility
+)
+from clearml_yolo.adapters.runtime.tracking_owner import (
+    OWNER_TASK_ENV as OWNER_TASK_ENV,  # noqa: PLC0414 - public SDK callback compatibility
+)
+from clearml_yolo.adapters.runtime.tracking_owner import is_tracking_worker as _is_worker
 from clearml_yolo.adapters.storage.file_io import atomic_write_text
 from clearml_yolo.adapters.storage.filesystem import temporary_root
 from clearml_yolo.application.contracts import (
@@ -68,8 +75,6 @@ from clearml_yolo.core.redaction import (
     sensitive_key as _sensitive_key,
 )
 
-OWNER_PID_ENV = "CY_CLEARML_OWNER_PID"
-OWNER_TASK_ENV = "CY_CLEARML_OWNER_TASK_ID"
 REDACTED = "<redacted>"
 
 DEFAULT_PROJECT_NAME = "clearml-yolo"
@@ -276,16 +281,6 @@ class _SignalExit(SystemExit):
     def __init__(self, signum: int) -> None:
         self.signum = signum
         super().__init__(128 + signum)
-
-
-def _is_worker() -> bool:
-    owner_pid = os.environ.get(OWNER_PID_ENV)
-    if owner_pid and os.environ.get(OWNER_TASK_ENV) and owner_pid != str(os.getpid()):
-        return True
-    local_rank = os.environ.get("LOCAL_RANK")
-    if local_rank is not None and local_rank != "-1" and not (owner_pid and os.environ.get(OWNER_TASK_ENV)):
-        raise ValueError("Top-level LOCAL_RANK launches are unsupported; invoke the cy command directly")
-    return False
 
 
 def _failure_name(error: BaseException) -> str:

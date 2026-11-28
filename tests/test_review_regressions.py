@@ -148,3 +148,17 @@ def test_baseline_whole_name_anchor_with_pcre(name: str, matched: bool) -> None:
     )
     assert result.returncode in (0, 1), result.stderr.decode()
     assert (result.returncode == 0) is matched
+
+
+def test_unowned_top_level_rank_fails_in_tracking_and_native_setup(monkeypatch: pytest.MonkeyPatch) -> None:
+    from clearml_yolo.adapters.clearml.session import init_task
+    from clearml_yolo.adapters.integrations.native_runtime import validate_owner_environment
+    from clearml_yolo.application.contracts import ClearMLConfig
+
+    monkeypatch.setenv("LOCAL_RANK", "0")
+    monkeypatch.delenv("CY_CLEARML_OWNER_PID", raising=False)
+    monkeypatch.delenv("CY_CLEARML_OWNER_TASK_ID", raising=False)
+    with pytest.raises(ValueError, match="Top-level LOCAL_RANK"):
+        init_task(ClearMLConfig(), "train")
+    with pytest.raises(ValueError, match="Top-level LOCAL_RANK"):
+        validate_owner_environment()

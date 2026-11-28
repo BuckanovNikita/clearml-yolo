@@ -399,6 +399,8 @@ ignore_imports =
     clearml_yolo.adapters.integrations.native_ddp -> clearml_yolo.adapters.clearml.session
     clearml_yolo.adapters.integrations.native_ddp -> clearml_yolo.adapters.clearml.deadline
     clearml_yolo.adapters.integrations.native_runtime -> clearml_yolo.adapters.clearml.session
+    clearml_yolo.adapters.clearml.session -> clearml_yolo.adapters.runtime.tracking_owner
+    clearml_yolo.adapters.integrations.native_runtime -> clearml_yolo.adapters.runtime.tracking_owner
     clearml_yolo.adapters.integrations.native_runtime -> clearml_yolo.adapters.runtime.bootstrap
     clearml_yolo.adapters.integrations.training -> clearml_yolo.adapters.clearml.native
     clearml_yolo.adapters.integrations.training -> clearml_yolo.adapters.clearml.session

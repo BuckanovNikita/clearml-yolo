@@ -11,10 +11,15 @@ from typing import Any, cast
 from clearml_yolo.adapters.observability.capture import append_scalar
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.runtime.bootstrap import runtime_environment
+from clearml_yolo.adapters.runtime.tracking_owner import (
+    OWNER_PID_ENV as OWNER_PID_ENV,  # noqa: PLC0414 - public SDK callback compatibility
+)
+from clearml_yolo.adapters.runtime.tracking_owner import (
+    OWNER_TASK_ENV as OWNER_TASK_ENV,  # noqa: PLC0414 - public SDK callback compatibility
+)
+from clearml_yolo.adapters.runtime.tracking_owner import is_tracking_worker as _is_worker
 from clearml_yolo.adapters.storage.filesystem import initialize_filesystem
 
-OWNER_PID_ENV = "CY_CLEARML_OWNER_PID"
-OWNER_TASK_ENV = "CY_CLEARML_OWNER_TASK_ID"
 _FINAL_EVALUATION: ContextVar[bool] = ContextVar("native_final_evaluation", default=False)
 _SCALAR_CALLBACK: ContextVar[bool] = ContextVar("native_scalar_callback", default=False)
 _REPLAYED_SCALARS: ContextVar[bool] = ContextVar("native_replayed_scalars", default=False)
@@ -38,16 +43,6 @@ def release_training_memory() -> None:
             torch.cuda.synchronize()
         with trace_operation("gpu.memory.empty_cache", cleanup=True):
             torch.cuda.empty_cache()
-
-
-def _is_worker() -> bool:
-    owner_pid = os.environ.get(OWNER_PID_ENV)
-    if owner_pid and os.environ.get(OWNER_TASK_ENV) and owner_pid != str(os.getpid()):
-        return True
-    local_rank = os.environ.get("LOCAL_RANK")
-    if local_rank is not None and local_rank != "-1" and not (owner_pid and os.environ.get(OWNER_TASK_ENV)):
-        raise ValueError("Top-level LOCAL_RANK launches are unsupported; invoke the cy command directly")
-    return False
 
 
 def validate_owner_environment() -> None:
