@@ -12,7 +12,7 @@ stays the final, optional field so positional construction remains valid.
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from os import stat_result
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -33,7 +33,7 @@ from clearml_yolo.application.contracts import (
     TrainResult,
     VocabularyReport,
 )
-from clearml_yolo.core.comparison.assemble import ComparisonTables
+from clearml_yolo.core.comparison.tables import ComparisonTables
 from clearml_yolo.core.evaluation.models import (
     ComputedEvaluation,
     DetectionMetrics,
@@ -47,6 +47,7 @@ from clearml_yolo.core.models import CheckpointMetadata
 from clearml_yolo.core.pipeline_outcome import PipelineOutcome
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt, PublicationRequest
 from clearml_yolo.core.report_counts import TrainingCountIssue
+from clearml_yolo.entrypoints.comparison_defaults import default_comparison
 
 Stage = Literal["train", "predict"]
 ResultProducer = Literal["predict", "metrics", "compare"]
@@ -527,3 +528,4 @@ class WorkflowDependencies:
     exporter: DetectorExporter | None = None
     ground_truth_repository: GroundTruthRepository | None = None
     validate_published_csv: Callable[[Path], None] | None = None
+    default_comparison: PairedComparisonEngine = field(default_factory=default_comparison, kw_only=True)

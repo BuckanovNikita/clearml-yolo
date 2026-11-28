@@ -281,3 +281,5 @@ Update the affected decision in the PR that changes its behavior. Trace a comman
 When documentation and implementation disagree, record both accounts beside the rule. Reuse the exact open issue with its current owner and status. Otherwise open a Triage issue in the clearml-yolo project and assign it to the requester. Update the decision in the resolving PR.
 
 Keep an active decision's identifier through a rename. Remove obsolete sections and their navigation entries. When the entire capability is retired, its identifier becomes available for reuse. Git preserves previous wording. Attribute historical reasoning only when its source records it.
+
+The comparison adapter uses digital-metrics for all paired bootstrap, McNemar and Benjamini–Hochberg calculations. The two historical Python entry modules and the constructor default are explicit composition boundaries. Application and core internals use the inward result and table types.

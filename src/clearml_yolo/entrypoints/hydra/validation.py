@@ -48,7 +48,7 @@ from clearml_yolo.application.use_cases.pipeline import (
 from clearml_yolo.application.use_cases.predict import require_prediction_model
 from clearml_yolo.application.use_cases.report import report as run_report
 from clearml_yolo.application.use_cases.train import reject_csv_resume, require_training_model
-from clearml_yolo.core.comparison.significance import validate_q
+from clearml_yolo.core.comparison.results import validate_q
 from clearml_yolo.core.datasets import csv_dataset_policy
 from clearml_yolo.core.evaluation.models import EvaluationConfig
 from clearml_yolo.core.evaluation.policy import validate_evaluation_image_name

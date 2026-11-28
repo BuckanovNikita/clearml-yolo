@@ -21,6 +21,13 @@ layers =
     clearml_yolo.application
     clearml_yolo.core
 
+
+# Public compatibility functions and the default for manually constructed workflow bundles.
+ignore_imports =
+    clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults
+
 [importlinter:contract:adapters-depend-only-on-application-ports-and-contracts]
 name = Adapters depend only on application ports and contracts
 type = forbidden
@@ -480,6 +487,13 @@ layers =
     core
 exhaustive = true
 
+
+# Public compatibility functions and the default for manually constructed workflow bundles.
+ignore_imports =
+    clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults
+
 [importlinter:contract:exhaustive-adapter-responsibility-classification]
 name = Exhaustive adapter responsibility classification
 type = layers
@@ -520,7 +534,7 @@ type = layers
 containers =
     clearml_yolo.entrypoints
 layers =
-    options:batch_estimate:batch_estimate_worker:compare:composition:config_tree:dedup:download_weights:export:ground_truth:hydra:metrics:pipeline:predict:report:train:val
+    comparison_defaults:options:batch_estimate:batch_estimate_worker:compare:composition:config_tree:dedup:download_weights:export:ground_truth:hydra:metrics:pipeline:predict:report:train:val
 exhaustive = true
 
 [importlinter:contract:product-no-test-dependencies]
@@ -820,3 +834,17 @@ forbidden_modules =
     torch
     clearml
     ultralytics
+
+
+[importlinter:contract:legacy-comparison-entrypoints]
+name = Product internals use the inward comparison tables and port
+type = forbidden
+source_modules =
+    clearml_yolo.application
+    clearml_yolo.core
+    clearml_yolo.adapters
+    clearml_yolo.entrypoints
+forbidden_modules =
+    clearml_yolo.core.comparison.assemble
+    clearml_yolo.core.comparison.significance
+allow_indirect_imports = true

@@ -37,8 +37,8 @@ from clearml_yolo.application.ports import (
     WorkflowDependencies,
 )
 from clearml_yolo.core import artifact_names
-from clearml_yolo.core.comparison.assemble import ComparisonTables, build_comparison_rows
-from clearml_yolo.core.comparison.significance import validate_q
+from clearml_yolo.core.comparison.tables import ComparisonTables
+from clearml_yolo.core.comparison.results import validate_q
 from clearml_yolo.core.evaluation.models import EvaluatedSplit, EvaluationConfig
 from clearml_yolo.core.evaluation.policy import (
     classes_from_ground_truth,
@@ -768,7 +768,7 @@ def compare(
             comparison = (
                 deps.evaluation.compare_outcomes
                 if isinstance(deps.evaluation, PairedComparisonEngine)
-                else build_comparison_rows
+                else deps.default_comparison.compare_outcomes
             )
             tables = comparison(
                 baseline_evaluated.outcome,

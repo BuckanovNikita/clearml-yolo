@@ -1,27 +1,19 @@
-"""Bridge digital-metrics paired statistics into the application's comparison policy.
-
-Only the numerical tests come from the library: ``compare_paired`` supplies the precision
-test, the recall interval and the recall test, and ``adjust_benjamini_hochberg`` the
-correction. Class eligibility, the split-wide Benjamini-Hochberg family and the pooled
-population stay in ``core.comparison.assemble``, so this module only slices rows to the class
-under test and must not decide eligibility or change the family. The capability is optional:
-an evaluation engine without ``compare_outcomes`` falls back to the core
-``build_comparison_rows`` path, which must produce the same tables and callback order.
-"""
+"""Paired tests and multiplicity adjustment supplied by digital-metrics."""
 
 from collections.abc import Callable, Sequence
 
-from digital_metrics.comparison import adjust_benjamini_hochberg, compare_paired
+import pandas as pd
+from digital_metrics import comparison as numerical
 
-from clearml_yolo.core.comparison.assemble import (
+from clearml_yolo.core.comparison.results import BHResult, TestResult
+from clearml_yolo.core.comparison.tables import (
     ComparisonTables,
     build_comparison_rows_with_statistics,
 )
-from clearml_yolo.core.comparison.significance import TestResult
 from clearml_yolo.core.evaluation.models import SplitOutcome
 
 
-class _Statistics:
+class DefaultStatistics:
     def test_pair(
         self,
         baseline: SplitOutcome,
@@ -40,7 +32,7 @@ class _Statistics:
             baseline_preds = baseline_preds[baseline_preds["instance_label"] == class_name]
             candidate_gt = candidate_gt[candidate_gt["instance_label"] == class_name]
             candidate_preds = candidate_preds[candidate_preds["instance_label"] == class_name]
-        result = compare_paired(
+        result = numerical.compare_paired(
             baseline_gt,
             baseline_preds,
             candidate_gt,
@@ -57,7 +49,7 @@ class _Statistics:
         )
 
     def adjust(self, p_values: Sequence[float], q: float) -> list[float]:
-        return list(adjust_benjamini_hochberg(p_values, q).adjusted_p_values)
+        return list(numerical.adjust_benjamini_hochberg(p_values, q).adjusted_p_values)
 
 
 def compare_outcomes(
@@ -80,7 +72,7 @@ def compare_outcomes(
     return build_comparison_rows_with_statistics(
         baseline,
         candidate,
-        statistics=_Statistics(),
+        statistics=DefaultStatistics(),
         thresholds_baseline=thresholds_baseline,
         thresholds_candidate=thresholds_candidate,
         images=images,
@@ -93,3 +85,48 @@ def compare_outcomes(
         diagnostic=diagnostic,
         summary=summary,
     )
+
+
+def mcnemar_recall(
+    baseline_detected: pd.Series,
+    candidate_detected: pd.Series,
+    *,
+    diagnostic: Callable[[str], None] | None = None,
+) -> TestResult:
+    result = numerical.mcnemar_recall(baseline_detected, candidate_detected, diagnostic=diagnostic)
+    return TestResult.model_validate(result.model_dump())
+
+
+def bootstrap_precision_delta(
+    baseline_pred_status: pd.DataFrame,
+    candidate_pred_status: pd.DataFrame,
+    images: Sequence[str],
+    *,
+    iterations: int = 10_000,
+    seed: int = 0,
+    diagnostic: Callable[[str], None] | None = None,
+) -> TestResult:
+    result = numerical.bootstrap_precision_delta(
+        baseline_pred_status, candidate_pred_status, images, iterations=iterations, seed=seed, diagnostic=diagnostic
+    )
+    return TestResult.model_validate(result.model_dump())
+
+
+def bootstrap_recall_delta(
+    baseline_gt_status: pd.DataFrame,
+    candidate_gt_status: pd.DataFrame,
+    images: Sequence[str],
+    *,
+    iterations: int = 10_000,
+    seed: int = 0,
+    diagnostic: Callable[[str], None] | None = None,
+) -> TestResult:
+    result = numerical.bootstrap_recall_delta(
+        baseline_gt_status, candidate_gt_status, images, iterations=iterations, seed=seed, diagnostic=diagnostic
+    )
+    return TestResult.model_validate(result.model_dump())
+
+
+def adjust_benjamini_hochberg(p_values: Sequence[float], q: float = 0.05) -> BHResult:
+    result = numerical.adjust_benjamini_hochberg(p_values, q)
+    return BHResult.model_validate(result.model_dump())

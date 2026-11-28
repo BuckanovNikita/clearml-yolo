@@ -201,3 +201,5 @@ top-level paths: `CLAUDE.md`, `GLOSSARY.md`, `docs/` (`docs/feature/*.md`,
 `.claude/skills`, `.pre-commit-config.yaml`, `scripts/git-hook.sh`, `scripts/install-hooks.sh`.
 The current `GLOSSARY.md` and `docs/` are the user glossary and user documentation written after
 that commit, not the removed files.
+
+The legacy `core.comparison.assemble` and `core.comparison.significance` Python entry points compose the same numerical adapter used by `cy-compare`. Numerical work belongs to digital-metrics. Table assembly, model vocabulary, split-wide adjustment family selection and pooled-row exclusion belong to CY. The dependency constructor supplies an adapter for evaluation engines without paired comparison.

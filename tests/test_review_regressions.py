@@ -16,7 +16,7 @@ from clearml_yolo.adapters.integrations.native_runtime import _is_worker
 from clearml_yolo.adapters.storage.filesystem import initialize_filesystem
 from clearml_yolo.adapters.yolo.ground_truth import _image_size, _parse_label_file
 from clearml_yolo.core import artifact_names
-from clearml_yolo.core.comparison.assemble import _verdict
+from clearml_yolo.core.comparison.tables import _verdict
 from clearml_yolo.core.comparison.significance import adjust_benjamini_hochberg
 from clearml_yolo.core.evaluation.models import EvaluationConfig
 from workflow_dependencies import (
