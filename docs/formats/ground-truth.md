@@ -7,7 +7,7 @@
 - Пишет: [`cy-ground-truth`](../commands/cy-ground-truth.md) из YOLO-датасета (см. [Датасеты](datasets.md)), или вы сами.
 - Читают: [`cy-train`](../commands/cy-train.md) и [`cy`](../commands/cy.md) (полная проверка, описанная ниже), [`cy-export`](../commands/cy-export.md) при проверке модели (та же проверка, но обязателен только проверяемый split), [`cy-predict`](../commands/cy-predict.md) (берёт `image_path` и `split`), [`cy-metrics`](../commands/cy-metrics.md) и [`cy-compare`](../commands/cy-compare.md) (сопоставляют предсказания по `image_name`), [`cy-val`](../commands/cy-val.md) (предсказания и метрики подряд).
 
-Ключ `ground_truth` принимает путь к CSV или ссылку на ClearML Dataset ([ClearML dataset reference](../../GLOSSARY.md#clearml-dataset-reference)). Датасет ClearML должен быть финализирован и содержать только один файл `dataset.csv` в корне; изображения храните вне датасета. CSV из датасета ClearML скачивается в локальный кэш, и относительный `image_path` отсчитывается от каталога этой копии, поэтому в таком CSV указывайте абсолютные пути к изображениям. Для локального пути команда пишет предупреждение `Using local ground-truth CSV ...; prefer a ClearML dataset reference for versioned annotations.`
+Ключ `ground_truth` принимает путь к CSV или ссылку на ClearML Dataset ([ClearML dataset reference](../../GLOSSARY.md#clearml-dataset-reference)). В финализированном датасете ClearML допустимы три точных набора корневых файлов: один `dataset.csv`; комплект cveta2 из `dataset.csv`, `dataset.yaml` и `tasks.yaml`; тот же комплект с `sources.tar.gz`. В обоих комплектах в `dataset.yaml` обязательно поле верхнего уровня `schema_version: 1` (целое число). CY запрашивает только CSV и метаданные версии. Изображения должны быть доступны на машине запуска. CSV из датасета ClearML скачивается в локальный кэш, и относительный `image_path` отсчитывается от каталога этой копии, поэтому в таком CSV указывайте абсолютные пути к изображениям. Для локального пути команда пишет предупреждение `Using local ground-truth CSV ...; prefer a ClearML dataset reference for versioned annotations.`
 
 Ссылка на ClearML Dataset записывается так:
 
@@ -92,7 +92,7 @@ c.jpg,images/test/c.jpg,car,240,120,400,360,test
 6. Каждое изображение открывается. Допустимые расширения: `avif`, `bmp`, `dng`, `heic`, `heif`, `jp2`, `jpeg`, `jpg`, `mpo`, `png`, `tif`, `tiff`, `webp`. Обе стороны не меньше 10 пикселей. Для JPEG с поворотом в EXIF (значения 6 и 8) ширина и высота меняются местами.
 7. Каждая рамка проверяется по размерам изображения.
 
-Рамка с ошибкой не останавливает обучение: она отбрасывается, а в лог пишется `Invalid bounding boxes dropped: N`. Причины для такой рамки: `missing label` (есть координаты, но пустой `instance_label`), `incomplete coordinates`, `coordinates must be numeric`, `coordinates must be finite`, `box width and height must be positive`, `coordinates are outside image bounds 0..W x 0..H`. Список отброшенных рамок с номерами строк попадает в `preparation.json` (см. [Датасеты](datasets.md)). Если в классе не осталось ни одной рамки в `train`, команда пишет предупреждение `Class 'car' has no valid training examples`.
+При загрузке исходного CSV команда сначала проверяет формат v1. Неполные, нечисловые, бесконечные, отрицательные координаты и рамки нулевой или отрицательной площади приводят к ошибке входного файла. Последующая проверка размеров открытого изображения применяется к прошедшим входную проверку рамкам. При подготовке рабочей копии рамка за границей изображения не останавливает обучение: она отбрасывается, а в лог пишется `Invalid bounding boxes dropped: N`. Причины для такой рамки: `missing label` (есть координаты, но пустой `instance_label`), `incomplete coordinates`, `coordinates must be numeric`, `coordinates must be finite`, `box width and height must be positive`, `coordinates are outside image bounds 0..W x 0..H`. Список отброшенных рамок с номерами строк попадает в `preparation.json` (см. [Датасеты](datasets.md)). Если в классе не осталось ни одной рамки в `train`, команда пишет предупреждение `Class 'car' has no valid training examples`.
 
 При обучении рабочая копия датасета ([prepared dataset copy](../../GLOSSARY.md#prepared-dataset-copy)) привязана к содержимому CSV (см. [Датасеты](datasets.md)). Пока CSV не изменился, повторный запуск берёт готовую копию и шаги 1–7 не повторяет; проверяется только наличие изображений в обязательных split и то, что среди классов копии нет `background`. Копию с таким классом могла собрать версия CY, которая ещё не отклоняла это имя. Тогда команда отклоняет файл тем же сообщением, что и шаг 4, а копию не удаляет.
 
@@ -131,7 +131,7 @@ c.jpg,images/test/c.jpg,car,240,120,400,360,test
 | --- | --- |
 | `Ground-truth ClearML dataset must be finalized` | Датасет не финализирован |
 | `Ground-truth ClearML dataset requires root dataset.csv` | В корне датасета нет `dataset.csv` |
-| `Ground-truth ClearML dataset must contain only root dataset.csv; store images and other files outside the dataset` | Кроме `dataset.csv` в датасете есть другие файлы |
+| `Unsupported dataset inventory` | Состав датасета отличается от допустимых наборов файлов |
 
 При предсказании, метриках и сравнении:
 

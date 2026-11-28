@@ -52,6 +52,7 @@ dependencies = [
     "torchvision>=0.28.0",
     "onnx==1.23.2",
     "onnxruntime==1.31.0",
+    "detection-dataset-contract @ git+ssh://git@github.com/BuckanovNikita/detection-dataset-contract.git@v1.0.0",
 ]
 
 [project.scripts]
@@ -101,6 +102,11 @@ dev = [
     "deptry>=0.23",
     "psutil>=7.2",
 ]
+
+[[tool.mypy.overrides]]
+module = "detection_dataset_contract"
+# The tagged release has annotated public functions but no py.typed marker.
+follow_untyped_imports = true
 
 [tool.mypy]
 python_version = "3.12"

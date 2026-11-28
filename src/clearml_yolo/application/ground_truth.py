@@ -49,11 +49,14 @@ def resolve_ground_truth(
             "Using local ground-truth CSV {}; prefer a ClearML dataset reference for versioned annotations.",
             normalized,
         )
-        return ResolvedGroundTruth(path=normalized)
-    if deps.ground_truth_repository is None:
+        resolved = ResolvedGroundTruth(path=normalized)
+    elif deps.ground_truth_repository is None:
         raise ValueError("This dependency bundle does not provide ClearML ground-truth resolution")
-    resolved = deps.ground_truth_repository.resolve(normalized)
-    if task is not None:
+    else:
+        resolved = deps.ground_truth_repository.resolve(normalized)
+    if deps.validate_published_csv is not None:
+        deps.validate_published_csv(resolved.path)
+    if task is not None and isinstance(normalized, ClearMLDatasetRef):
         deps.tracking.record_run_configuration(
             task,
             {

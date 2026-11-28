@@ -40,6 +40,7 @@ from clearml_yolo.adapters.runtime import execution_lifecycle
 from clearml_yolo.adapters.storage import (
     dataset,
     dataset_cache,
+    dataset_records,
     file_io,
     filesystem,
     identity,
@@ -244,6 +245,7 @@ def build_dependencies(
     return WorkflowDependencies(
         dataset=_DatasetStore() if selected.backend == "ultralytics" else _DetectorDatasetStore(),
         ground_truth_repository=clearml_datasets.ClearMLGroundTruthRepository(),
+        validate_published_csv=dataset_records.validate_published_csv,
         model=DetectorRunner(selected, _ModelRunner(transforms), transforms=transforms),
         repository=_ModelRepository(),
         evaluation=_EvaluationEngine(),

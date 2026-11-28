@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import cast
 
 import pandas as pd
+from detection_dataset_contract import REQUIRED_COLUMNS, ContractError, validate_rows
 from loguru import logger
 from PIL import Image
 
@@ -25,16 +26,6 @@ from clearml_yolo.core.datasets import (
 )
 from clearml_yolo.core.validation import ValidationStage, validate_dataframe
 
-REQUIRED_COLUMNS = (
-    "image_name",
-    "image_path",
-    "instance_label",
-    "bbox_x_tl",
-    "bbox_y_tl",
-    "bbox_x_br",
-    "bbox_y_br",
-    "split",
-)
 SPLITS = ("train", "val", "test")
 NATIVE_IMAGE_EXTENSIONS = frozenset(
     {
@@ -190,6 +181,19 @@ def _read_rows(source: Path) -> list[_CsvRow]:
         ValidationStage.RAW_GROUND_TRUTH,
     )
     return rows
+
+
+def validate_published_csv(path: Path) -> None:
+    """Check the input wire format before a command or cache processes its rows."""
+    source = path.expanduser().resolve()
+    try:
+        with source.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.reader(stream, strict=True)
+            validate_rows(
+                next(reader, []), reader, resolve_path=lambda value: resolved_image_path(value, source.parent)
+            )
+    except (ContractError, csv.Error, UnicodeError) as error:
+        raise ValueError(f"{source}: invalid ground-truth CSV: {error}") from error
 
 
 def validate_ground_truth_rows(source: str | Path) -> None:

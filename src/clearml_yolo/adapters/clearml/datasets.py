@@ -1,14 +1,11 @@
-"""Resolve finalized annotation datasets without modifying their CSV or media paths.
-
-Lookup uses ``only_completed=True`` and ``auto_create=False`` and requires a finalized
-dataset whose file list is exactly the root ``dataset.csv``; any other file fails before
-download. The CSV is fetched without soft links because a link would move the CSV's parent
-into the SDK archive cache and change how relative image paths resolve. The returned digest
-hashes the bytes actually downloaded. Archive transfer and caching belong to the ClearML SDK.
-"""
+"""Resolve finalized annotation datasets and retain the downloaded CSV provenance."""
 
 import hashlib
 from pathlib import Path
+
+from detection_dataset_contract import classify_inventory, validate_bundle_version
+from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.application.contracts import ClearMLDatasetRef, ResolvedGroundTruth
@@ -30,17 +27,19 @@ class ClearMLGroundTruthRepository:
             dataset = Dataset.get(**selector, only_completed=True, auto_create=False)
             if not dataset.is_final():
                 raise ValueError("Ground-truth ClearML dataset must be finalized")
-            files = set(dataset.list_files())
+            files = dataset.list_files()
             if "dataset.csv" not in files:
                 raise FileNotFoundError("Ground-truth ClearML dataset requires root dataset.csv")
-            if files != {"dataset.csv"}:
-                raise ValueError(
-                    "Ground-truth ClearML dataset must contain only root dataset.csv; "
-                    "store images and other files outside the dataset"
-                )
-            # Soft links can move the CSV's effective parent to an SDK archive cache,
-            # changing existing source-relative image-path interpretation.
-            directory = dataset.get_local_copy(files=["dataset.csv"], raise_on_error=True, use_soft_links=False)
+            inventory = classify_inventory(files)
+            selected = ["dataset.csv"] if inventory == "csv" else ["dataset.csv", "dataset.yaml"]
+            directory = dataset.get_local_copy(files=selected, raise_on_error=True, use_soft_links=False)
+            if inventory != "csv":
+                metadata_path = Path(directory) / "dataset.yaml"
+                try:
+                    metadata = YAML(typ="safe").load(metadata_path)
+                except (UnicodeError, YAMLError) as error:
+                    raise ValueError(f"Invalid bundle metadata in {metadata_path}: {error}") from error
+                validate_bundle_version(metadata)
             path = Path(directory) / "dataset.csv"
             if not path.is_file():
                 raise FileNotFoundError(f"Downloaded ClearML dataset has no dataset.csv: {path}")

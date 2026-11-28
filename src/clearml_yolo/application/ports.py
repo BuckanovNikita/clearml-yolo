@@ -526,3 +526,4 @@ class WorkflowDependencies:
     disabled_publisher: Publisher
     exporter: DetectorExporter | None = None
     ground_truth_repository: GroundTruthRepository | None = None
+    validate_published_csv: Callable[[Path], None] | None = None

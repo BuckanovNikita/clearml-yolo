@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from detection_dataset_contract import REQUIRED_COLUMNS
 from hydra import compose, initialize_config_module
 from hydra_zen import store
 from pydantic import ValidationError
@@ -55,6 +56,7 @@ def test_local_warning_only_at_original_boundary(
         lambda _: pytest.fail("local path triggered dataset lookup"),
     )
     source = tmp_path / "original.csv"
+    source.write_text(",".join(REQUIRED_COLUMNS) + "\na.png,a.png,,,,,,val\n")
     original = resolve_ground_truth(source, task=None, deps=workflow_dependencies)
     assert original.path == source
     derived = replace(original, path=tmp_path / "cleaned.csv")
@@ -99,6 +101,7 @@ def test_remote_source_records_identity_and_preserves_request(
         version="1.0.0",
         csv_sha256="digest",
     )
+    resolved.path.write_text(",".join(REQUIRED_COLUMNS) + "\na.png,a.png,,,,,,val\n")
     calls: list[ClearMLDatasetRef] = []
     records: list[dict[str, Any]] = []
 
@@ -258,3 +261,41 @@ def test_export_missing_weights_precedes_task_and_dataset_effects(
     )
     with pytest.raises(ValueError, match="requires weights"):
         export_model({}, ClearMLConfig(), tmp_path, ground_truth=ground_truth, deps=workflow_dependencies)
+
+
+@pytest.mark.parametrize("extra", [[], ["sources.tar.gz"]])
+@pytest.mark.parametrize("metadata", ["schema_version: 1", "{}", "schema_version: true", "schema_version: 2", "["])
+def test_bundle_metadata_and_csv_download(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    extra: list[str],
+    metadata: str,
+    workflow_dependencies: WorkflowDependencies,
+) -> None:
+    content = (",".join(REQUIRED_COLUMNS) + ",extra\n\n001.png,001.png,001,0,0,12,12,train\n").encode()
+    (tmp_path / "dataset.csv").write_bytes(content)
+    (tmp_path / "dataset.yaml").write_text(metadata)
+    downloads: list[dict[str, Any]] = []
+
+    def download(**kwargs: Any) -> str:
+        downloads.append(kwargs)
+        return str(tmp_path)
+
+    dataset = SimpleNamespace(
+        id="id",
+        project="p",
+        name="n",
+        version="1",
+        is_final=lambda: True,
+        list_files=lambda: ["dataset.csv", "dataset.yaml", "tasks.yaml", *extra],
+        get_local_copy=download,
+    )
+    monkeypatch.setitem(sys.modules, "clearml", SimpleNamespace(Dataset=SimpleNamespace(get=lambda **_: dataset)))
+    if metadata == "schema_version: 1":
+        resolved = resolve_ground_truth({"dataset_id": "id"}, task=None, deps=workflow_dependencies)
+        assert resolved.csv_sha256 == hashlib.sha256(content).hexdigest()
+        assert resolved.path == tmp_path / "dataset.csv"
+    else:
+        with pytest.raises(ValueError, match=r"schema_version|metadata"):
+            resolve_ground_truth({"dataset_id": "id"}, task=None, deps=workflow_dependencies)
+    assert downloads == [{"files": ["dataset.csv", "dataset.yaml"], "raise_on_error": True, "use_soft_links": False}]
