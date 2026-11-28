@@ -21,6 +21,11 @@ def test_sweep_launches_freeze_job_local_values(tmp_path: Path, command: Command
     assert worker_module(command) == f"clearml_yolo.entrypoints.{command}"
 
 
+def test_unsupported_snapshot_command_names_the_supported_workers() -> None:
+    with pytest.raises(ValueError, match=r"^Choose pipeline or train for queue execution$"):
+        worker_module("unavailable")
+
+
 def test_device_binding_preserves_cpu_and_submission_values() -> None:
     config = OmegaConf.create({"ultralytics": {"device": "cuda"}, "ultralytics_predict": {"device": "cpu"}})
     bound = bind_devices(config, 2)
