@@ -16,7 +16,7 @@ A detector run starts with an identified population, an ordered vocabulary, and 
 
 `cy-ground-truth` converts YOLO annotations to pixel corners and preserves background images as rows with empty class and coordinates. Conversion rejects a declared class named exactly `background`, even when unused, and rejects class names interpreted differently by the supported YAML readers. When test images are absent, a seeded fraction of validation images supplies the test split.
 
-An experiment resolves its local CSV or finalized ClearML Dataset once. Validate each original local or remote CSV with detection-dataset-contract v1 before training, prediction, evaluation or cache reuse. Finalized bundles require an exact inventory and explicit schema version. Fetch only the CSV and required version metadata. A stage-specific Pandera schema validates without modifying cells and reports original row labels where available. Identifiers retain their lexical spelling. During preparation, duplicate valid annotations and duplicate background rows fail. Each invalid box is dropped and counted, including repeated invalid rows. The image may remain as background.
+An experiment resolves its local CSV or finalized ClearML Dataset once. Validate each original local or remote CSV with detection-dataset-contract v1 before training, prediction, evaluation or cache reuse. Finalized bundles require an exact inventory and explicit schema version. Fetch only the CSV and required version metadata. A stage-specific Pandera schema validates without modifying cells and reports original row labels where available. Identifiers retain their lexical spelling. During preparation, duplicate valid annotations and duplicate background rows fail. Published v1 rows with invalid box geometry fail ingestion. Preparation drops and counts boxes that exceed the decoded image bounds. The image may remain as background.
 
 YOLO uses NDJSON or flat YOLO data. Other families use COCO. A locked prepared copy is keyed by CSV bytes, ordered resolved image references, format and preparation version. Replacing image bytes at an unchanged path can leave a cache hit.
 
@@ -136,6 +136,8 @@ Fixed-threshold counts use prepared predictions after optional filtering and NMS
 
 Both models infer the same split with shared requested settings. Cached predictions require compatible checkpoint, inference settings, image membership and available provenance. The split fingerprint assumes media at each path is immutable. For shared eligible classes, CY reports candidate-minus-baseline differences. An image-level paired bootstrap supplies the precision test and recall interval. Exact paired McNemar supplies the recall p-value. Benjamini–Hochberg correction covers class-level precision and recall hypotheses together within each split. The pooled result sits outside that correction family.
 
+The comparison adapter uses digital-metrics for all paired bootstrap, McNemar and Benjamini–Hochberg calculations. The two historical Python entry modules and the constructor default are explicit composition boundaries. Application and core internals use the inward result and table types.
+
 <details>
 <summary>Implementation and evidence</summary>
 
@@ -150,6 +152,8 @@ Both models infer the same split with shared requested settings. Cached predicti
 ### Report eligible populations and preserve workbook identity
 
 A pipeline with a current successful comparison passes both dashboard frames, model identities and training counts directly to the report renderer. `cy-report` and replay use the comparison manifest to find both models' saved dashboards. Eligibility uses each checkpoint's own training population. Counts below the configured minimum exclude a class. Unknown counts stay unavailable, produce warnings and remain outside aggregates. Each model aggregate uses its own eligible classes. Paired differences require shared classes and available operands.
+
+CY owns dashboard identity, original training counts and unknown-count evidence. Historical dashboards and in-process metrics tables share the report-generator builders. Renderer layout and formula coverage belongs to report-generator.
 
 The developer workbook shows metric availability. The business workbook uses fixed columns, computed values and summed example counts. Both show readable identities. Hidden metadata preserves the original workbook and a fingerprint for detecting later edits. Reversible display aliases leave scientific class keys intact.
 
@@ -208,9 +212,9 @@ A successful training stage must produce a nonempty checkpoint. If a downstream 
 
 Project writes resolve under the frozen `CY_HOME`. A task identity determines the default run directory. An explicit `run_dir` wins over `run_id`. Reusing the directory preserves existing results. Invocation scratch survives success, failure and cancellation for diagnosis. `cy-dedup` verifies matching image names, sizes, digests and bytes before replacing a duplicate with a same-filesystem reflink. A dry run can inspect an external directory.
 
-The supported scheduler boundary is `clearml_yolo.scheduling`. CY owns Hydra composition, allocation projection, native command targets and process lifecycle primitives. The queue owns snapshots, admission, lease management and recovery. One CY wheel owns both Python packages and all commands. Its worker checks a versioned identity covering both source trees and the installed environment. Drain or resubmit legacy snapshots before switching installations.
+The supported scheduler boundary is `clearml_yolo.scheduling`. CY owns Hydra composition, allocation projection, native command targets and process lifecycle primitives. The queue owns snapshots, admission, lease management and recovery. One CY wheel owns both Python packages and all commands. Its worker checks a versioned identity covering both source trees and the installed environment. Drain or resubmit legacy snapshots before switching installations. Coordination binding uses a create-only hard link so competing claims cannot overwrite the winner. Ordinary queue record updates use atomic replacement so open readers keep a complete previous revision.
 
-The Linux supervisor identifies each descendant by PID and start time before signalling it. Cancellation escalates within a deadline and checks for quiescence. cy-queue owns concurrent admission and device reservation. Direct commands reject queue controls. Workers and ranks leave task creation and uploads to the invocation owner. The local console journal retains native output, a separate publisher forwards console and scalar records, and the progress file exposes complete snapshots to observers. Trace mode adds watchdog diagnostics. Structured redaction protects published settings and remote failure status. A native process controls what it prints to the raw journal.
+The Linux supervisor identifies each descendant by PID and start time before signalling it. Cancellation escalates within a deadline and checks for quiescence. cy-queue owns concurrent admission and device reservation. Direct commands reject queue controls. The ClearML session and native runtime share the owner-PID and worker-rank check. Workers and ranks leave task creation and uploads to the invocation owner. The local console journal retains native output, a separate publisher forwards console and scalar records, and the progress file exposes complete snapshots to observers. Trace mode adds watchdog diagnostics. Structured redaction protects published settings and remote failure status. A native process controls what it prints to the raw journal.
 
 <details>
 <summary>Implementation and evidence</summary>
@@ -259,9 +263,9 @@ Change acceptance checks a clean committed tip, runs coverage and live integrati
 
 ### Install and release reviewed source
 
-Prepare the approved digital-metrics and report-generator revisions before building the worktree's local wheelhouse. The lock identifies package distributions. Verify the source revisions separately. Git installations resolve declared ranges, so test a changed dependency minimum on each supported Python minor as well as in the locked environment. CY needs the digital-metrics evaluation APIs and a requests version that scopes netrc credentials to the host. [Dependency declarations](pyproject.toml) · [Evaluation dependency](https://linear.app/sip-ds-team/issue/SIP-337) · [HTTP dependency](https://linear.app/sip-ds-team/issue/SIP-338)
+Stage the hash-verified v1 contract wheel and package the approved digital-metrics and report-generator revisions in the worktree's local wheelhouse. The lock identifies package distributions. Verify the source revisions separately. Git installations resolve declared ranges, so test a changed dependency minimum on each supported Python minor as well as in the locked environment. CY needs the digital-metrics evaluation APIs and a requests version that scopes netrc credentials to the host. [Dependency declarations](pyproject.toml) · [Evaluation dependency](https://linear.app/sip-ds-team/issue/SIP-337) · [HTTP dependency](https://linear.app/sip-ds-team/issue/SIP-338)
 
-The Linear issue identifies the change. Its PR records verification and review before human merge. The operating instructions say no CI check runs on PRs. The repository declares an automatic PR review job and a separate mention-triggered assistant workflow. Product verification runs separately. After a merge to master, semantic-release decides whether a new version is due. For a version change, the runner validates the release metadata and annotated tag and pushes both atomically. Model weight archives have their own release. [PR automation discrepancy](https://linear.app/sip-ds-team/issue/SIP-351)
+The Linear issue identifies the change. Its PR records verification and review before human merge. Pull requests build a temporary merged wheel, resolve its dependencies and run its installed workers outside the checkout. Local verification covers the full product suite. The repository also has an automatic review job and a mention-triggered assistant workflow. After a merge to master, semantic-release decides whether a new version is due. For a version change, the runner validates the release metadata and annotated tag and pushes both atomically. The existing CY release helper owns both product import roots. Model weight archives have their own release.
 
 <details>
 <summary>Implementation and evidence</summary>
@@ -281,7 +285,3 @@ Update the affected decision in the PR that changes its behavior. Trace a comman
 When documentation and implementation disagree, record both accounts beside the rule. Reuse the exact open issue with its current owner and status. Otherwise open a Triage issue in the clearml-yolo project and assign it to the requester. Update the decision in the resolving PR.
 
 Keep an active decision's identifier through a rename. Remove obsolete sections and their navigation entries. When the entire capability is retired, its identifier becomes available for reuse. Git preserves previous wording. Attribute historical reasoning only when its source records it.
-
-The comparison adapter uses digital-metrics for all paired bootstrap, McNemar and Benjamini–Hochberg calculations. The two historical Python entry modules and the constructor default are explicit composition boundaries. Application and core internals use the inward result and table types.
-
-CY owns dashboard identity, original training counts and unknown-count evidence. Historical dashboards and in-process metrics tables share the report-generator builders. Renderer layout and formula coverage belongs to report-generator.
