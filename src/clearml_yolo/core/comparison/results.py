@@ -33,6 +33,11 @@ class BHResult(BaseModel):
     q: float = 0.05
 
 
+# Preserve qualified type names in public signatures and pickles across versions.
+TestResult.__module__ = "clearml_yolo.core.comparison.significance"
+BHResult.__module__ = "clearml_yolo.core.comparison.significance"
+
+
 def validate_q(q: float) -> None:
     """Reject unsupported false discovery probabilities before computation."""
     if not math.isfinite(q) or not 0 <= q <= 1:

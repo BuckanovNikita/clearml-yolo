@@ -32,6 +32,13 @@ LABELS = ["0001", "1", "кошка"]
 IMAGES = [str(index) for index in range(8)] + ["background"]
 
 
+def test_legacy_signature_names_the_same_serializable_table_type() -> None:
+    assert inspect.signature(build_comparison_rows).return_annotation is ComparisonTables
+    assert f"{ComparisonTables.__module__}.{ComparisonTables.__qualname__}" == (
+        "clearml_yolo.core.comparison.assemble.ComparisonTables"
+    )
+
+
 def _outcome(candidate: bool, scenario: str) -> SplitOutcome:
     gt_rows: list[dict[str, object]] = []
     pred_rows: list[dict[str, object]] = []
@@ -132,10 +139,11 @@ def test_composition_exposes_optional_statistics_without_changing_dependency_con
         "exporter",
         "ground_truth_repository",
         "validate_published_csv",
+        "capture_dashboards",
         "default_comparison",
     ]
     for name, parameter in signature.parameters.items():
-        if name == "default_comparison":
+        if name in {"default_comparison", "capture_dashboards"}:
             assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
             continue
         assert parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD

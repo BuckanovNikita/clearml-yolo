@@ -61,6 +61,11 @@ class ComparisonStatistics(Protocol):
     def adjust(self, p_values: Sequence[float], q: float) -> list[float]: ...
 
 
+# Preserve qualified type names in public signatures and pickles across versions.
+ComparisonTables.__module__ = "clearml_yolo.core.comparison.assemble"
+ComparisonStatistics.__module__ = "clearml_yolo.core.comparison.assemble"
+
+
 def _rate(numerator: int, denominator: int) -> float:
     """A rate whose denominator can legitimately be zero, e.g. precision with no predictions."""
     return numerator / denominator if denominator else math.nan
