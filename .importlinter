@@ -181,6 +181,9 @@ ignore_imports =
     clearml_yolo.adapters.clearml.script -> clearml
     clearml_yolo.adapters.clearml.session -> clearml
     clearml_yolo.adapters.integrations.native_runtime -> clearml
+    clearml_yolo.scheduling.composition -> hydra
+    clearml_yolo.scheduling.composition -> hydra_zen
+    clearml_yolo.scheduling.composition -> omegaconf
     clearml_yolo.adapters.evaluation.comparison -> digital_metrics
     clearml_yolo.adapters.evaluation.pr_curves -> digital_metrics
     clearml_yolo.adapters.evaluation.scoring -> digital_metrics
@@ -469,6 +472,7 @@ type = layers
 containers =
     clearml_yolo
 layers =
+    scheduling
     entrypoints
     adapters
     application
