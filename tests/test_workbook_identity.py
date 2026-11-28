@@ -428,3 +428,55 @@ def test_valid_metadata_edits_are_rejected(tmp_path: Path, changed_part: str) ->
         workbook_identities(path)
     with pytest.raises(ValueError, match="changed after model identity annotation"):
         read_dashboard(path)
+
+
+def test_structured_and_historical_report_routes_preserve_counts_and_identities(tmp_path: Path) -> None:
+    from report_generator.v2 import MetricsTable
+
+    from clearml_yolo.adapters.reporting.count_issues import TRAIN_COLUMN
+    from clearml_yolo.adapters.reporting.reports import build_reports, build_reports_from_tables
+
+    identities = {
+        role: ModelIdentity(model_name=role, training_task_id=f"{role}-task") for role in ("candidate", "baseline")
+    }
+    paths = {role: tmp_path / f"{role}.xlsx" for role in identities}
+    tables = {}
+    for role, score in (("candidate", 0.8), ("baseline", 0.6)):
+        frame = pd.DataFrame(
+            {
+                "Класс": ["001", "dog"],
+                TRAIN_COLUMN: [30, "NA"],
+                "ap50": [score, 0.1],
+                "f1_score": [score, 0.1],
+                "perebrak": [0.1, 0.2],
+                "nedobrak": [0.1, 0.2],
+            }
+        )
+        frame.to_excel(paths[role], index=False)
+        tables[role] = MetricsTable(frame, paths[role].name, paths[role])
+        annotate_workbook(paths[role], {"model": identities[role]})
+    file_dev, file_business, dev, business = (
+        tmp_path / f"{name}.xlsx" for name in ("file-dev", "file-business", "dev", "business")
+    )
+    expected = build_reports(paths["candidate"], paths["baseline"], file_dev, file_business, None)
+    actual = build_reports_from_tables(
+        tables["candidate"],
+        tables["baseline"],
+        dev,
+        business,
+        candidate_identity=identities["candidate"],
+        baseline_identity=identities["baseline"],
+    )
+    assert actual == expected
+    assert [(issue.model, issue.class_name) for issue in actual] == [("candidate", "dog"), ("baseline", "dog")]
+    for structured, historical in ((dev, file_dev), (business, file_business)):
+        assert workbook_identities(structured) == identities
+        with deannotated_workbook(structured) as original:
+            left, right = load_workbook(original), load_workbook(historical)
+            try:
+                assert left.sheetnames == right.sheetnames
+                for left_sheet, right_sheet in zip(left, right, strict=True):
+                    assert list(left_sheet.values) == list(right_sheet.values)
+            finally:
+                left.close()
+                right.close()

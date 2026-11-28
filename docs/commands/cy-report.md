@@ -75,3 +75,7 @@ cy-report [--config-dir DIR] [--config-name NAME] [--cfg job] [KEY=VALUE ...]
 - [Книги Excel](../formats/workbooks.md)
 - [Публикация в ClearML и FiftyOne](../publication.md), [Рабочий каталог](../workspace.md)
 - [Сценарии](../scenarios.md)
+
+## Вызов из Python
+
+Для готовых таблиц `report_generator.v2.MetricsTable` используйте `clearml_yolo.adapters.reporting.reports.build_reports_from_tables(candidate, baseline, dev_path, business_path, candidate_identity=..., baseline_identity=...)`. Передайте идентификаторы моделей CY и исходную колонку количества обучающих примеров. Функция записывает обе книги и возвращает обнаруженные проблемы со счётчиками.

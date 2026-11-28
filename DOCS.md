@@ -203,3 +203,5 @@ The current `GLOSSARY.md` and `docs/` are the user glossary and user documentati
 that commit, not the removed files.
 
 The legacy `core.comparison.assemble` and `core.comparison.significance` Python entry points compose the same numerical adapter used by `cy-compare`. Numerical work belongs to digital-metrics. Table assembly, model vocabulary, split-wide adjustment family selection and pooled-row exclusion belong to CY. The dependency constructor supplies an adapter for evaluation engines without paired comparison.
+
+Structured report callers pass two per-model metrics tables and both model identities to `adapters.reporting.reports.build_reports_from_tables`. The file workflow reads and deannotates historical dashboards. Both paths partition unknown counts before the same renderer and annotate their finished workbooks.

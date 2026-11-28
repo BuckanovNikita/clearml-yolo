@@ -9,20 +9,24 @@ eligibility filter; those rows are kept for the ``Unknown training count`` and
 ``Report issues`` sheets appended afterwards. The developer builder presents availability
 counts below each table. The business builder writes its one fixed-column layout, which
 shows no availability counts. Reporting never chooses a statistical protocol or
-recalculates values. Identity annotation happens in the caller, after this module has
-finished writing both files.
+recalculates values. The file workflow annotates the finished outputs in its caller. Structured
+inputs supply both identities directly to this adapter.
 """
 
 from pathlib import Path
+from typing import Protocol
 
+import pandas as pd
 from loguru import logger
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.reporting.count_issues import annotate_count_issues, partition_counts
 from clearml_yolo.adapters.reporting.workbook_identity import (
+    annotate_workbook,
     deannotated_workbook,
 )
 from clearml_yolo.adapters.storage.filesystem import write_path
+from clearml_yolo.core.identity import ModelIdentity
 from clearml_yolo.core.report_counts import TrainingCountIssue
 
 
@@ -34,47 +38,82 @@ def build_reports(
     business_path: Path,
     config_path: str | Path | None,
 ) -> tuple[TrainingCountIssue, ...]:
-    dev_path = write_path(dev_path)
-    business_path = write_path(business_path)
-    with trace_operation("report.backend.import"):
-        from report_generator.config import Config
-        from report_generator.v2 import (
-            BusinessReportBuilder,
-            DevReportBuilder,
-            PresentationOptions,
-            read_metrics_table,
-        )
+    from report_generator.v2 import read_metrics_table
 
-    with trace_operation("report.config.load"):
-        config = Config.load(config_path) if config_path else Config.load()
     with (
         deannotated_workbook(candidate) as candidate_source,
         deannotated_workbook(baseline) as baseline_source,
+        trace_operation("report.workbooks.read"),
     ):
-        with trace_operation("report.workbooks.read"):
-            candidate_reader = read_metrics_table(candidate_source)
-            baseline_reader = read_metrics_table(baseline_source)
-            for role, table in (("candidate", candidate_reader), ("baseline", baseline_reader)):
-                if not {"ap50", "f1_score"}.intersection(table.frame.columns):
-                    raise ValueError(
-                        f"The {role} input is not a per-model metrics dashboard: "
-                        f"{table.source_name}. Use the candidate and baseline dashboards, "
-                        "not the statistical comparison workbook."
-                    )
-            partitions = (
-                partition_counts(candidate_reader, "candidate"),
-                partition_counts(baseline_reader, "baseline"),
+        return _render_tables(
+            read_metrics_table(candidate_source),
+            read_metrics_table(baseline_source),
+            dev_path,
+            business_path,
+            config_path,
+        )
+
+
+class ReportTable(Protocol):
+    """A per-model report-generator metrics table."""
+
+    @property
+    def frame(self) -> pd.DataFrame: ...
+
+    @property
+    def source_name(self) -> str: ...
+
+    @property
+    def source_path(self) -> Path | None: ...
+
+
+def build_reports_from_tables(
+    candidate: ReportTable,
+    baseline: ReportTable,
+    dev_path: Path,
+    business_path: Path,
+    config_path: str | Path | None = None,
+    *,
+    candidate_identity: ModelIdentity,
+    baseline_identity: ModelIdentity,
+) -> tuple[TrainingCountIssue, ...]:
+    """Render complete per-model tables and annotate both results with their identities."""
+    issues = _render_tables(candidate, baseline, dev_path, business_path, config_path)
+    identities = {"candidate": candidate_identity, "baseline": baseline_identity}
+    for path in (dev_path, business_path):
+        annotate_workbook(path, identities)
+    return issues
+
+
+def _render_tables(
+    candidate: ReportTable,
+    baseline: ReportTable,
+    dev_path: Path,
+    business_path: Path,
+    config_path: str | Path | None,
+) -> tuple[TrainingCountIssue, ...]:
+    from report_generator.config import Config
+    from report_generator.v2 import BusinessReportBuilder, DevReportBuilder, PresentationOptions
+
+    dev_path = write_path(dev_path)
+    business_path = write_path(business_path)
+    for role, table in (("candidate", candidate), ("baseline", baseline)):
+        if not {"ap50", "f1_score"}.intersection(table.frame.columns):
+            raise ValueError(
+                f"The {role} input is not a per-model metrics dashboard: "
+                f"{table.source_name}. Use the candidate and baseline dashboards, "
+                "not the statistical comparison workbook."
             )
-            candidate_reader, baseline_reader = (partition.table for partition in partitions)
-        with trace_operation("report.developer.build", context={"path": str(dev_path)}):
-            DevReportBuilder(
-                candidate_reader,
-                baseline_reader,
-                config,
-                presentation=PresentationOptions(counts="below_table"),
-            ).build(dev_path)
-        with trace_operation("report.business.build", context={"path": str(business_path)}):
-            BusinessReportBuilder(candidate_reader, baseline_reader, config).build(business_path)
+    partitions = (partition_counts(candidate, "candidate"), partition_counts(baseline, "baseline"))
+    candidate_reader, baseline_reader = (partition.table for partition in partitions)
+    with trace_operation("report.config.load"):
+        config = Config.load(config_path) if config_path else Config.load()
+    with trace_operation("report.developer.build", context={"path": str(dev_path)}):
+        DevReportBuilder(
+            candidate_reader, baseline_reader, config, presentation=PresentationOptions(counts="below_table")
+        ).build(dev_path)
+    with trace_operation("report.business.build", context={"path": str(business_path)}):
+        BusinessReportBuilder(candidate_reader, baseline_reader, config).build(business_path)
     issues = tuple(issue for partition in partitions for issue in partition.issues)
     for path in (dev_path, business_path):
         annotate_count_issues(path, partitions)

@@ -283,3 +283,5 @@ When documentation and implementation disagree, record both accounts beside the 
 Keep an active decision's identifier through a rename. Remove obsolete sections and their navigation entries. When the entire capability is retired, its identifier becomes available for reuse. Git preserves previous wording. Attribute historical reasoning only when its source records it.
 
 The comparison adapter uses digital-metrics for all paired bootstrap, McNemar and Benjamini–Hochberg calculations. The two historical Python entry modules and the constructor default are explicit composition boundaries. Application and core internals use the inward result and table types.
+
+CY owns dashboard identity, original training counts and unknown-count evidence. Historical dashboards and in-process metrics tables share the report-generator builders. Renderer layout and formula coverage belongs to report-generator.
