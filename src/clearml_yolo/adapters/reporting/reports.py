@@ -26,6 +26,7 @@ from clearml_yolo.adapters.reporting.workbook_identity import (
     deannotated_workbook,
 )
 from clearml_yolo.adapters.storage.filesystem import write_path
+from clearml_yolo.application.contracts import PairedDashboards, ReportDashboard
 from clearml_yolo.core.identity import ModelIdentity
 from clearml_yolo.core.report_counts import TrainingCountIssue
 
@@ -83,6 +84,27 @@ def build_reports_from_tables(
     for path in (dev_path, business_path):
         annotate_workbook(path, identities)
     return issues
+
+
+def _dashboard_table(dashboard: ReportDashboard) -> ReportTable:
+    from report_generator.v2 import MetricsTable
+
+    labels = dashboard.frame.index
+    classes = [isinstance(label, str) and bool(label.strip()) and label != "Среднее" for label in labels]
+    frame = dashboard.frame.loc[classes].rename_axis("Класс").reset_index()
+    return MetricsTable(frame, dashboard.path.name, dashboard.path)
+
+
+def render_dashboards(
+    dashboards: PairedDashboards, dev_path: Path, business_path: Path, config_path: str | Path | None
+) -> tuple[TrainingCountIssue, ...]:
+    return _render_tables(
+        _dashboard_table(dashboards.candidate),
+        _dashboard_table(dashboards.baseline),
+        dev_path,
+        business_path,
+        config_path,
+    )
 
 
 def _render_tables(

@@ -12,10 +12,13 @@ from clearml_yolo.application.contracts import (
     GroundTruthInput,
     InferenceConfig,
     ModelRef,
+    PairedDashboards,
+    ReportResult,
     ResolvedGroundTruth,
 )
 from clearml_yolo.application.ground_truth import resolve_ground_truth
 from clearml_yolo.application.ports import (
+    DashboardRenderer,
     Publisher,
     ResultProducer,
     TaskHandle,
@@ -26,6 +29,7 @@ from clearml_yolo.application.use_cases.compare import compare as run_comparison
 from clearml_yolo.application.use_cases.metrics import compute_metrics
 from clearml_yolo.application.use_cases.predict import predict as run_prediction
 from clearml_yolo.application.use_cases.publication import prepare_publisher, publish_results
+from clearml_yolo.application.use_cases.report import build_reports
 from clearml_yolo.application.use_cases.report import report as run_report
 from clearml_yolo.application.use_cases.train import train as run_training
 from clearml_yolo.core.pipeline_outcome import PipelineOutcome, StageOutcome
@@ -223,6 +227,7 @@ def _compare_and_report(
     candidate_task_id: str | None = None,
     model_label: str | None = None,
     *,
+    dashboards: list[PairedDashboards] | None = None,
     deps: WorkflowDependencies,
 ) -> dict[str, Any]:
     if candidate_task_id is None:
@@ -234,6 +239,10 @@ def _compare_and_report(
         candidate = ModelRef(source="local", weights=local_weights, thresholds=thresholds, label=model_label)
     else:
         candidate = ModelRef(source="clearml", task_id=candidate_task_id)
+    captured = dashboards if dashboards is not None else []
+    comparison_deps = deps
+    if (dashboards is not None or not skip_report) and isinstance(deps.renderer, DashboardRenderer):
+        comparison_deps = replace(deps, capture_dashboards=captured.append)
     task = deps.tracking.init_task(clearml, stage="compare")
     try:
         result = run_comparison(
@@ -245,7 +254,7 @@ def _compare_and_report(
             inference=inference,
             split="test",
             evaluation=evaluation,
-            deps=deps,
+            deps=comparison_deps,
         )
     except NoBaselineModelError as error:
         deps.tracking.record_run_configuration(task, {"comparison_status": {"status": "skipped", "reason": str(error)}})
@@ -255,13 +264,7 @@ def _compare_and_report(
         return {"comparison_status": "skipped"}
     results: dict[str, Any] = {"comparison": result}
     if not skip_report:
-        results["reports"] = run_report(
-            comparison_dir=directory / COMPARISON_DIR,
-            output_dir=directory / REPORTS_DIR,
-            clearml=clearml,
-            **report_config,
-            deps=deps,
-        )
+        results["reports"] = _render_report(directory, clearml, report_config, captured, deps)
     return results
 
 
@@ -515,6 +518,7 @@ def _run_downstream(
         skip_compare,
         deps,
     )
+    dashboards: list[PairedDashboards] = []
     comparison_ready = False
     if skip_compare:
         stages.skip("comparison", "Disabled by configuration")
@@ -537,6 +541,7 @@ def _run_downstream(
                 True,
                 candidate_task_id=str(task.id) if not skip_train and task is not None else None,
                 model_label=model_label,
+                dashboards=None if skip_report else dashboards,
                 deps=deps,
             ),
         )
@@ -547,7 +552,16 @@ def _run_downstream(
                 stages.skip("comparison", "Automatic baseline unavailable")
     no_comparison_reason = _NO_REUSED_COMPARISON if skip_compare and skip_train else _NO_COMPARISON_PRODUCER
     _pipeline_report(
-        stages, results, directory, clearml, report_cfg, skip_report, comparison_ready, deps, no_comparison_reason
+        stages,
+        results,
+        directory,
+        clearml,
+        report_cfg,
+        skip_report,
+        comparison_ready,
+        deps,
+        no_comparison_reason,
+        dashboards,
     )
     if predictions_ready:
         stages.run(
@@ -624,6 +638,34 @@ def _pipeline_metrics(
     return evaluations, thresholds
 
 
+def _render_report(
+    directory: Path,
+    clearml: ClearMLConfig,
+    report_cfg: dict[str, Any],
+    dashboards: list[PairedDashboards],
+    deps: WorkflowDependencies,
+) -> ReportResult:
+    if dashboards:
+        (pair,) = dashboards
+        return build_reports(
+            pair.candidate.path,
+            pair.baseline.path,
+            directory / REPORTS_DIR,
+            clearml,
+            comparison_manifest=directory / COMPARISON_DIR / MANIFEST_NAME,
+            dashboards=pair,
+            **report_cfg,
+            deps=deps,
+        )
+    return run_report(
+        comparison_dir=directory / COMPARISON_DIR,
+        output_dir=directory / REPORTS_DIR,
+        clearml=clearml,
+        **report_cfg,
+        deps=deps,
+    )
+
+
 def _pipeline_report(
     stages: _PipelineStages,
     results: dict[str, Any],
@@ -634,6 +676,7 @@ def _pipeline_report(
     comparison_ready: bool,
     deps: WorkflowDependencies,
     no_comparison_reason: str,
+    dashboards: list[PairedDashboards],
 ) -> None:
     if skip_report:
         stages.skip("report", "Disabled by configuration")
@@ -642,13 +685,7 @@ def _pipeline_report(
     else:
         reported = stages.run(
             "report",
-            lambda: run_report(
-                comparison_dir=directory / COMPARISON_DIR,
-                output_dir=directory / REPORTS_DIR,
-                clearml=clearml,
-                **report_cfg,
-                deps=deps,
-            ),
+            lambda: _render_report(directory, clearml, report_cfg, dashboards, deps),
         )
         if reported is not None:
             results["reports"] = reported

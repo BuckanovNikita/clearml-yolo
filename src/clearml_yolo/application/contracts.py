@@ -574,6 +574,19 @@ class ComparisonManifest(BaseModel):
     candidate_identity: ModelIdentity | None = None
 
 
+@dataclass(frozen=True)
+class ReportDashboard:
+    frame: pd.DataFrame
+    path: Path
+    identity: ModelIdentity | None
+
+
+@dataclass(frozen=True)
+class PairedDashboards:
+    candidate: ReportDashboard
+    baseline: ReportDashboard
+
+
 class CompareResult(BaseModel):
     """Statistical report plus the paired inputs for developer/business reports."""
 

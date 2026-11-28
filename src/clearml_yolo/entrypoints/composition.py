@@ -161,6 +161,7 @@ class _ReportRenderer:
     workbook_identities = staticmethod(workbook_identity.workbook_identities)
     write_comparison_workbook = staticmethod(comparison_workbook.write_comparison_workbook)
     build_reports = staticmethod(reports.build_reports)
+    render_dashboards = staticmethod(reports.render_dashboards)
     write_evaluation_workbook = staticmethod(evaluation_workbook.write_evaluation_workbook)
 
 

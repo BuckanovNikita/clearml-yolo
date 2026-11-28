@@ -7,7 +7,7 @@ logging, progress and ``trace_operation``; an alternative implementation must pr
 outcome-preserving context manager there, a no-op when tracing is not needed.
 ``TrackingSession`` and ``RunStorage`` are cohesive per-invocation lifecycles: keep each
 port whole rather than splitting it to satisfy method-count rules. ``ground_truth_repository``
-stays the final, optional field so positional construction remains valid.
+retains its original position for positional callers.
 """
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -27,6 +27,7 @@ from clearml_yolo.application.contracts import (
     GroundTruthRead,
     ImageNameMode,
     ModelRef,
+    PairedDashboards,
     PreparedDataset,
     ResolvedGroundTruth,
     ScoredResolution,
@@ -256,6 +257,13 @@ class EvaluationWriter(Protocol):
     ) -> EvaluationArtifacts: ...
 
     def summarize_metrics(self, metrics: dict[str, DetectionMetrics]) -> tuple[pd.DataFrame, dict[str, float]]: ...
+
+
+@runtime_checkable
+class DashboardRenderer(Protocol):
+    def render_dashboards(
+        self, dashboards: PairedDashboards, dev_path: Path, business_path: Path, config_path: str | Path | None
+    ) -> tuple[TrainingCountIssue, ...]: ...
 
 
 class ReportRenderer(Protocol):
@@ -528,4 +536,5 @@ class WorkflowDependencies:
     exporter: DetectorExporter | None = None
     ground_truth_repository: GroundTruthRepository | None = None
     validate_published_csv: Callable[[Path], None] | None = None
+    capture_dashboards: Callable[[PairedDashboards], None] | None = field(default=None, kw_only=True)
     default_comparison: PairedComparisonEngine = field(default_factory=default_comparison, kw_only=True)

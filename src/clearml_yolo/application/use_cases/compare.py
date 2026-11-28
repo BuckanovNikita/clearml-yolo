@@ -24,6 +24,8 @@ from clearml_yolo.application.contracts import (
     InferenceConfig,
     InferenceEvidence,
     ModelRef,
+    PairedDashboards,
+    ReportDashboard,
     ResolvedModel,
     SettledInference,
     VocabularyReport,
@@ -37,8 +39,8 @@ from clearml_yolo.application.ports import (
     WorkflowDependencies,
 )
 from clearml_yolo.core import artifact_names
-from clearml_yolo.core.comparison.tables import ComparisonTables
 from clearml_yolo.core.comparison.results import validate_q
+from clearml_yolo.core.comparison.tables import ComparisonTables
 from clearml_yolo.core.evaluation.models import EvaluatedSplit, EvaluationConfig
 from clearml_yolo.core.evaluation.policy import (
     classes_from_ground_truth,
@@ -395,6 +397,13 @@ def _write_manifest(
     )
     path = destination / MANIFEST_NAME
     deps.storage.write_text(path, manifest.model_dump_json(indent=2), encoding="utf-8")
+    if deps.capture_dashboards is not None:
+        deps.capture_dashboards(
+            PairedDashboards(
+                candidate=ReportDashboard(candidate.dashboard, candidate.dashboard_path, candidate.model_identity),
+                baseline=ReportDashboard(baseline.dashboard, baseline.dashboard_path, baseline.model_identity),
+            )
+        )
     return path
 
 
