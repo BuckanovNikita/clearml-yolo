@@ -204,15 +204,13 @@ class Evidence:
 
 def environment_for(evidence: Evidence, *, instrument: bool = False) -> dict[str, str]:
     environment = dict(os.environ)
-    # Stable fresh interpreter paths: the installed editable source and these test helpers.
-    repository = Path(__file__).resolve().parents[2]
-    paths = [str(repository / "src"), str(Path(__file__).parent), str(Path(__file__).parents[1])]
+    # Child processes import the installed product. Only test helpers need an explicit path.
+    paths = [str(Path(__file__).parent), str(Path(__file__).parents[1])]
     if instrument:
         paths.insert(0, str(evidence.root / "instrumentation"))
         environment["CY_DDP_TRACE"] = str(evidence.root)
     else:
         environment.pop("CY_DDP_TRACE", None)
-    paths.append(environment.get("PYTHONPATH", ""))
     environment.update(
         CY_HOME=str(evidence.root),
         PYTHONPATH=os.pathsep.join(paths),

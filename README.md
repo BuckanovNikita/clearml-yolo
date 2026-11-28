@@ -29,7 +29,7 @@ clearml-yolo (CY) — набор консольных команд для обу
 
 ```bash
 uv venv --python 3.12
-uv pip install "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
+uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
 ```
 
 Рабочий каталог ([workspace](GLOSSARY.md#workspace), `CY_HOME`), переменные окружения (environment variable) и учётные данные ClearML и FiftyOne описаны в разделе [Установка и окружение](docs/installation.md).

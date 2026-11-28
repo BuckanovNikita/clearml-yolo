@@ -158,17 +158,21 @@ tasks:
         root={{.ROOT_DIR | shellQuote}}
         mkdir -p "$root/.tmp"
         scratch="$(mktemp -d "$root/.tmp/paired-check.XXXXXX")"
-        trap 'rm -rf -- "$scratch"' EXIT
+        outside="$(mktemp -d /tmp/cy-installed.XXXXXX)"
+        trap 'rm -rf -- "$scratch" "$outside"' EXIT
         venv="$scratch/venv"
-        UV_PROJECT_ENVIRONMENT="$venv" uv sync --locked --no-install-project
+        UV_PROJECT_ENVIRONMENT="$venv" uv sync --locked --no-dev --no-install-project
         uv build --wheel --out-dir "$scratch" "$root"
         uv pip install --python "$venv/bin/python" --no-deps "$scratch"/*.whl
         uv pip check --python "$venv/bin/python"
-        cd "$scratch"
+        cd "$outside"
+        unset PYTHONPATH
         "$venv/bin/python" -I "$root/scripts/paired_metadata.py" "$root/pyproject.toml"
-        "$venv/bin/cy-queue" --help >/dev/null
+        for command in cy cy-train cy-queue; do
+          CY_HOME="$outside" "$venv/bin/$command" --help >/dev/null
+        done
         for command in train pipeline; do
-          CY_HOME="$scratch" "$venv/bin/python" -I -m "clearml_yolo.entrypoints.$command" --cfg job ground_truth=input.csv >/dev/null
+          CY_HOME="$outside" "$venv/bin/python" -I -m "clearml_yolo.entrypoints.$command" --cfg job ground_truth=input.csv >/dev/null
         done
 
   release-validation:
