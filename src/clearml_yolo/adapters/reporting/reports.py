@@ -41,6 +41,8 @@ def build_reports(
 ) -> tuple[TrainingCountIssue, ...]:
     from report_generator.v2 import read_metrics_table
 
+    dev_path = write_path(dev_path)
+    business_path = write_path(business_path)
     with (
         deannotated_workbook(candidate) as candidate_source,
         deannotated_workbook(baseline) as baseline_source,
