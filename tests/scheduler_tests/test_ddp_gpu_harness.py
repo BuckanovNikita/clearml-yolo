@@ -25,7 +25,6 @@ def test_generated_inputs_and_native_config_compose_offline(tmp_path: Path) -> N
     (evidence.root / "request.json").write_text(json.dumps(request))
     base = environment_for(evidence)
     evidence.helper("prepare", base)
-    source = Path(__file__).resolve().parents[2] / "src"
     code = (
         "import os; from pathlib import Path; "
         "from cy_queue.core.queue import ResourceRequest; "
@@ -35,4 +34,4 @@ def test_generated_inputs_and_native_config_compose_offline(tmp_path: Path) -> N
         "ResourceRequest(devices=('GPU-a','GPU-b')),project_root=root); "
         "assert len(jobs)==1; assert 'pretrained' in jobs[0].config_json"
     )
-    evidence.command([sys.executable, "-c", code], dict(base, PYTHONPATH=f"{source}:{base['PYTHONPATH']}"))
+    evidence.command([sys.executable, "-c", code], base)
