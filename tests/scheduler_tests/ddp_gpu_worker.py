@@ -35,7 +35,7 @@ def _preflight(root: Path, request: dict[str, Any]) -> None:
         from clearml_yolo.adapters.runtime.process_tree import require_process_supervision
 
         installed = importlib.metadata.distribution("clearml-yolo")
-        owned = {Path(installed.locate_file(file)).resolve() for file in installed.files or ()}
+        owned = {Path(str(installed.locate_file(file))).resolve() for file in installed.files or ()}
         result["installed_roots"] = {module.__name__: module.__file__ for module in (clearml_yolo, cy_queue)}
         for name, location in result["installed_roots"].items():
             if location is None or Path(location).resolve() not in owned:

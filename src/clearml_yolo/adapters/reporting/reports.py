@@ -92,7 +92,8 @@ def _dashboard_table(dashboard: ReportDashboard) -> ReportTable:
     labels = dashboard.frame.index
     classes = [isinstance(label, str) and bool(label.strip()) and label != "Среднее" for label in labels]
     frame = dashboard.frame.loc[classes].rename_axis("Класс").reset_index()
-    return MetricsTable(frame, dashboard.path.name, dashboard.path)
+    table: ReportTable = MetricsTable(frame, dashboard.path.name, dashboard.path)
+    return table
 
 
 def render_dashboards(

@@ -12,7 +12,7 @@ from PIL import Image
 
 from clearml_yolo.adapters.clearml.models import _anchored
 from clearml_yolo.adapters.clearml.session import configuration_secrets, sanitize_configuration
-from clearml_yolo.adapters.integrations.native_runtime import _is_worker
+from clearml_yolo.adapters.integrations.native_runtime import validate_owner_environment
 from clearml_yolo.adapters.storage.filesystem import initialize_filesystem
 from clearml_yolo.adapters.yolo.ground_truth import _image_size, _parse_label_file
 from clearml_yolo.core import artifact_names
@@ -103,7 +103,7 @@ def test_ownerless_rank_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CY_CLEARML_OWNER_PID", raising=False)
     monkeypatch.setenv("LOCAL_RANK", "0")
     with pytest.raises(ValueError, match="LOCAL_RANK"):
-        _is_worker()
+        validate_owner_environment()
 
 
 def test_split_artifact_component_is_safe_and_collision_free() -> None:
@@ -152,7 +152,6 @@ def test_baseline_whole_name_anchor_with_pcre(name: str, matched: bool) -> None:
 
 def test_unowned_top_level_rank_fails_in_tracking_and_native_setup(monkeypatch: pytest.MonkeyPatch) -> None:
     from clearml_yolo.adapters.clearml.session import init_task
-    from clearml_yolo.adapters.integrations.native_runtime import validate_owner_environment
     from clearml_yolo.application.contracts import ClearMLConfig
 
     monkeypatch.setenv("LOCAL_RANK", "0")
