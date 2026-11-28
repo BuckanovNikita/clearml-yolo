@@ -602,6 +602,7 @@ dependencies = [
     { name = "hydra-zen" },
     { name = "loguru" },
     { name = "numpy" },
+    { name = "nvidia-ml-py" },
     { name = "omegaconf" },
     { name = "onnx" },
     { name = "onnxruntime" },
@@ -620,6 +621,7 @@ dependencies = [
     { name = "safetensors" },
     { name = "scipy" },
     { name = "tensorboard" },
+    { name = "textual" },
     { name = "timm" },
     { name = "torch" },
     { name = "torchvision" },
@@ -660,7 +662,7 @@ requires-dist = [
     { name = "calflops", specifier = ">=0.3.2" },
     { name = "clearml", specifier = ">=2.1.6" },
     { name = "cloudpickle", specifier = ">=3.1.1" },
-    { name = "detection-dataset-contract", git = "ssh://git@github.com/BuckanovNikita/detection-dataset-contract.git?rev=v1.0.0" },
+    { name = "detection-dataset-contract", specifier = "==1.0.0" },
     { name = "digital-metrics", specifier = ">=0.7.0" },
     { name = "faster-coco-eval", specifier = "==1.8.0" },
     { name = "fiftyone", specifier = ">=1.22.0,<2" },
@@ -671,6 +673,7 @@ requires-dist = [
     { name = "hydra-zen", specifier = ">=0.16.0" },
     { name = "loguru", specifier = ">=0.7.0" },
     { name = "numpy", specifier = ">=2.1.0" },
+    { name = "nvidia-ml-py", specifier = ">=12.535.77" },
     { name = "omegaconf", specifier = ">=2.3.0,<2.4" },
     { name = "onnx", specifier = "==1.23.2" },
     { name = "onnxruntime", specifier = "==1.31.0" },
@@ -689,6 +692,7 @@ requires-dist = [
     { name = "safetensors", specifier = ">=0.8.0,<0.9" },
     { name = "scipy", specifier = ">=1.14.1" },
     { name = "tensorboard", specifier = ">=2.20.0" },
+    { name = "textual", specifier = ">=0.89.0" },
     { name = "timm", specifier = "==1.0.31" },
     { name = "torch", specifier = ">=2.13.0" },
     { name = "torchvision", specifier = ">=0.28.0" },
@@ -1032,7 +1036,10 @@ wheels = [
 [[package]]
 name = "detection-dataset-contract"
 version = "1.0.0"
-source = { git = "ssh://git@github.com/BuckanovNikita/detection-dataset-contract.git?rev=v1.0.0#b4a3c1304294b8baddd4bc27f5fd9535a57778ca" }
+source = { registry = "external/wheelhouse" }
+wheels = [
+    { path = "detection_dataset_contract-1.0.0-py3-none-any.whl" },
+]
 
 [[package]]
 name = "digital-metrics"

@@ -52,10 +52,13 @@ dependencies = [
     "torchvision>=0.28.0",
     "onnx==1.23.2",
     "onnxruntime==1.31.0",
-    "detection-dataset-contract @ git+ssh://git@github.com/BuckanovNikita/detection-dataset-contract.git@v1.0.0",
+    "detection-dataset-contract==1.0.0",
+    "textual>=0.89.0",
+    "nvidia-ml-py>=12.535.77",
 ]
 
 [project.scripts]
+cy-queue = "cy_queue.entrypoints.queue:main"
 cy = "clearml_yolo.entrypoints.pipeline:main"
 cy-train = "clearml_yolo.entrypoints.train:main"
 cy-predict = "clearml_yolo.entrypoints.predict:main"
@@ -75,7 +78,7 @@ requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["clearml_yolo"]
+module-name = ["clearml_yolo", "cy_queue"]
 
 [dependency-groups]
 dev = [
@@ -162,9 +165,10 @@ min_confidence = 80
 testpaths = ["tests"]
 # The repository root makes the `tests` namespace importable for `-p tests.env_isolation`;
 # test modules keep their prepend-mode imports (helpers, `integration.lifecycle`).
-pythonpath = ["."]
+pythonpath = [".", "tests/scheduler_tests"]
 addopts = ["--strict-markers", "--strict-config", "-p", "tests.env_isolation", "--dist=loadgroup"]
 markers = [
+    "ddp_gpu: opt-in physical multi-GPU acceptance",
     "integration: live test under tests/integration; excluded from development verification by directory",
     "severstal_gpu: opt-in native all-model Severstal training and ClearML acceptance",
     "ddp_cpu: real multi-rank CPU YOLO training and native relay integration",
@@ -176,7 +180,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["clearml_yolo"]
+source = ["clearml_yolo", "cy_queue"]
 data_file = ".tmp/coverage/.coverage"
 
 [tool.coverage.report]
@@ -185,7 +189,7 @@ precision = 2
 fail_under = 84.12
 
 [tool.deptry]
-known_first_party = ["clearml_yolo", "tests", "scripts"]
+known_first_party = ["cy_queue", "clearml_yolo", "tests", "scripts"]
 extend_exclude = ["external", "outputs", "runs", "multirun", "mutants", "weights", "examples"]
 
 [tool.deptry.per_rule_ignores]
@@ -205,7 +209,7 @@ DEP004 = ["psutil", "pytest"]
 [tool.mutmut]
 # scripts/mutation.py derives only_mutate and the test selection from each change and
 # runs mutmut in a fresh workspace, so nothing here describes a scope or a cache.
-source_paths = ["src/clearml_yolo"]
+source_paths = ["src/clearml_yolo", "src/cy_queue"]
 # Native acceptance helpers use scripts/.
 also_copy = ["scripts/", ".importlinter"]
 # `-n 0` keeps xdist out of each forked mutant; these args are appended last, so they win.

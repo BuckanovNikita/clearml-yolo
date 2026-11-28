@@ -31,10 +31,17 @@ tasks:
         for name in digital-metrics report-generator; do
           uv build --sdist "external/$name" -o "$staging"
         done
+        asset=detection_dataset_contract-1.0.0-py3-none-any.whl
+        if [ -f "external/wheelhouse/$asset" ]; then
+          cp "external/wheelhouse/$asset" "$staging/$asset"
+        else
+          gh release download v1.0.0 --repo BuckanovNikita/detection-dataset-contract --pattern "$asset" --dir "$staging"
+        fi
+        (cd "$staging" && echo "8053e2c8766051a8984f33e9228442464034bc4885530907b20c57e9a53089aa  $asset" | sha256sum -c -)
         # Only now drop stale archives of these two packages so only the current checkouts resolve.
         rm -f external/wheelhouse/digital_metrics-* external/wheelhouse/digital-metrics-* \
           external/wheelhouse/report_generator-* external/wheelhouse/report-generator-*
-        mv "$staging"/*.tar.gz external/wheelhouse/
+        mv "$staging"/*.tar.gz "$staging/$asset" external/wheelhouse/
         if [ ! -e uv.toml ]; then
           printf 'find-links = ["external/wheelhouse"]\n' > uv.toml
           echo 'local-deps: created uv.toml with find-links = ["external/wheelhouse"]'
@@ -143,59 +150,25 @@ tasks:
         fi
         echo "Accepted tip: {{.START_HEAD}}"
   paired-check:
-    desc: Paired CY and cy-queue release check in a temporary environment (CY_QUEUE_DIR, default ../cy-queue)
+    desc: Verify both module roots and command targets in an isolated wheel install
     dir: '{{.ROOT_DIR}}'
     cmds:
       - |
         set -eu
         root={{.ROOT_DIR | shellQuote}}
-        queue="${CY_QUEUE_DIR:-$root/../cy-queue}"
-        if [ ! -f "$queue/pyproject.toml" ]; then
-          echo "paired-check: no cy-queue checkout at $queue; set CY_QUEUE_DIR." >&2
-          exit 1
-        fi
-        queue="$(cd "$queue" && pwd -P)"
-        if [ -n "$(git -C "$queue" status --porcelain --untracked-files=all)" ]; then
-          echo 'paired-check: cy-queue must be a clean committed source checkout.' >&2
-          exit 1
-        fi
-        queue_tip="$(git -C "$queue" rev-parse HEAD)"
-        # Read the remote default branch and tags, including repositories without origin/HEAD.
-        git -C "$queue" fetch origin --tags HEAD
-        git -C "$queue" merge-base --is-ancestor FETCH_HEAD "$queue_tip" || {
-          echo 'paired-check: cy-queue does not contain the latest remote default branch.' >&2
-          exit 1
-        }
-        cy_tip="$(git rev-parse HEAD)"
-        cy_inputs="$(git diff --binary HEAD | git hash-object --stdin)"
-        cy_status="$(git status --porcelain -z --untracked-files=all | git hash-object --stdin)"
-        # The worktree .venv stays untouched: the pair is installed into a temporary
-        # environment on the same filesystem (ignored .tmp/), removed on exit.
         mkdir -p "$root/.tmp"
         scratch="$(mktemp -d "$root/.tmp/paired-check.XXXXXX")"
         trap 'rm -rf -- "$scratch"' EXIT
         venv="$scratch/venv"
-        python="$venv/bin/python"
-        UV_PROJECT_ENVIRONMENT="$venv" uv sync --locked --dev
-        uv pip install --python "$python" -e "$queue"
-        uv pip check --python "$python"
-        # Both distributions must match their source versions and be the editable
-        # installs of these checkouts (cy-queue's minimum-only CY bound must not have
-        # replaced the locked CY with an index build).
-        "$python" "$root/scripts/paired_metadata.py" check "$root" "$queue"
-        (cd "$queue" && "$venv/bin/ruff" check . && "$venv/bin/ruff" format --check . && \
-          "$venv/bin/mypy" . && "$venv/bin/lint-imports" && "$python" -m pytest -q)
+        UV_PROJECT_ENVIRONMENT="$venv" uv sync --locked --no-install-project
+        uv build --wheel --out-dir "$scratch" "$root"
+        uv pip install --python "$venv/bin/python" --no-deps "$scratch"/*.whl
+        uv pip check --python "$venv/bin/python"
+        cd "$scratch"
+        "$venv/bin/python" -I "$root/scripts/paired_metadata.py" "$root/pyproject.toml"
         "$venv/bin/cy-queue" --help >/dev/null
-        if [ "$(git rev-parse HEAD)" != "$cy_tip" ] || \
-           [ "$(git diff --binary HEAD | git hash-object --stdin)" != "$cy_inputs" ] || \
-           [ "$(git status --porcelain -z --untracked-files=all | git hash-object --stdin)" != "$cy_status" ] || \
-           [ "$(git -C "$queue" rev-parse HEAD)" != "$queue_tip" ] || \
-           [ -n "$(git -C "$queue" status --porcelain --untracked-files=all)" ]; then
-          echo 'paired-check: source inputs changed during verification.' >&2
-          exit 1
-        fi
-        for project in "$root" "$queue"; do
-          "$python" "$root/scripts/paired_metadata.py" report "$project" "$(git -C "$project" rev-parse HEAD)"
+        for command in train pipeline; do
+          CY_HOME="$scratch" "$venv/bin/python" -I -m "clearml_yolo.entrypoints.$command" --cfg job ground_truth=input.csv >/dev/null
         done
 
   release-validation:

@@ -73,8 +73,7 @@ from pathlib import Path, PurePosixPath
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SOURCE_ROOT = "src"
-PACKAGE = "clearml_yolo"
-PACKAGE_DIR = f"{SOURCE_ROOT}/{PACKAGE}"
+PACKAGE_DIRS = (f"{SOURCE_ROOT}/clearml_yolo", f"{SOURCE_ROOT}/cy_queue")
 # `mutmut results` statuses that mean the mutant did not escape.
 BENIGN_STATUSES = frozenset({"killed", "skipped", "caught by type check"})
 # Statuses of mutants that were never judged: the budget ran out first, or no unit
@@ -162,7 +161,7 @@ def changed_lines(base: str) -> dict[str, set[int]]:
         "diff", "--cached", "--merge-base", "--unified=0", "--no-color",
         "--no-renames", "--no-ext-diff", "--no-textconv",
         "--src-prefix=a/", "--dst-prefix=b/",
-        "--diff-filter=AM", base, "--", f"{PACKAGE_DIR}/*.py",
+        "--diff-filter=AM", base, "--", *(f"{directory}/*.py" for directory in PACKAGE_DIRS),
     )  # fmt: skip
     files: dict[str, set[int]] = {}
     current: str | None = None
@@ -710,8 +709,8 @@ def _package_file(name: str) -> str:
     """Return the repository-relative path of a package Python file named on the command line."""
     resolved = Path(name).resolve()
     relative = resolved.relative_to(REPO_ROOT).as_posix() if resolved.is_relative_to(REPO_ROOT) else ""
-    if not relative.startswith(f"{PACKAGE_DIR}/") or not relative.endswith(".py"):
-        msg = f"{name} is not a {PACKAGE_DIR}/ Python file."
+    if not relative.startswith(tuple(f"{directory}/" for directory in PACKAGE_DIRS)) or not relative.endswith(".py"):
+        msg = f"{name} is not a product package Python file."
         raise MutationError(msg)
     return relative
 
@@ -798,7 +797,7 @@ def run(options: Options) -> int:
         export_staged_tree(workspace)
         targets = collect_targets(workspace, options.base, options.files)
         if not targets:
-            print(f"No changed {PACKAGE} function can be mutated; nothing to do.")
+            print("No changed product function can be mutated; nothing to do.")
             return 0
         return mutate(workspace, limit_targets(targets, options.max_functions), options)
     finally:
@@ -828,7 +827,7 @@ def _non_negative_float(text: str) -> float:
 def parse_options(argv: Sequence[str] | None) -> Options:
     """Parse the command line into typed options."""
     parser = argparse.ArgumentParser(description="Mutation-test the functions a change touches (advisory).")
-    parser.add_argument("files", nargs="*", help=f"{PACKAGE_DIR}/ files to mutate whole instead of the diff")
+    parser.add_argument("files", nargs="*", help="Product package files to mutate whole instead of the diff")
     parser.add_argument(
         "--base",
         default="HEAD",

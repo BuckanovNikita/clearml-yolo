@@ -15,16 +15,17 @@ clearml-yolo (CY) — набор консольных команд для обу
 | [`cy-report`](docs/commands/cy-report.md) | Отчёты по результатам сравнения |
 | [`cy-ground-truth`](docs/commands/cy-ground-truth.md) | CSV разметки из YOLO-датасета |
 | [`cy-export`](docs/commands/cy-export.md) | Экспорт Faster R-CNN в ONNX и TensorRT |
+| [`cy-queue`](docs/queue/README.md) | Постановка заданий в очередь и управление GPU |
 | [`cy-init-config`](docs/commands/cy-init-config.md) | Локальное дерево конфигурации (configuration) |
 | [`cy-dedup`](docs/commands/cy-dedup.md) | Дедупликация файлов кэша (cache) |
 | [`cy-download-weights`](docs/commands/cy-download-weights.md) | Заранее скачивает веса и исходники моделей |
 | [`cy-batch-estimate`](docs/commands/cy-batch-estimate.md) | Оценка batch size на GPU |
 
-Первые девять команд настраиваются override вида `key=value`, см. [Конфигурация](docs/configuration/README.md). Остальные четыре принимают обычные флаги.
+Первые девять команд настраиваются override вида `key=value`, см. [Конфигурация](docs/configuration/README.md). Остальные пять принимают обычные флаги.
 
 ## Установка
 
-Пакет называется `clearml-yolo` и требует Python `>=3.12.13,<3.14`. Все семейства моделей входят в стандартную установку. Зависимости `digital-metrics>=0.7.0` и `report-generator` должны быть доступны в индексе пакетов, из которого вы ставите `clearml-yolo`. В публичном PyPI пакета нет, он ставится по Git-ссылке:
+Пакет называется `clearml-yolo` и требует Python `>=3.12.13,<3.14`. Все семейства моделей входят в стандартную установку. Для установки требуется доступ к колесу `detection-dataset-contract==1.0.0` из приватного релиза v1.0.0. Команда `task local-deps` проверяет его SHA-256 и помещает в `external/wheelhouse/`. Зависимости `digital-metrics>=0.7.0` и `report-generator` должны быть доступны в индексе пакетов, из которого вы ставите `clearml-yolo`. В публичном PyPI пакета нет, он ставится по Git-ссылке:
 
 ```bash
 uv venv --python 3.12

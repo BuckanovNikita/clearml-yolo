@@ -41,6 +41,33 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
+# The harness writes JUnit XML with ElementTree.
+"tests/scheduler_tests/ddp_gpu_harness.py" = ["S405"]
+# Processes may vanish during any part of a /proc inspection.
+"tests/scheduler_tests/ddp_gpu_worker.py" = ["PLW0717"]
+
+# Queue adapters supervise subprocesses and keep stateless operations on their adapter interfaces.
+"src/cy_queue/adapters/**" = ["PLR6301", "S404"]
+# Bindings and namespace records validate their complete identity before reuse.
+"src/cy_queue/adapters/queue/coordination.py" = ["PLR0916"]
+# socket.setblocking() takes its flag positionally.
+"src/cy_queue/adapters/queue/guardian.py" = ["FBT003"]
+# Worker construction accepts independent launch, coordination and memory settings.
+"src/cy_queue/adapters/queue/runtime.py" = ["PLR0913"]
+# Storage reads translate malformed committed records throughout the read operation.
+# Its archive flag implements the positional storage port.
+"src/cy_queue/adapters/queue/storage.py" = ["FBT001", "PLW0717"]
+# The NVML binding returns opaque device handles and memory records.
+"src/cy_queue/adapters/runtime/gpu_resources.py" = ["ANN401"]
+# Keep hardware and command dependencies lazy for help, monitoring and CPU-only clients.
+"src/cy_queue/adapters/runtime/gpu_probe.py" = ["PLC0415"]
+"src/cy_queue/entrypoints/{queue,queue_run}.py" = ["PLC0415"]
+# Preserve the positional archive/restore flag on the storage port.
+"src/cy_queue/application/queue.py" = ["FBT001", "FBT003"]
+# Frozen ResourceRequest validation sets the default with object.__setattr__.
+"src/cy_queue/core/queue.py" = ["PLC2801"]
+
+
 # Test doubles mirror SDK signatures and use local imports to install fakes.
 # Assertions inspect private state, exact fixture values, and subprocess outcomes.
 "tests/**" = [
@@ -49,6 +76,8 @@ ignore = [
 ]
 # Integration suites use pytest's directory layout.
 "tests/integration/**" = ["INP001"]
+# Pytest prepends the scheduler suite directory for its standalone process fixtures.
+"tests/scheduler_tests/**" = ["INP001"]
 # These expected paths describe fake records or path-validation inputs.
 "tests/test_{clearml_cache,deim_assets,inference,input_correctness,readable_output}.py" = ["S108"]
 "tests/integration/fiftyone/test_fiftyone_native_evaluations.py" = ["S108"]
@@ -99,7 +128,7 @@ ban-relative-imports = "all"
 "logging".msg = "Use loguru's logger, which is what every module and the ClearML handler expect."
 
 [lint.isort]
-known-first-party = ["clearml_yolo"]
+known-first-party = ["clearml_yolo", "cy_queue"]
 
 [lint.mccabe]
 max-complexity = 10
