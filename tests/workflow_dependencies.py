@@ -2,15 +2,24 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
+from detection_dataset_contract import REQUIRED_COLUMNS
 
 from clearml_yolo.application.ports import Publisher, WorkflowDependencies
 from clearml_yolo.core.identity import IdentityLinks, ModelIdentity
 from clearml_yolo.core.publication import FiftyOneConfig
 from clearml_yolo.entrypoints.composition import build_dependencies
+
+
+def background_csv(path: Path, *images: tuple[str, str]) -> Path:
+    """Write a published input for orchestration cases that stub media access."""
+    rows = [f"{name},{name},,,,,,{split}" for name, split in images or (("a.png", "test"),)]
+    path.write_text("\n".join([",".join(REQUIRED_COLUMNS), *rows, ""]), encoding="utf-8")
+    return path
 
 
 class PublisherFactory:

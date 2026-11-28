@@ -29,7 +29,7 @@ from test_predict import (
 from test_predict import published as published  # noqa: PLC0414 - fixture export
 from test_report import _comparison_dir
 from test_report import report_generator as report_generator  # noqa: PLC0414 - fixture export
-from workflow_dependencies import patch_workflow
+from workflow_dependencies import background_csv, patch_workflow
 from workflow_dependencies import (
     workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
 )
@@ -60,7 +60,7 @@ def test_metrics_legacy_csv_requires_label_before_reading(
     with pytest.raises(ValueError, match="model_label"):
         compute_metrics(
             tmp_path / "legacy.csv",
-            tmp_path / "truth.csv",
+            background_csv(tmp_path / "truth.csv"),
             tmp_path / "metrics",
             ClearMLConfig(),
             EvaluationConfig(),

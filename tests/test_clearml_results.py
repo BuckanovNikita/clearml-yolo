@@ -85,6 +85,7 @@ def _inputs(root: Path) -> tuple[Path, Path]:
     pd.DataFrame(
         {
             "image_name": ["val.jpg", "test.jpg"],
+            "image_path": ["val.jpg", "test.jpg"],
             "instance_label": ["01", "猫"],
             "split": ["val", "test"],
             "bbox_x_tl": [0, 0],

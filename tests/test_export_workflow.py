@@ -19,6 +19,7 @@ from clearml_yolo.core.export import ExportMetadata
 from clearml_yolo.core.export_requests import ExportRequest, ExportResult
 from clearml_yolo.core.models import CheckpointDescriptor, Preprocessing, model_preset
 from clearml_yolo.entrypoints.composition import build_dependencies
+from workflow_dependencies import background_csv
 
 
 @pytest.mark.parametrize("passed", [True, False])
@@ -81,7 +82,7 @@ def test_verification_evidence_uploads_before_failed_completion(
         "clearml": ClearMLConfig(project_name="export-tests"),
         "output_dir": tmp_path / "output",
         "weights": "remote-checkpoint-id",
-        "ground_truth": tmp_path / "truth.csv",
+        "ground_truth": background_csv(tmp_path / "truth.csv"),
         "deps": dependencies,
     }
     if passed:

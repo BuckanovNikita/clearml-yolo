@@ -15,7 +15,7 @@ from clearml_yolo.adapters.storage.dataset_export import DatasetFormat
 from clearml_yolo.application.ports import WorkflowDependencies
 from clearml_yolo.application.use_cases.train import train
 from native_config_helpers import training_settings
-from workflow_dependencies import patch_workflow
+from workflow_dependencies import background_csv, patch_workflow
 from workflow_dependencies import (
     workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
 )
@@ -86,7 +86,7 @@ def test_csv_training_uses_prepared_data_and_returns_cleaned_ground_truth(
         dataset_format: str = "ndjson",
         required_splits: tuple[str, ...] = ("train", "val"),
     ) -> Iterator[PreparedDataset]:
-        assert Path(source) == Path("source.csv")
+        assert Path(source) == tmp_path / "source.csv"
         assert cache_dir == tmp_path / "cache"
         assert dataset_format == expected_format
         assert required_splits == ("train", "val", "test")
@@ -174,7 +174,7 @@ def test_csv_training_uses_prepared_data_and_returns_cleaned_ground_truth(
             "name": "asked",
         },
         clearml=ClearMLConfig(),
-        ground_truth="source.csv",
+        ground_truth=background_csv(tmp_path / "source.csv"),
         dataset_format=expected_format,
         dataset_cache_dir=tmp_path / "cache",
         required_splits=["train", "val", "test"],
@@ -227,13 +227,13 @@ def test_csv_training_rejects_preparation_directory_outside_project(
         train(
             ultralytics=training_settings() | {"project": str(tmp_path), "name": "../outside"},
             clearml=ClearMLConfig(),
-            ground_truth="source.csv",
+            ground_truth=background_csv(tmp_path / "source.csv"),
             deps=workflow_dependencies,
         )
 
 
 def test_training_has_no_implicit_model(
-    monkeypatch: pytest.MonkeyPatch, workflow_dependencies: WorkflowDependencies
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workflow_dependencies: WorkflowDependencies
 ) -> None:
     patch_workflow(
         monkeypatch,
@@ -245,7 +245,7 @@ def test_training_has_no_implicit_model(
         train(
             training_settings(model=None),
             ClearMLConfig(),
-            ground_truth="truth.csv",
+            ground_truth=background_csv(tmp_path / "truth.csv"),
             deps=workflow_dependencies,
         )
 
@@ -306,7 +306,7 @@ def test_implicit_training_name_uses_active_task(
         train(
             training_settings(),
             ClearMLConfig(task_name="requested"),
-            ground_truth="truth.csv",
+            ground_truth=background_csv(tmp_path / "truth.csv"),
             deps=workflow_dependencies,
         )
 
@@ -436,10 +436,10 @@ def test_validated_general_is_published_before_any_dataset_preparation(
     )
     settings.update(project=str(tmp_path), name="train", epochs=2, weight_decay=0.02)
     with pytest.raises(RuntimeError, match="dataset reached after General"):
-        train(settings, ClearMLConfig(), "truth.csv", deps=deps)
+        train(settings, ClearMLConfig(), background_csv(tmp_path / "truth.csv"), deps=deps)
     assert observed[0]["weight_decay"] == 0.02
     assert observed[0]["epochs"] == 2
     events.clear()
     with pytest.raises(ValueError, match="epochs"):
-        train(settings | {"epochs": 0}, ClearMLConfig(), "truth.csv", deps=deps)
+        train(settings | {"epochs": 0}, ClearMLConfig(), background_csv(tmp_path / "truth.csv"), deps=deps)
     assert events == []

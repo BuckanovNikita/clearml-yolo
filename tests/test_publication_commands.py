@@ -15,7 +15,7 @@ from clearml_yolo.adapters.storage.dataset import PreparedDataset
 from clearml_yolo.application.ports import WorkflowDependencies
 from clearml_yolo.application.use_cases.metrics import EvaluationConfig, MetricsResult
 from clearml_yolo.core.publication import FiftyOneConfig
-from workflow_dependencies import patch_workflow
+from workflow_dependencies import background_csv, patch_workflow
 from workflow_dependencies import (
     workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
 )
@@ -172,7 +172,7 @@ def test_training_policy_normalization_and_receipts_stay_out_of_artifacts(
                 "batch": -1,
             },
             ClearMLConfig(),
-            ground_truth="source.csv",
+            ground_truth=background_csv(tmp_path / "source.csv"),
             dataset_cache_dir=prepared.data.parent,
             deps=workflow_dependencies,
         )
@@ -237,7 +237,7 @@ def test_validation_disables_nested_prediction_and_metrics_publication(
     patch_workflow(monkeypatch, workflow_dependencies, val, "compute_metrics", metrics)
     result = val.validate(
         weights="best.pt",
-        ground_truth=tmp_path / "truth.csv",
+        ground_truth=background_csv(tmp_path / "truth.csv"),
         output_dir=tmp_path,
         clearml=ClearMLConfig(),
         ultralytics={},
@@ -392,7 +392,12 @@ def test_remote_clone_does_not_replay_previous_owner_output_route(
         if stage == "pipeline":
             executed.append(routed_native(ultralytics, project, "train"))
         else:
-            training.train(ultralytics, ClearMLConfig(), ground_truth="truth.csv", deps=workflow_dependencies)
+            training.train(
+                ultralytics,
+                ClearMLConfig(),
+                ground_truth=background_csv(tmp_path / "truth.csv"),
+                deps=workflow_dependencies,
+            )
 
     patch_workflow(
         monkeypatch,

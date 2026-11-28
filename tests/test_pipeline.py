@@ -15,7 +15,7 @@ from clearml_yolo.application.use_cases.pipeline import routed_native
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt
 from native_config_helpers import prediction_config, training_settings
 from test_clearml_report import warnings_log as warnings_log  # noqa: PLC0414 - fixture export
-from workflow_dependencies import patch_workflow
+from workflow_dependencies import background_csv, patch_workflow
 from workflow_dependencies import (
     workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
 )
@@ -99,7 +99,7 @@ def test_hydra_pipeline_passes_real_stage_objects(
             config_name="pipeline",
             overrides=[
                 f"run_dir={tmp_path / 'run'}",
-                "ground_truth=explicit.csv",
+                f"ground_truth={background_csv(tmp_path / 'explicit.csv')}",
                 "skip_compare=true",
                 "skip_report=true",
                 "fiftyone.enabled=false",
@@ -125,7 +125,7 @@ def test_pipeline_routes_cleaned_truth_and_prediction_policy_after_csv_training(
     cleaned = tmp_path / "cleaned.csv"
     (tmp_path / "actual.pt").write_bytes(b"checkpoint")
     calls: dict[str, Any] = {"truth": [], "uploads": [], "resolve": [], "warnings": []}
-    source = Path("source.csv")
+    source = background_csv(tmp_path / "source.csv")
     resolved = ResolvedGroundTruth(path=source, dataset_id="dataset-id" if remote else None)
     monkeypatch.setattr(
         workflow_dependencies.ground_truth_repository,
@@ -188,7 +188,7 @@ def test_pipeline_routes_cleaned_truth_and_prediction_policy_after_csv_training(
         report={"report_config_path": None},
         compare={"baseline_model": object(), "q": 0.05, "bootstrap_iterations": 1, "seed": 0},
         clearml=ClearMLConfig(),
-        ground_truth={"dataset_id": "dataset-id"} if remote else "source.csv",
+        ground_truth={"dataset_id": "dataset-id"} if remote else str(source),
         splits=["test"],
         run_dir=tmp_path / "run",
         dataset_format="flat",
@@ -215,7 +215,7 @@ def test_pipeline_preflights_once_and_publishes_effective_outputs(
     from clearml_yolo.application.use_cases.metrics import EvaluationConfig
 
     source = tmp_path / "source.csv"
-    source.write_text("image_name,image_path,split\na,a.jpg,val\n", encoding="utf-8")
+    background_csv(source, ("a.jpg", "val"))
     cleaned = tmp_path / "cleaned.csv"
     predictions = tmp_path / "run" / "predictions.csv"
     evaluation_path = tmp_path / "run/metrics/evaluation_test.json"
@@ -395,7 +395,7 @@ def test_pipeline_publishes_only_existing_predictions_when_prediction_is_skipped
         report={"report_config_path": None},
         compare={"baseline_model": None, "q": 0.05, "bootstrap_iterations": 1, "seed": 0},
         clearml=ClearMLConfig(),
-        ground_truth=str(tmp_path / "truth.csv"),
+        ground_truth=str(background_csv(tmp_path / "truth.csv")),
         splits=["test"],
         run_dir=tmp_path / "run",
         weights="best.pt",
@@ -462,7 +462,7 @@ def test_pipeline_publication_failure_warns_and_preserves_predictions(
         report={"report_config_path": None},
         compare={"baseline_model": None, "q": 0.05, "bootstrap_iterations": 1, "seed": 0},
         clearml=ClearMLConfig(),
-        ground_truth=str(tmp_path / "truth.csv"),
+        ground_truth=str(background_csv(tmp_path / "truth.csv")),
         splits=["test"],
         run_dir=tmp_path / "run",
         weights="best.pt",
@@ -510,7 +510,7 @@ def test_pipeline_uses_active_task_root_and_preserves_explicit_routing(
         {},
         {},
         ClearMLConfig(),
-        "truth.csv",
+        background_csv(tmp_path / "truth.csv"),
         run_dir=run_dir,
         run_id=run_id,
         weights="weights.pt",
@@ -582,7 +582,7 @@ def test_pipeline_preserves_model_reference_at_prediction_handoff(
         {},
         {},
         ClearMLConfig(),
-        "truth.csv",
+        background_csv(tmp_path / "truth.csv"),
         run_dir=tmp_path / "run",
         weights=reference,
         skip_train=True,
@@ -718,7 +718,7 @@ def test_cache_cannot_live_inside_pipeline_run(
     patch_workflow(monkeypatch, workflow_dependencies, pipeline, "init_task", lambda *a, **k: object())
     with pytest.raises(ValueError, match="outside run_dir"):
         pipeline.run_pipeline(
-            ground_truth="source.csv",
+            ground_truth=background_csv(tmp_path / "source.csv"),
             ultralytics=training_settings(),
             ultralytics_predict={},
             clearml=ClearMLConfig(),
@@ -745,7 +745,7 @@ def test_explicit_cache_inside_the_run_dir_is_rejected_whatever_the_default_cach
     run_dir = tmp_path / "run"
     with pytest.raises(ValueError, match="dataset_cache_dir must be outside run_dir"):
         pipeline.run_pipeline(
-            ground_truth="source.csv",
+            ground_truth=background_csv(tmp_path / "source.csv"),
             ultralytics=training_settings(),
             ultralytics_predict={},
             clearml=ClearMLConfig(),
