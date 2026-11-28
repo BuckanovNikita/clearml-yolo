@@ -14,6 +14,7 @@ include_external_packages = true
 name = Clean architecture inward layers
 type = layers
 layers =
+    clearml_yolo.scheduling
     clearml_yolo.entrypoints
     clearml_yolo.adapters
     clearml_yolo.application
@@ -658,6 +659,7 @@ forbidden_modules =
     test_dataset_cache
     test_dataset_export
     test_dataset_records
+    test_scheduling_composition
     test_ddp_callback_lifecycle
     test_dedup
     test_dedup_cli

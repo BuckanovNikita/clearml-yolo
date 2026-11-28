@@ -144,6 +144,7 @@ scientific evaluation or experiment operations, use the corresponding entry in `
 
 ## Queue
 
+- Schedulers use `clearml_yolo.scheduling.composition` to compose frozen train or pipeline launch descriptions, bind allocated devices and select the worker module. The public `scheduling.runtime` and `scheduling.diagnostics` modules expose process ownership, completion, filesystem and diagnostic operations.
 - `cy-queue` is a separate package depending on CY; CY never imports it, Textual or NVML. `cy-queue submit` needs exactly one of `--gpus N`/`--devices LIST`, freezes a snapshot, one job per sweep combination; GPUs admissible below `queue.max_used_memory_gib` (2.0); after training a pipeline shrinks to the first GPU.
 - Config TOML `$XDG_CONFIG_HOME/clearml-yolo/queue.toml` (override `CY_QUEUE_CONFIG`) with `[queue] name`, `root`, `coordination_root`. Logs `<project>/.cy/queue-logs/JOB_ID.log`, progress `<project>/.cy/queue-status/JOB_ID.json`. Install: `uv pip install --python .venv/bin/python -e . -e ../cy-queue`. Queue internals are documented in the cy-queue repository.
 - Administrator rules: `name`, `root` (job metadata) and `coordination_root` (locks, reservations, workers) are required absolute paths identical for every user of a queue, never under `CY_HOME`; `max_used_memory_gib` positive finite, applied on worker restart. `cy-queue config [--json]` validates without creating anything.

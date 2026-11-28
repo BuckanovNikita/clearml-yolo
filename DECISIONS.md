@@ -208,6 +208,8 @@ A successful training stage must produce a nonempty checkpoint. If a downstream 
 
 Project writes resolve under the frozen `CY_HOME`. A task identity determines the default run directory. An explicit `run_dir` wins over `run_id`. Reusing the directory preserves existing results. Invocation scratch survives success, failure and cancellation for diagnosis. `cy-dedup` verifies matching image names, sizes, digests and bytes before replacing a duplicate with a same-filesystem reflink. A dry run can inspect an external directory.
 
+The supported scheduler boundary is `clearml_yolo.scheduling`. CY owns Hydra composition, allocation projection, native command targets and process lifecycle primitives. The queue owns snapshots, admission, lease management and recovery.
+
 The Linux supervisor identifies each descendant by PID and start time before signalling it. Cancellation escalates within a deadline and checks for quiescence. cy-queue owns concurrent admission and device reservation. Direct commands reject queue controls. Workers and ranks leave task creation and uploads to the invocation owner. The local console journal retains native output, a separate publisher forwards console and scalar records, and the progress file exposes complete snapshots to observers. Trace mode adds watchdog diagnostics. Structured redaction protects published settings and remote failure status. A native process controls what it prints to the raw journal.
 
 <details>
