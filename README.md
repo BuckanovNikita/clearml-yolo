@@ -30,16 +30,17 @@ clearml-yolo (CY) — набор консольных команд для обу
 ```bash
 uv venv --python 3.12
 uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
+source .venv/bin/activate
 ```
 
 Рабочий каталог ([workspace](GLOSSARY.md#workspace), `CY_HOME`), переменные окружения (environment variable) и учётные данные ClearML и FiftyOne описаны в разделе [Установка и окружение](docs/installation.md).
 
 ## Первый запуск
 
-Нужны YOLO-датасет, описанный файлом `data/dataset.yaml`, и доступ к серверу ClearML: ключи доступа задаются в `~/clearml.conf` или переменными окружения, см. [Установка и окружение](docs/installation.md#учётные-данные).
+Запускайте команды из каталога с `data/dataset.yaml`, описывающим YOLO-датасет. Адрес сервера ClearML и ключи доступа задаются в `~/clearml.conf` или переменными окружения, см. [Установка и окружение](docs/installation.md#учётные-данные).
 
 ```bash
-export CY_HOME=/workspace/project CLEARML_API_HOST=https://clearml.example.com
+export CY_HOME="$PWD"
 cy-init-config configs
 cy-ground-truth data_yaml=data/dataset.yaml output=data/ground_truth.csv clearml.project_name=my-project clearml.task_name=my-run
 cy --config-dir configs --config-name cy ground_truth=data/ground_truth.csv clearml.project_name=my-project clearml.task_name=my-run

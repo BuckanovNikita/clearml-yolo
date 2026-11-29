@@ -13,20 +13,20 @@ cy-export model=fasterrcnn/resnet50_fpn weights=weights/best.pt clearml.project_
 Собрать движок TensorRT FP16 на GPU 0 из графа предыдущего шага:
 
 ```bash
-cy-export model=fasterrcnn/resnet50_fpn export.operation=build export.device=0 export.precision=fp16 export.onnx=runs/my-project/my-run%2Fexport-<task-id>/export/model.onnx clearml.project_name=my-project clearml.task_name=my-run
+cy-export model=fasterrcnn/resnet50_fpn export.operation=build export.device=0 export.precision=fp16 export.onnx="runs/my-project/my-run%2Fexport-${ONNX_TASK_ID}/export/model.onnx" clearml.project_name=my-project clearml.task_name=my-run
 ```
 
 Проверить движок на split `test` разметки ([ground truth](../../GLOSSARY.md#ground-truth)):
 
 ```bash
-cy-export model=fasterrcnn/resnet50_fpn export.operation=verify export.device=0 export.precision=fp16 export.engine=runs/my-project/my-run%2Fexport-<task-id>/export/model.engine weights=weights/best.pt ground_truth=data/ground_truth.csv clearml.project_name=my-project clearml.task_name=my-run
+cy-export model=fasterrcnn/resnet50_fpn export.operation=verify export.device=0 export.precision=fp16 export.engine="runs/my-project/my-run%2Fexport-${BUILD_TASK_ID}/export/model.engine" weights=weights/best.pt ground_truth=data/ground_truth.csv clearml.project_name=my-project clearml.task_name=my-run
 ```
 
-Пути `runs/...` в примерах — каталог по умолчанию предыдущего запуска; подставьте свой.
+В `ONNX_TASK_ID` укажите ID задачи экспорта графа, в `BUILD_TASK_ID` — ID задачи сборки движка. Пути `runs/...` в примерах ведут в каталоги этих задач.
 
 ## Синтаксис и аргументы
 
-```bash
+```text
 cy-export [ключ=значение ...]
 ```
 

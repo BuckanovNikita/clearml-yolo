@@ -9,10 +9,10 @@
 
 Ключ `ground_truth` принимает путь к CSV или ссылку на ClearML Dataset ([ClearML dataset reference](../../GLOSSARY.md#clearml-dataset-reference)). В финализированном датасете ClearML допустимы три точных набора корневых файлов: один `dataset.csv`; комплект cveta2 из `dataset.csv`, `dataset.yaml` и `tasks.yaml`; тот же комплект с `sources.tar.gz`. В обоих комплектах в `dataset.yaml` обязательно поле верхнего уровня `schema_version: 1` (целое число). CY запрашивает только CSV и метаданные версии. Изображения должны быть доступны на машине запуска. CSV из датасета ClearML скачивается в локальный кэш, и относительный `image_path` отсчитывается от каталога этой копии, поэтому в таком CSV указывайте абсолютные пути к изображениям. Для локального пути команда пишет предупреждение `Using local ground-truth CSV ...; prefer a ClearML dataset reference for versioned annotations.`
 
-Ссылка на ClearML Dataset записывается так:
+В первом примере укажите ID датасета в переменной `DATASET_ID`, во втором датасет выбирается по имени и версии:
 
 ```bash
-cy-train 'ground_truth={dataset_id:<dataset-id>}'
+cy-train "ground_truth={dataset_id:${DATASET_ID}}"
 cy-train 'ground_truth={project_name:my-project,name:my-dataset,version:"1.0.0"}'
 ```
 

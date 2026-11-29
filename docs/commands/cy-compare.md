@@ -6,22 +6,24 @@
 
 ## Примеры
 
+Задайте в `CANDIDATE_TASK_ID` ID задачи модели-кандидата, а в `BASELINE_TASK_ID` — ID задачи baseline, если выбираете её явно.
+
 Сравнить модель из задачи ClearML с последней задачей проекта с тегом `prod`:
 
 ```bash
-cy-compare ground_truth=data/ground_truth.csv candidate_model.task_id=<task-id> clearml.project_name=my-project clearml.task_name=my-run
+cy-compare ground_truth=data/ground_truth.csv candidate_model.task_id="$CANDIDATE_TASK_ID" clearml.project_name=my-project clearml.task_name=my-run
 ```
 
 Сравнить две задачи ClearML, указанные явно, на split `val`:
 
 ```bash
-cy-compare ground_truth=data/ground_truth.csv baseline_model.task_id=<task-id> candidate_model.task_id=<task-id> split=val clearml.project_name=my-project clearml.task_name=my-run
+cy-compare ground_truth=data/ground_truth.csv baseline_model.task_id="$BASELINE_TASK_ID" candidate_model.task_id="$CANDIDATE_TASK_ID" split=val clearml.project_name=my-project clearml.task_name=my-run
 ```
 
 Сравнить локальный checkpoint кандидата с моделью из ClearML; для локального файла пороги задаются явно:
 
 ```bash
-cy-compare ground_truth=data/ground_truth.csv baseline_model.task_id=<task-id> candidate_model.source=local candidate_model.weights=weights/best.pt candidate_model.label=my-model 'candidate_model.thresholds={defect: 0.35}' clearml.project_name=my-project clearml.task_name=my-run
+cy-compare ground_truth=data/ground_truth.csv baseline_model.task_id="$BASELINE_TASK_ID" candidate_model.source=local candidate_model.weights=weights/best.pt candidate_model.label=my-model 'candidate_model.thresholds={defect: 0.35}' clearml.project_name=my-project clearml.task_name=my-run
 ```
 
 Синтаксис override описан в [конфигурации](../configuration/README.md).

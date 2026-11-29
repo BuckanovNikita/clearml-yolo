@@ -76,10 +76,10 @@ configs/ultralytics_predict/default.yaml
 
 `cy-init-config --command cy-metrics configs` записывает только `configs/cy-metrics.yaml` и `configs/metrics.yaml`; `--command cy-export` — `cy-export.yaml`, `export.yaml` и `model/fasterrcnn/resnet50_fpn.yaml`. Для модели с `/` в имени файлы модели лежат во вложенных каталогах, например `model/rfdetr/small.yaml` и `transform_overrides/rfdetr/small_default.yaml`.
 
-Запуск по созданному дереву (строка из комментария в начале файла команды):
+Запуск по созданному дереву для `cy-train`. Если путь к разметке ещё не записан в YAML, передайте его в командной строке:
 
 ```bash
-cy-train --config-dir /workspace/project/configs --config-name cy-train
+cy-train --config-dir configs --config-name cy-train ground_truth=data/ground_truth.csv
 ```
 
 Как устроено локальное дерево и как его переопределять, описано в [Конфигурации](../configuration/README.md#локальное-дерево-конфигурации).

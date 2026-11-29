@@ -42,6 +42,7 @@
 ```bash
 uv venv --python 3.12
 uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
+source .venv/bin/activate
 ```
 
 При установке без lock-файла RF-DETR требует предварительную версию `torch-hungarian==0.1.0rc0`. Порядок переноса со старой очереди описан в [настройке очереди](queue/setup.md).
@@ -62,6 +63,7 @@ uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "cle
 
    ```bash
    uv sync --locked
+   source .venv/bin/activate
    ```
 
 Проверьте установленную команду в этом окружении.

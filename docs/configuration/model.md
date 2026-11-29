@@ -9,7 +9,7 @@
 ```bash
 cy-train model=rfdetr/small ground_truth=data/ground_truth.csv
 cy-train model=fasterrcnn/resnet50_fpn model.train.epochs=50 model.train.device=0 ground_truth=data/ground_truth.csv
-cy-predict model=deimv2/s weights=weights/best.pt
+cy-predict model=deimv2/s weights=weights/best.pt model_label=my-model ground_truth=data/ground_truth.csv
 ```
 
 Ultralytics YOLO выбирается как `model=ultralytics` (без `/preset`); это значение по умолчанию у всех команд, кроме `cy-export`, где по умолчанию `model=fasterrcnn/resnet50_fpn`. Несуществующий выбор Hydra отклоняет до запуска:
@@ -97,7 +97,7 @@ ValueError: Changed ultralytics settings ['epochs'] are inactive for fcos/swin_t
 | `lr` | `0.0001` | Начальная скорость обучения, больше 0. |
 | `weight_decay` | `0.0001` | Коэффициент регуляризации весов, не меньше 0. |
 | `seed` | `0` | Целочисленный seed обучения и аугментации. |
-| `pretrained` | `true` | Начинать с предобученных весов (см. «Как выбираются веса»). `false` — обучение с нуля без загрузки весов. |
+| `pretrained` | `true` | Начинать с предобученных весов (см. «Как выбираются веса»). При `false` CY не скачивает предобученные веса. Явно заданные веса используются. |
 | `weights` | `null` | Локальный checkpoint для дообучения. Если задан, автоматическая подготовка весов не выполняется. Файл должен существовать. |
 | `backbone_weights` | `null` | Локальные веса backbone для DEIMv2, Faster R-CNN и FCOS. RF-DETR их не принимает: `RF-DETR backbone_weights is unsupported; use model.train.weights`. |
 | `amp` | `true` | Смешанная точность. У DEIMv2, Faster R-CNN и FCOS включается только на CUDA. |
@@ -128,7 +128,7 @@ ValueError: Changed ultralytics settings ['epochs'] are inactive for fcos/swin_t
 Веса (weights) для обучения выбираются в таком порядке:
 
 1. Если задан `model.train.weights`, обучение начинается с этого файла. Предобученные веса не загружаются.
-2. Иначе, если `model.train.pretrained=false`, обучение идёт с нуля.
+2. Иначе, если `model.train.pretrained=false`, обучение использует явно заданные веса backbone (`model.train.backbone_weights`). Если они не заданы, обучение идёт с нуля.
 3. Иначе CY готовит предобученные веса автоматически:
    - RF-DETR — полный checkpoint preset из реестра RF-DETR; результат подставляется как `model.train.weights`.
    - Faster R-CNN и FCOS — веса backbone (torchvision для ResNet, timm для ConvNeXt, Swin, DINOv2, DINOv3); результат подставляется как `model.train.backbone_weights`. Если `backbone_weights` задан явно, используется он.

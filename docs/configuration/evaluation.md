@@ -30,7 +30,7 @@ Hydra не проверяет значения ключей: `--cfg job` при�
 | `preprocess_preds_conf_threshold` | `null` | `null` или число от `0` до `1` | Предсказания с уверенностью ниже значения удаляются до сопоставления. `null` отключает фильтр. Действует при любом значении `preprocess`. |
 | `preprocess_preds_nms_containment_threshold` | `null` | `null` или число от `0` до `1` | NMS внутри одного класса по вложенности: из двух рамок удаляется менее уверенная, если площадь пересечения, делённая на площадь меньшей рамки, не меньше значения. `null` отключает. Действует при любом значении `preprocess`. |
 | `preprocess_preds_nms_iou_threshold` | `null` | `null` или число от `0` до `1` | NMS между разными классами: из двух рамок разных классов удаляется менее уверенная, если их IoU не меньше значения. `null` отключает. Действует при любом значении `preprocess`. |
-| `backend` | `null` | только `null` | Должен оставаться `null`. В `cy-metrics`, `cy-val` и на этапе метрик `cy` любое другое значение даёт ошибку `Frozen thresholds require the native digital-metrics backend; backend='<значение>' is unsupported`. `cy-compare` этот ключ не читает. |
+| `backend` | `null` | только `null` | Должен оставаться `null`. В `cy-metrics`, `cy-val`, `cy-compare` и в пайплайне `cy` любое другое значение даёт ошибку `Frozen thresholds require the native digital-metrics backend; backend='<значение>' is unsupported`. |
 
 Перед расчётом CY всегда отбрасывает предсказания с некорректной геометрией (пустые, нечисловые или бесконечные координаты, перевёрнутые углы, нулевая площадь) и пишет в журнал предупреждение `Dropped N of M prediction boxes with invalid geometry: ...`. Этим поведением ключи группы не управляют.
 

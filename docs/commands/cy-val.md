@@ -11,10 +11,10 @@ cy-val weights=weights/best.pt model_label=my-model ground_truth=data/ground_tru
 Валидация локальных весов YOLO на `train`, `val` и `test`.
 
 ```bash
-cy-val weights=<task-id> ground_truth=data/ground_truth.csv 'splits=[val,test]' clearml.project_name=my-project clearml.task_name=my-run 'clearml.tags=[my-tag]'
+cy-val weights="$TRAIN_TASK_ID" ground_truth=data/ground_truth.csv 'splits=[val,test]' clearml.project_name=my-project clearml.task_name=my-run 'clearml.tags=[my-tag]'
 ```
 
-Валидация весов задачи обучения ClearML только на `val` и `test`.
+Валидация весов задачи обучения ClearML только на `val` и `test`. В `TRAIN_TASK_ID` укажите ID задачи обучения.
 
 ```bash
 cy-val model=deimv2/s weights=weights/best.pt model_label=my-model ground_truth=data/ground_truth.csv model.predict.batch=8 evaluation.iou_threshold=0.5 clearml.project_name=my-project clearml.task_name=my-run

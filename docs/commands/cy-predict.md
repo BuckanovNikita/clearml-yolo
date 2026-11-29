@@ -17,10 +17,10 @@ cy-predict model=rfdetr/small weights=weights/best.pt model_label=my-model groun
 Предсказания RF-DETR только для split `val` и `test`, без публикации в FiftyOne.
 
 ```bash
-cy-predict weights=<task-id> ground_truth=data/ground_truth.csv output=runs/my-run/predict.csv clearml.project_name=my-project clearml.task_name=my-run 'clearml.tags=[my-tag]'
+cy-predict weights="$TRAIN_TASK_ID" ground_truth=data/ground_truth.csv output=runs/my-run/predict.csv clearml.project_name=my-project clearml.task_name=my-run 'clearml.tags=[my-tag]'
 ```
 
-Веса берутся из задачи ClearML (task) обучения, CSV пишется по заданному пути.
+В `TRAIN_TASK_ID` укажите ID задачи ClearML (task) обучения. Веса берутся из этой задачи, CSV пишется по заданному пути.
 
 ## Синтаксис и аргументы
 
@@ -110,7 +110,7 @@ Checkpoint семейств DEIMv2, RF-DETR, Faster R-CNN и FCOS хранит �
 | Код | Когда |
 | --- | --- |
 | `0` | Предсказания записаны и опубликованы. |
-| `1` | Любая ошибка: конфигурация, пути, веса, разметка, ClearML, FiftyOne, предсказание. |
+| `1` | Ошибка конфигурации, путей, весов, разметки, предсказания или обязательной публикации в ClearML. Сбой публикации в FiftyOne даёт предупреждение. |
 
 ## Частые ошибки
 

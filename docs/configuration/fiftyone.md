@@ -37,7 +37,7 @@ fiftyone=null is not supported; use fiftyone.enabled=false to turn FiftyOne publ
 ## Пример
 
 ```bash
-cy-predict weights=weights/best.pt ground_truth=data/ground_truth.csv \
+cy-predict weights=weights/best.pt model_label=my-model ground_truth=data/ground_truth.csv \
   fiftyone.dataset_prefix=my-project fiftyone.publish_timeout_seconds=1800 \
   clearml.project_name=my-project clearml.task_name=my-run
 ```
