@@ -19,7 +19,7 @@ When a command changes, check its navigation entry against the installed entry p
 - A behavior or configuration change updates, in the same change, its DOCS.md section, the owning
   user page and every place that restates the fact (search `README.md`, `docs/` and
   `GLOSSARY.md`). Every behavior claim on a page the change edits matches the code and agrees with
-  DOCS.md; record a mismatch found on another page in the Linear issue. A fact with no owning page
+  DOCS.md; record a mismatch found on another page in the GitHub issue. A fact with no owning page
   goes on the page of its command or config group.
 - Adding or removing a command updates the `README.md` command table and the command counts in
   `README.md` and `docs/README.md`; adding, renaming or removing a page updates `docs/README.md`.
@@ -178,32 +178,21 @@ means deferred; `infra-check` exit 1 is a configuration error.
 
 ## Delivery and release
 
-- Every change: a Linear issue in team `SIP`, project `clearml-yolo`, a task branch and a GitHub PR
-  in `BuckanovNikita/clearml-yolo`. End the PR title with the issue identifier, `... (SIP-123)`:
-  Linear links the PR and moves the issue to Done when it merges. Agents push task branches over
-  the existing SSH remote and open PRs; humans squash-merge. Never push to or merge into `master`.
-  Explicit no-commit or no-push limits take precedence.
-- Team `SIP` holds one project per repository and one number space across them: pass `team: SIP`
-  and `project: clearml-yolo` on every Linear create and list. This project is what a skill calls
-  the issue tracker. Issues start from the Linear template `default`, with an explicit `state`:
-  `In Progress` for work that starts now, otherwise the triage role.
-- The Linear status is the triage role. Where a skill names a role, set the status:
+- Every change: a GitHub issue in `BuckanovNikita/clearml-yolo`, a task branch and a GitHub PR against `master`. Search open and closed issues before creating one. Imported issues retain `SIP-NN` for historical search. Link each included issue in the PR body; use `Closes #123` when the PR completes a local issue. Agents push task branches over the existing SSH remote and open PRs; humans squash-merge. Never push to or merge into `master`. Explicit no-commit or no-push limits take precedence.
+- Apply exactly one open stage label: `stage: Triage`, `stage: Backlog`, `stage: Todo`, `stage: In Progress` or `stage: In Review`. Work starting now uses `stage: In Progress`; otherwise use the triage role. Where a skill names a role, map it as follows:
 
-  | Role              | Status                                | Meaning                           |
-  | ----------------- | ------------------------------------- | --------------------------------- |
-  | `needs-triage`    | `Triage`, no `ready-for-human` label  | Maintainer evaluates the issue    |
-  | `needs-info`      | `Backlog`                             | Waiting on the reporter           |
-  | `ready-for-agent` | `Todo`                                | Fully specified for an agent      |
-  | `ready-for-human` | `Triage` + label `ready-for-human`    | Requires human implementation     |
-  | `wontfix`         | `Canceled`, after a comment says why  | Will not be actioned              |
+  | Role | GitHub representation | Meaning |
+  | --- | --- | --- |
+  | `needs-triage` | `stage: Triage` | Maintainer evaluates the issue |
+  | `needs-info` | `stage: Backlog` | Waiting on the reporter |
+  | `ready-for-agent` | `stage: Todo` | Fully specified for an agent |
+  | `ready-for-human` | `stage: Triage` + `ready-for-human` | Requires human implementation |
+  | `wontfix` | Close as not planned with `wontfix` | Will not be actioned |
 
-  `ready-for-human` is the only role with a label; remove it when the issue leaves the role. An
-  issue with no role yet goes to `Triage`. `In Progress`, `In Review`, `Done` and `Duplicate` are
-  past triage. Category roles are labels: `bug` = `Bug`, `enhancement` = `Feature`.
-- Dependencies are Linear relations (`blockedBy` / `blocks`). Merge a duplicate with `duplicateOf`
-  on the absorbed issue: Linear moves it to `Duplicate`, and setting that status directly fails.
+  Remove `ready-for-human` when the issue leaves that role. Category roles are labels: `bug` and `enhancement`. Use the canonical GitHub label names.
+- Record dependencies with GitHub blocked-by links where available, or qualified issue URLs. Close a duplicate as not planned and link the canonical issue.
 - Evidence (counts, timings, SHAs, IDs, commands) lives only in the issue and PR.
-- Done = merged to `master` with acceptance criteria met. Dependent work starts only after its
+- Close as completed after merge to `master` with acceptance criteria met. Dependent work starts only after its
   prerequisite is verified on its base branch; a canceled prerequisite means replanning, never a
   bypass.
 - Stacked PRs target their parent branch; humans merge bottom-up; `--force-with-lease` only on
