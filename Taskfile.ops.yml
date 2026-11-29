@@ -5,32 +5,19 @@ version: '3'
 tasks:
   local-deps:
     desc: >-
-      Build the approved external/ checkouts into external/wheelhouse and create uv.toml
+      Verify the dataset contract wheel in external/wheelhouse and create uv.toml
       (bootstrap, before any uv run --locked: uvx --from go-task-bin task local-deps)
     dir: '{{.ROOT_DIR}}'
     cmds:
       - |
         set -eu
-        missing=""
-        for name in digital-metrics report-generator; do
-          [ -d "external/$name" ] || missing="$missing external/$name"
-        done
-        if [ -n "$missing" ]; then
-          echo "local-deps: missing approved checkouts:$missing" >&2
-          echo "local-deps: put the approved digital-metrics and report-generator checkouts under external/ (copy or symlink, never commit them), then rerun: uvx --from go-task-bin task local-deps (approved revisions: DOCS.md, Installation and dependencies)" >&2
-          exit 1
-        fi
         # Never overwrite an existing uv.toml: it may hold other local settings.
         if [ -e uv.toml ]; then
           uv run --no-project --no-config python scripts/check_local_uv.py
         fi
         mkdir -p external/wheelhouse
-        # Build both archives aside first: a failed build keeps the previous wheelhouse intact.
         staging="$(mktemp -d external/wheelhouse.tmp.XXXXXX)"
         trap 'rm -rf -- "$staging"' EXIT
-        for name in digital-metrics report-generator; do
-          uv build --sdist "external/$name" -o "$staging"
-        done
         asset=detection_dataset_contract-1.0.0-py3-none-any.whl
         if [ -f "external/wheelhouse/$asset" ]; then
           cp "external/wheelhouse/$asset" "$staging/$asset"
@@ -38,10 +25,7 @@ tasks:
           gh release download v1.0.0 --repo BuckanovNikita/detection-dataset-contract --pattern "$asset" --dir "$staging"
         fi
         (cd "$staging" && echo "8053e2c8766051a8984f33e9228442464034bc4885530907b20c57e9a53089aa  $asset" | sha256sum -c -)
-        # Only now drop stale archives of these two packages so only the current checkouts resolve.
-        rm -f external/wheelhouse/digital_metrics-* external/wheelhouse/digital-metrics-* \
-          external/wheelhouse/report_generator-* external/wheelhouse/report-generator-*
-        mv "$staging"/*.tar.gz "$staging/$asset" external/wheelhouse/
+        mv "$staging/$asset" external/wheelhouse/
         if [ ! -e uv.toml ]; then
           printf 'find-links = ["external/wheelhouse"]\n' > uv.toml
           echo 'local-deps: created uv.toml with find-links = ["external/wheelhouse"]'

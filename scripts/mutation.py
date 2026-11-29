@@ -36,9 +36,8 @@ unreached functions under ``--strict``, 2 a tool, configuration or clean-test fa
 including any unexpected error of the driver itself.
 
 Nothing is shared between runs. Each run exports the *staged* tree with
-``git checkout-index`` into a fresh temporary directory, links the repository's
-``external/`` dependency copies into it, narrows that copy's ``[tool.mutmut]`` to the
-changed files and selected tests and runs the repository venv's ``mutmut`` there in
+``git checkout-index`` into a fresh temporary directory, narrows that copy's
+``[tool.mutmut]`` to the changed files and selected tests and runs the repository venv's ``mutmut`` there in
 its own session. When the budget expires, or the driver itself is interrupted, that
 process group and every descendant that started a session of its own are stopped. No mutmut cache or
 pytest temp root outlives the run, so concurrent runs from other worktrees or agents
@@ -238,15 +237,6 @@ def targets_for(path: str, source: str, lines: set[int] | None) -> list[Target]:
 def export_staged_tree(workspace: Path) -> None:
     """Write the index (exactly what a commit would contain) into *workspace*."""
     git("checkout-index", "--all", "--force", f"--prefix={workspace}{os.sep}")
-
-
-def link_external(workspace: Path) -> None:
-    """Expose the repository's ``external/`` dependency copies inside *workspace*."""
-    external = (REPO_ROOT / "external").resolve()
-    if not external.is_dir():
-        msg = f"{external} is missing; populate external sources first (DOCS.md, Installation and dependencies)."
-        raise MutationError(msg)
-    (workspace / "external").symlink_to(external, target_is_directory=True)
 
 
 def _mutmut_table(pyproject: Path) -> dict[str, object]:
@@ -755,7 +745,6 @@ def mutate(workspace: Path, targets: Sequence[Target], options: Options) -> int:
         return _advisory(options.strict)
     modules = len({test.partition("::")[0] for test in tests})
     print(f"Selected {len(tests)} test(s) in {modules} file(s): {' '.join(tests)}")
-    link_external(workspace)
     narrow_scope(workspace / "pyproject.toml", files, tests)
     binary = mutmut_binary()
     env = child_env(workspace)

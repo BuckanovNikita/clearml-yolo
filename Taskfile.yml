@@ -3,7 +3,7 @@ version: '3'
 # Deliberately no sources, generates, status, or completion cache: Task freshness never
 # establishes completion. Commands run sequentially; only the individual tools reuse
 # incremental data. Tools run with `uv run --locked` in this worktree's environment: the
-# committed lock resolves the external packages from the ignored external/wheelhouse through
+# committed lock resolves the private dataset contract from the ignored external/wheelhouse through
 # the ignored repository-root uv.toml (task local-deps prepares both).
 vars:
   TEST_WORKERS: '{{default "2" .CY_TEST_WORKERS}}'
