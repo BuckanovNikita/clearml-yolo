@@ -663,7 +663,7 @@ requires-dist = [
     { name = "clearml", specifier = ">=2.1.6" },
     { name = "cloudpickle", specifier = ">=3.1.1" },
     { name = "detection-dataset-contract", specifier = "==1.0.0" },
-    { name = "digital-metrics", specifier = ">=0.7.0" },
+    { name = "digital-metrics", git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.7.0" },
     { name = "faster-coco-eval", specifier = "==1.8.0" },
     { name = "fiftyone", specifier = ">=1.22.0,<2" },
     { name = "filelock", specifier = ">=3.32.0" },
@@ -685,7 +685,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.10.0" },
     { name = "pytorch-lightning", specifier = "==2.6.6" },
     { name = "pyyaml", specifier = ">=6.0.2" },
-    { name = "report-generator", specifier = ">=0.3.0" },
+    { name = "report-generator", git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.3.0" },
     { name = "requests", specifier = ">=2.32.4" },
     { name = "rfdetr", extras = ["train"], specifier = "==1.11.2" },
     { name = "ruamel-yaml", specifier = ">=0.18.0,<0.19" },
@@ -1044,7 +1044,7 @@ wheels = [
 [[package]]
 name = "digital-metrics"
 version = "0.7.0"
-source = { registry = "external/wheelhouse" }
+source = { git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.7.0#6e801be1564dce458294eb23592cc1aa0939c4d9" }
 dependencies = [
     { name = "loguru" },
     { name = "matplotlib" },
@@ -1057,7 +1057,6 @@ dependencies = [
     { name = "scipy" },
     { name = "tqdm" },
 ]
-sdist = { path = "digital_metrics-0.7.0.tar.gz" }
 
 [[package]]
 name = "dill"
@@ -3741,14 +3740,13 @@ wheels = [
 [[package]]
 name = "report-generator"
 version = "0.3.0"
-source = { registry = "external/wheelhouse" }
+source = { git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.3.0#4fd58628670da7f98a896d41eb149e7bf6a9b110" }
 dependencies = [
     { name = "click" },
     { name = "openpyxl" },
     { name = "pandas" },
     { name = "pyyaml" },
 ]
-sdist = { path = "report_generator-0.3.0.tar.gz" }
 
 [[package]]
 name = "requests"

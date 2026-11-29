@@ -25,7 +25,7 @@ clearml-yolo (CY) — набор консольных команд для обу
 
 ## Установка
 
-Пакет называется `clearml-yolo` и требует Python `>=3.12.13,<3.14`. Все семейства моделей входят в стандартную установку. Для установки требуется доступ к колесу `detection-dataset-contract==1.0.0` из приватного релиза v1.0.0. Команда `task local-deps` проверяет его SHA-256 и помещает в `external/wheelhouse/`. Зависимости `digital-metrics>=0.7.0` и `report-generator` должны быть доступны в индексе пакетов, из которого вы ставите `clearml-yolo`. В публичном PyPI пакета нет, он ставится по Git-ссылке:
+Пакет `clearml-yolo` требует Python `>=3.12.13,<3.14` и включает все семейства моделей. Установщик получает `digital-metrics` и `report-generator` по SSH из репозиториев GitHub по тегам, закреплённым в зависимостях CY. Для приватного пакета `detection-dataset-contract==1.0.0` подготовьте wheel командой `task local-deps` в клоне CY. Она проверяет SHA-256 файла в `external/wheelhouse/`. Затем установите CY по Git-ссылке. [Подготовка окружения](docs/installation.md#установка-из-исходного-кода)
 
 ```bash
 uv venv --python 3.12

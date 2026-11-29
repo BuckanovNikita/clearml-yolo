@@ -31,51 +31,43 @@
 
 Первые девять команд — приложения Hydra, они настраиваются через override вида `key=value`; см. [Конфигурация](configuration/README.md). Остальные пять принимают обычные флаги.
 
-Все семейства моделей ([detector family](../GLOSSARY.md#detector-family)) входят в стандартную установку: PyTorch, Ultralytics, RF-DETR, ONNX и ONNX Runtime — прямые зависимости пакета, отдельных extras нет. Для установки нужны одобренные сборки `digital-metrics`, `report-generator` и `detection-dataset-contract==1.0.0`. Очередь и её зависимости Textual и NVML входят в пакет.
+Все семейства моделей ([detector family](../GLOSSARY.md#detector-family)) входят в стандартную установку. PyTorch, Ultralytics, RF-DETR, ONNX и ONNX Runtime — прямые зависимости пакета. Очередь и её зависимости Textual и NVML также входят в пакет.
 
 Версия `timm` закреплена точно (`timm==1.0.31`): это версия, с которой собран закреплённый GitHub release весов. Backbone ConvNeXt, Swin, DINOv2 и DINOv3 восстанавливаются из release только при этой версии `timm`, поэтому не устанавливайте поверх неё другую версию. См. [`cy-download-weights`](commands/cy-download-weights.md).
 
 ### Как установить
 
-В публичном PyPI пакета `clearml-yolo` нет. Установите его по Git-ссылке в окружение с поддерживаемой версией Python, например через `uv`:
+В публичном PyPI пакета `clearml-yolo` нет. Для установки по Git-ссылке нужен доступ по SSH на чтение `github.com/Wasilkas/digital-metrics` и `github.com/Wasilkas/report-generator`. Установщик получает из них релизы `v0.7.0` и `v0.3.0` соответственно. Подготовьте wheel приватного пакета `detection-dataset-contract==1.0.0` по инструкции ниже и укажите каталог с этим файлом в `--find-links`. В примере команда запускается из каталога, содержащего `external/wheelhouse/`.
 
 ```bash
 uv venv --python 3.12
-uv pip install --find-links wheels "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
+uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
 ```
 
-В примере `wheels` — каталог с тремя одобренными зависимостями. Используйте файлы из `external/wheelhouse`, подготовленные по инструкции ниже. Для установки без lock-файла RF-DETR требует предварительную версию `torch-hungarian==0.1.0rc0`. Порядок переноса со старой очереди описан в [настройке очереди](queue/setup.md).
-
-> В публичном PyPI есть посторонний пакет с именем `report-generator`. CY он не подходит. Убедитесь, что установщик берёт `digital-metrics` и `report-generator` из вашего индекса или из локального каталога.
+При установке без lock-файла RF-DETR требует предварительную версию `torch-hungarian==0.1.0rc0`. Порядок переноса со старой очереди описан в [настройке очереди](queue/setup.md).
 
 ### Установка из исходного кода
 
-В клоне репозитория пакеты `digital-metrics` и `report-generator` собираются из их исходников:
+Выполните команды из корня клона `clearml-yolo`.
 
-1. Положите исходники нужных ревизий в `external/digital-metrics` и `external/report-generator`. Без них задача останавливается с сообщением `local-deps: missing approved checkouts: ...`; вторая строка:
-
-   ```text
-   local-deps: put the approved digital-metrics and report-generator checkouts under external/ (copy or symlink, never commit them), then rerun: uvx --from go-task-bin task local-deps (approved revisions: DOCS.md, Installation and dependencies)
-   ```
-
-   Одобренные ревизии записаны в разделе «Installation and dependencies» файла `DOCS.md`; не кладите туда произвольный checkout.
-2. Соберите архивы и настройте `uv`:
+1. Войдите через `gh` с доступом на чтение приватного релиза `v1.0.0` репозитория `BuckanovNikita/detection-dataset-contract` либо положите оригинальный файл `detection_dataset_contract-1.0.0-py3-none-any.whl` из этого релиза в `external/wheelhouse/`. Подготовьте wheel для установки.
 
    ```bash
    uvx --from go-task-bin task local-deps
    ```
 
-   Для доступа к приватному релизу v1.0.0 репозитория `BuckanovNikita/detection-dataset-contract` войдите через `gh` либо заранее положите оригинальный wheel релиза в `external/wheelhouse`. Задача проверяет SHA-256 этого файла, кладёт его и архивы обоих пакетов в `external/wheelhouse` и, если файла `uv.toml` в корне клона нет, создаёт его со строкой `find-links = ["external/wheelhouse"]`. Существующий `uv.toml` не перезаписывается.
-3. Установите окружение по lock-файлу; команды появятся в `.venv/bin`:
+   Задача скачивает отсутствующий wheel, проверяет SHA-256 и размещает файл в `external/wheelhouse/`. Если `uv.toml` отсутствует, она создаёт его со строкой `find-links = ["external/wheelhouse"]`. Если файл уже существует, задача проверяет, что `find-links` содержит этот каталог, и сохраняет ваши настройки.
+
+2. Установите окружение по lock-файлу. `uv` получит версии библиотек метрик и отчётов из Git по закреплённым коммитам. Команды CY появятся в `.venv/bin/`.
 
    ```bash
    uv sync --locked
    ```
 
-После установки проверьте, что команды на месте:
+Проверьте установленную команду в этом окружении.
 
 ```bash
-cy-dedup --help
+.venv/bin/cy-dedup --help
 ```
 
 Команды CY во время работы ничего не устанавливают. Драйверы GPU и TensorRT (нужен только для [`cy-export`](commands/cy-export.md)) ставятся отдельно.

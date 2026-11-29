@@ -43,12 +43,11 @@ When a command changes, check its navigation entry against the installed entry p
 
 ## Environment setup (per worktree)
 
-1. Put the approved `digital-metrics` and `report-generator` copies under the ignored `external/`
-   (copy or symlink; not submodules; never commit their contents). Revisions are in DOCS.md.
-2. Authenticate `gh` for the private contract release or stage its approved wheel as described in DOCS.md.
-   `uvx --from go-task-bin task local-deps` (builds ignored `external/wheelhouse`, creates
-   ignored `uv.toml` with `find-links = ["external/wheelhouse"]`; never overwrites `uv.toml`).
-3. `uv sync --locked --dev`, then `uv run --locked cy --help`.
+1. Authenticate `gh` for the private dataset-contract release or place its approved wheel in
+   `external/wheelhouse/`. Run `uvx --from go-task-bin task local-deps` to verify the wheel and
+   configure `find-links` as described in [Installation and dependencies](DOCS.md#installation-and-dependencies).
+2. With Git read access to the two upstream repositories over SSH, run `uv sync --locked --dev`,
+   then `uv run --locked cy --help`.
 
 Unset any inherited `UV_PROJECT_ENVIRONMENT`. For ad hoc commands use `uv run --frozen --no-sync ...`
 so the environment is never synced; `uv run --locked` syncs `.venv` inexactly (extra packages stay, locked packages return to locked versions).
@@ -168,11 +167,12 @@ means deferred; `infra-check` exit 1 is a configuration error.
 
 ## Dependencies
 
-- Keep `digital-metrics` and `report-generator` at their approved revisions; change source,
-  checkout, reference or locked revision only on explicit user intent; adapt CY and report
-  upstream issues instead of patching them.
-- Never commit `[tool.uv.sources]`: uv rewrites a path source into a `git+...#subdirectory=external/...`
-  requirement that breaks git-link installs. Preserve ignored `uv.toml` and `external/`.
+- Pin `digital-metrics` and `report-generator` to approved upstream release tags in
+  `[project].dependencies` so built wheels carry their Git requirements. Change these pins and
+  their locked commits only on explicit user intent. Adapt CY to its approved dependencies and
+  report upstream issues to the owning repository.
+- Keep `[tool.uv.sources]` out of the committed project configuration. Preserve the local
+  `uv.toml` and `external/` contents.
 - Build temporary CY wheels for installed-product verification and migration rehearsals.
   Release publication follows the separate tagged-release procedure below.
 
@@ -216,7 +216,6 @@ means deferred; `infra-check` exit 1 is a configuration error.
 
 ## Pitfalls
 
-- `uv.lock` does not enforce the external revisions; a stale wheelhouse silently installs other code.
 - `check` covers the whole tree; `verify` routes one change set only (staged, else uncommitted, else
   the last commit). On a clean tip a prose-only last commit reruns no product tests, so select
   branch-wide checks from the merge base yourself.

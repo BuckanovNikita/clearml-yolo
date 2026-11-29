@@ -41,21 +41,22 @@ jobs:
         with:
           path: product
           persist-credentials: false
-      - name: Stage approved public sources
+      - name: Stage the verified contract wheel
         working-directory: product
         run: |
           set -euo pipefail
           mkdir -p external/wheelhouse
           cp "$RUNNER_TEMP/contract-wheel/"*.whl external/wheelhouse/
-          unpack() {
-            mkdir -p "external/$1"
-            curl --fail --silent --show-error --location "https://codeload.github.com/Wasilkas/$1/tar.gz/$2" \
-              | tar -xz --strip-components=1 -C "external/$1"
-          }
-          unpack digital-metrics 6e801be1564dce458294eb23592cc1aa0939c4d9
-          unpack report-generator 4fd58628670da7f98a896d41eb149e7bf6a9b110
       - name: Install the wheel and run both workers outside the checkout
         working-directory: product
+        # Only these public repositories use anonymous Git access on the hosted runner.
+        # Keep the contract deploy key scoped to its checkout.
+        env:
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_0: url.https://github.com/Wasilkas/digital-metrics.git.insteadOf
+          GIT_CONFIG_VALUE_0: ssh://git@github.com/Wasilkas/digital-metrics.git
+          GIT_CONFIG_KEY_1: url.https://github.com/Wasilkas/report-generator.git.insteadOf
+          GIT_CONFIG_VALUE_1: ssh://git@github.com/Wasilkas/report-generator.git
         run: |
           df -h . "$RUNNER_TEMP"
           uvx --from go-task-bin task --exit-code local-deps

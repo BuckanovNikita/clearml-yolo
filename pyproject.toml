@@ -36,9 +36,8 @@ dependencies = [
     "scipy>=1.14.1",
     "openpyxl>=3.1.5",
     "tqdm>=4.66.0",
-    # Local dependency copies live in external/; see DOCS.md (Installation and dependencies).
-    "digital-metrics>=0.7.0",
-    "report-generator>=0.3.0",
+    "digital-metrics @ git+ssh://git@github.com/Wasilkas/digital-metrics.git@v0.7.0",
+    "report-generator @ git+ssh://git@github.com/Wasilkas/report-generator.git@v0.3.0",
     "ruamel-yaml>=0.18.0,<0.19",
     # Every supported runtime capability is part of the standard installation.
     "calflops>=0.3.2",
@@ -132,7 +131,7 @@ enable_error_code = [
     "unimported-reveal",
     "unused-awaitable",
 ]
-# Local copies are external dependencies, so they are not ours to type-check.
+# Exclude ignored local artifacts and legacy dependency checkouts.
 exclude = ["^external/", "^(outputs|runs|multirun|build|dist|mutants)/"]
 
 [[tool.mypy.overrides]]
