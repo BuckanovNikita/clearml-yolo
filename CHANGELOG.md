@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v0.52.1 (2026-11-29)
+
+### Bug Fixes
+
+- **deps**: Install the metrics and reporting releases over Git SSH
+  ([#204](https://github.com/BuckanovNikita/clearml-yolo/pull/204),
+  [`6d161eb`](https://github.com/BuckanovNikita/clearml-yolo/commit/6d161eba702fbf370994e2f45f4ddcd2e74b9867))
+
+### Documentation
+
+- Move issue tracking to GitHub ([#45](https://github.com/BuckanovNikita/clearml-yolo/pull/45),
+  [`9a19dbf`](https://github.com/BuckanovNikita/clearml-yolo/commit/9a19dbf6e73175ff378d2fc15e7f5f5367b6c5d7))
+
+
 ## v0.52.0 (2026-11-29)
 
 ### Continuous Integration
