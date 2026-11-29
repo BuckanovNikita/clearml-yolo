@@ -1,59 +1,28 @@
 # clearml-yolo
 
-clearml-yolo (CY) — набор консольных команд для обучения (training) детекторов объектов, предсказаний (predictions), метрик, сравнения (comparison) моделей, отчётов (report) и экспорта (export). Каждый запуск команды Hydra выполняется в задаче ClearML (task); команды `cy`, `cy-predict` и `cy-metrics` также публикуют разметку ([ground truth](GLOSSARY.md#ground-truth)) и предсказания в FiftyOne, а ошибка FiftyOne не влияет на код завершения (см. [Публикация в ClearML и FiftyOne](docs/publication.md)). Поддерживаются семейства моделей ([detector family](GLOSSARY.md#detector-family)) Ultralytics YOLO, DEIMv2, RF-DETR, Faster R-CNN и FCOS.
-
-## Команды
-
-| Команда | Назначение |
-| --- | --- |
-| [`cy`](docs/commands/cy.md) | Весь пайплайн ([pipeline](GLOSSARY.md#pipeline)): обучение, предсказания, метрики, сравнение и отчёт в одном запуске |
-| [`cy-train`](docs/commands/cy-train.md) | Обучение |
-| [`cy-predict`](docs/commands/cy-predict.md) | Предсказания готовыми весами (weights) |
-| [`cy-val`](docs/commands/cy-val.md) | Валидация (validation) готовых весов |
-| [`cy-metrics`](docs/commands/cy-metrics.md) | Метрики по готовым предсказаниям |
-| [`cy-compare`](docs/commands/cy-compare.md) | Сравнение модели-кандидата ([candidate model](GLOSSARY.md#candidate-model)) с [baseline](GLOSSARY.md#baseline) |
-| [`cy-report`](docs/commands/cy-report.md) | Отчёты по результатам сравнения |
-| [`cy-ground-truth`](docs/commands/cy-ground-truth.md) | CSV разметки из YOLO-датасета |
-| [`cy-export`](docs/commands/cy-export.md) | Экспорт Faster R-CNN в ONNX и TensorRT |
-| [`cy-queue`](docs/queue/README.md) | Постановка заданий в очередь и управление GPU |
-| [`cy-init-config`](docs/commands/cy-init-config.md) | Локальное дерево конфигурации (configuration) |
-| [`cy-dedup`](docs/commands/cy-dedup.md) | Дедупликация файлов кэша (cache) |
-| [`cy-download-weights`](docs/commands/cy-download-weights.md) | Заранее скачивает веса и исходники моделей |
-| [`cy-batch-estimate`](docs/commands/cy-batch-estimate.md) | Оценка batch size на GPU |
-
-Первые девять команд настраиваются override вида `key=value`, см. [Конфигурация](docs/configuration/README.md). Остальные пять принимают обычные флаги.
+CY обучает детекторы, оценивает готовые веса и сравнивает модели в ClearML. Поддерживаются Ultralytics YOLO, DEIMv2, RF-DETR, Faster R-CNN и FCOS.
 
 ## Установка
 
-Пакет `clearml-yolo` требует Python `>=3.12.13,<3.14` и включает все семейства моделей. Установщик получает `digital-metrics` и `report-generator` по SSH из репозиториев GitHub по тегам, закреплённым в зависимостях CY. Для приватного пакета `detection-dataset-contract==1.0.0` подготовьте wheel командой `task local-deps` в клоне CY. Она проверяет SHA-256 файла в `external/wheelhouse/`. Затем установите CY по Git-ссылке. [Подготовка окружения](docs/installation.md#установка-из-исходного-кода)
+Для Git-установки нужны Python `>=3.12.13,<3.14`, доступ по SSH к репозиториям метрик и отчётов и wheel приватного пакета `detection-dataset-contract` в `external/wheelhouse/`. [Подготовка зависимостей](docs/installation.md).
 
 ```bash
 uv venv --python 3.12
+source .venv/bin/activate
 uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
 ```
 
-Рабочий каталог ([workspace](GLOSSARY.md#workspace), `CY_HOME`), переменные окружения (environment variable) и учётные данные ClearML и FiftyOne описаны в разделе [Установка и окружение](docs/installation.md).
-
 ## Первый запуск
 
-Нужны YOLO-датасет, описанный файлом `data/dataset.yaml`, и доступ к серверу ClearML: ключи доступа задаются в `~/clearml.conf` или переменными окружения, см. [Установка и окружение](docs/installation.md#учётные-данные).
+Настройте доступ к ClearML. Из каталога проекта подготовьте разметку из YOLO-датасета и запустите пайплайн:
 
 ```bash
-export CY_HOME=/workspace/project CLEARML_API_HOST=https://clearml.example.com
-cy-init-config configs
-cy-ground-truth data_yaml=data/dataset.yaml output=data/ground_truth.csv clearml.project_name=my-project clearml.task_name=my-run
-cy --config-dir configs --config-name cy ground_truth=data/ground_truth.csv clearml.project_name=my-project clearml.task_name=my-run
+cy-ground-truth data_yaml=data/dataset.yaml output=data/ground_truth.csv clearml.project_name=detectors clearml.task_name=prepare
+cy ground_truth=data/ground_truth.csv clearml.project_name=detectors clearml.task_name=baseline-v1
 ```
 
-Команды создают локальное дерево конфигурации, строят CSV разметки из YOLO-датасета и запускают весь пайплайн. Что делает каждый шаг и что он оставляет, описано в разделе [Сценарии](docs/scenarios.md#1-первый-запуск).
+Первая команда создаёт CSV разметки. Вторая обучает модель и публикует результаты в своей задаче ClearML.
 
-## Лицензии весов
-
-Предобученные веса распространяются под лицензиями своих авторов: Ultralytics YOLO — AGPL-3.0, DEIMv2 — только некоммерческое использование, DINOv3 — отдельное соглашение Meta. Подробнее — в разделе [Лицензии весов](docs/configuration/model.md#лицензии-весов).
+[Команды, конфигурация и форматы файлов](docs/README.md) · [Очередь GPU](docs/queue/README.md) · [Лицензии весов](docs/configuration/model.md)
 
 **Built with DINOv3.**
-
-## Документация
-
-- [Указатель документации](docs/README.md)
-- [Глоссарий](GLOSSARY.md)
