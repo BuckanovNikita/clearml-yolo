@@ -262,7 +262,9 @@ def test_one_image_cannot_belong_to_validation_and_test(
 ) -> None:
     predictions, ground_truth = _write_inputs(tmp_path)
     frame = pd.read_csv(ground_truth)
-    frame.loc[frame["split"] == "test", "image_name"] = "val.jpg"
+    frame.loc[frame["split"] == "test", ["image_name", "image_path"]] = (
+        frame.loc[frame["split"] == "val", ["image_name", "image_path"]].iloc[0].to_list()
+    )
     frame.to_csv(ground_truth, index=False)
     patch_workflow(
         monkeypatch,
@@ -270,7 +272,7 @@ def test_one_image_cannot_belong_to_validation_and_test(
         "clearml_yolo.application.use_cases.metrics.init_task",
         lambda *_args, **_kwargs: None,
     )
-    with pytest.raises(ValueError, match=r"both val and test.*val\.jpg"):
+    with pytest.raises(ValueError, match=r"conflicting path or split for 'val\.jpg'"):
         compute_metrics(
             predictions,
             ground_truth,
@@ -306,6 +308,7 @@ def test_numeric_image_identifiers_remain_text_when_loaded(
         image_name=["000000000009", "000000000009", "000000000025", "000000000031"]
     )
     truth_frame = pd.read_csv(ground_truth).assign(image_name=["000000000009", "000000000025", "000000000031"])
+    truth_frame["image_path"] = truth_frame["image_name"]
     prediction_frame.to_csv(predictions, index=False)
     truth_frame.to_csv(ground_truth, index=False)
     seen: dict[str, pd.DataFrame] = {}
@@ -579,7 +582,7 @@ def test_metrics_publishes_frozen_validation_thresholds_even_without_val_output(
 ) -> None:
     predictions, ground_truth = _write_inputs(tmp_path)
     truth = pd.read_csv(ground_truth)
-    unused = truth.iloc[[0]].assign(split="train", image_name="unused.jpg")
+    unused = truth.iloc[[0]].assign(split="train", image_name="unused.jpg", image_path="unused.jpg")
     pd.concat([truth, unused], ignore_index=True).to_csv(ground_truth, index=False)
     with _metric_owner(monkeypatch, workflow_dependencies) as task:
         compute_metrics(
@@ -685,7 +688,8 @@ def test_unsupported_split_inputs_fail_clearly(
         "clearml_yolo.application.use_cases.metrics.init_task",
         lambda *a, **k: None,
     )
-    with pytest.raises(ValueError, match=r"(?i)no ground-truth rows|no labelled objects"):
+    reason = "CSV contains no data rows" if case == "empty" else r"(?i)no ground-truth rows|no labelled objects"
+    with pytest.raises(ValueError, match=reason):
         compute_metrics(
             predictions,
             ground_truth,
@@ -714,9 +718,12 @@ def test_arbitrary_logical_split_keeps_outputs_inside_destination(
         lambda *_args, **_kwargs: None,
     )
     destination = tmp_path / "metrics"
+    from clearml_yolo.application.contracts import ResolvedGroundTruth
+
+    # A derived split can reach the Python workflow after the original CSV was validated.
     result = compute_metrics(
         predictions,
-        ground_truth,
+        ResolvedGroundTruth(path=ground_truth),
         destination,
         clearml=ClearMLConfig(),
         evaluation=EvaluationConfig(),

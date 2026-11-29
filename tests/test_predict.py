@@ -19,7 +19,7 @@ from clearml_yolo.core.identity import ModelIdentity
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt
 from native_config_helpers import prediction_config
 from test_clearml_session import fake_clearml as fake_clearml  # noqa: PLC0414 - fixture export
-from workflow_dependencies import patch_workflow
+from workflow_dependencies import background_csv, patch_workflow
 from workflow_dependencies import (
     workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
 )
@@ -87,7 +87,7 @@ def published(monkeypatch: pytest.MonkeyPatch, workflow_dependencies: WorkflowDe
 
 def _ground_truth(tmp_path: Path) -> Path:
     truth = tmp_path / "ground_truth.csv"
-    truth.write_text("image_name,image_path,split\na.png,a.png,test\n")
+    background_csv(truth)
     return truth
 
 
@@ -207,7 +207,7 @@ def test_splits_are_inferred_separately_for_reproducible_test_batches(
 ) -> None:
     checkpoint_recording({"imgsz": 64})
     truth = tmp_path / "truth.csv"
-    truth.write_text("image_path,split\nz.png,val\na.png,test\nb.png,test\n")
+    background_csv(truth, ("z.png", "val"), ("a.png", "test"), ("b.png", "test"))
     calls: list[list[str]] = []
 
     def infer(_: object, paths: list[str], **kwargs: Any) -> pd.DataFrame:
@@ -528,7 +528,7 @@ def test_prediction_and_skip_train_resolve_csv_paths_from_other_directory(
     source = tmp_path / "dataset"
     source.mkdir()
     truth = source / "truth.csv"
-    truth.write_text("image_name,image_path,split\na.png,a.png,val\n")
+    background_csv(truth, ("a.png", "val"))
     (source / "a.png").write_bytes(b"correct image")
     working = tmp_path / "hydra-output"
     working.mkdir()

@@ -10,7 +10,7 @@
 | Python | `>=3.12.13,<3.14` |
 | Исходный код | `https://github.com/BuckanovNikita/clearml-yolo` |
 
-Пакет ставит тринадцать консольных команд:
+Пакет ставит четырнадцать консольных команд:
 
 | Команда | Назначение |
 | --- | --- |
@@ -27,10 +27,11 @@
 | `cy-dedup` | Дедупликация файлов кэша (cache) |
 | `cy-download-weights` | Заранее скачивает веса (weights) и исходники моделей |
 | `cy-batch-estimate` | Оценка batch size |
+| [`cy-queue`](queue/README.md) | Очередь запуска задач и управление GPU |
 
-Первые девять команд — приложения Hydra, они настраиваются через override вида `key=value`; см. [Конфигурация](configuration/README.md). Остальные четыре принимают обычные флаги.
+Первые девять команд — приложения Hydra, они настраиваются через override вида `key=value`; см. [Конфигурация](configuration/README.md). Остальные пять принимают обычные флаги.
 
-Все семейства моделей ([detector family](../GLOSSARY.md#detector-family)) входят в стандартную установку: PyTorch, Ultralytics, RF-DETR, ONNX и ONNX Runtime — прямые зависимости пакета, отдельных extras нет. Среди зависимостей есть пакеты `digital-metrics>=0.7.0` и `report-generator`; они должны быть доступны в индексе пакетов, из которого вы ставите `clearml-yolo`.
+Все семейства моделей ([detector family](../GLOSSARY.md#detector-family)) входят в стандартную установку: PyTorch, Ultralytics, RF-DETR, ONNX и ONNX Runtime — прямые зависимости пакета, отдельных extras нет. Для установки нужны одобренные сборки `digital-metrics`, `report-generator` и `detection-dataset-contract==1.0.0`. Очередь и её зависимости Textual и NVML входят в пакет.
 
 Версия `timm` закреплена точно (`timm==1.0.31`): это версия, с которой собран закреплённый GitHub release весов. Backbone ConvNeXt, Swin, DINOv2 и DINOv3 восстанавливаются из release только при этой версии `timm`, поэтому не устанавливайте поверх неё другую версию. См. [`cy-download-weights`](commands/cy-download-weights.md).
 
@@ -40,10 +41,10 @@
 
 ```bash
 uv venv --python 3.12
-uv pip install "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
+uv pip install --find-links wheels "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
 ```
 
-Пакеты `digital-metrics` и `report-generator` установщик берёт из вашего индекса пакетов. Если они лежат архивами в локальном каталоге, добавьте его к команде установки: `--find-links wheels`.
+В примере `wheels` — каталог с тремя одобренными зависимостями. Используйте файлы из `external/wheelhouse`, подготовленные по инструкции ниже. Для установки без lock-файла RF-DETR требует предварительную версию `torch-hungarian==0.1.0rc0`. Порядок переноса со старой очереди описан в [настройке очереди](queue/setup.md).
 
 > В публичном PyPI есть посторонний пакет с именем `report-generator`. CY он не подходит. Убедитесь, что установщик берёт `digital-metrics` и `report-generator` из вашего индекса или из локального каталога.
 
@@ -64,7 +65,7 @@ uv pip install "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yol
    uvx --from go-task-bin task local-deps
    ```
 
-   Задача кладёт архивы обоих пакетов в `external/wheelhouse` и, если файла `uv.toml` в корне клона нет, создаёт его со строкой `find-links = ["external/wheelhouse"]`. Существующий `uv.toml` не перезаписывается.
+   Для доступа к приватному релизу v1.0.0 репозитория `BuckanovNikita/detection-dataset-contract` войдите через `gh` либо заранее положите оригинальный wheel релиза в `external/wheelhouse`. Задача проверяет SHA-256 этого файла, кладёт его и архивы обоих пакетов в `external/wheelhouse` и, если файла `uv.toml` в корне клона нет, создаёт его со строкой `find-links = ["external/wheelhouse"]`. Существующий `uv.toml` не перезаписывается.
 3. Установите окружение по lock-файлу; команды появятся в `.venv/bin`:
 
    ```bash

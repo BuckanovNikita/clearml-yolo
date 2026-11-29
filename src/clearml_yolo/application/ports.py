@@ -7,12 +7,12 @@ logging, progress and ``trace_operation``; an alternative implementation must pr
 outcome-preserving context manager there, a no-op when tracing is not needed.
 ``TrackingSession`` and ``RunStorage`` are cohesive per-invocation lifecycles: keep each
 port whole rather than splitting it to satisfy method-count rules. ``ground_truth_repository``
-stays the final, optional field so positional construction remains valid.
+retains its original position for positional callers.
 """
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from os import stat_result
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -27,13 +27,14 @@ from clearml_yolo.application.contracts import (
     GroundTruthRead,
     ImageNameMode,
     ModelRef,
+    PairedDashboards,
     PreparedDataset,
     ResolvedGroundTruth,
     ScoredResolution,
     TrainResult,
     VocabularyReport,
 )
-from clearml_yolo.core.comparison.assemble import ComparisonTables
+from clearml_yolo.core.comparison.tables import ComparisonTables
 from clearml_yolo.core.evaluation.models import (
     ComputedEvaluation,
     DetectionMetrics,
@@ -47,6 +48,7 @@ from clearml_yolo.core.models import CheckpointMetadata
 from clearml_yolo.core.pipeline_outcome import PipelineOutcome
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt, PublicationRequest
 from clearml_yolo.core.report_counts import TrainingCountIssue
+from clearml_yolo.entrypoints.comparison_defaults import default_comparison
 
 Stage = Literal["train", "predict"]
 ResultProducer = Literal["predict", "metrics", "compare"]
@@ -255,6 +257,13 @@ class EvaluationWriter(Protocol):
     ) -> EvaluationArtifacts: ...
 
     def summarize_metrics(self, metrics: dict[str, DetectionMetrics]) -> tuple[pd.DataFrame, dict[str, float]]: ...
+
+
+@runtime_checkable
+class DashboardRenderer(Protocol):
+    def render_dashboards(
+        self, dashboards: PairedDashboards, dev_path: Path, business_path: Path, config_path: str | Path | None
+    ) -> tuple[TrainingCountIssue, ...]: ...
 
 
 class ReportRenderer(Protocol):
@@ -526,3 +535,6 @@ class WorkflowDependencies:
     disabled_publisher: Publisher
     exporter: DetectorExporter | None = None
     ground_truth_repository: GroundTruthRepository | None = None
+    validate_published_csv: Callable[[Path], None] | None = None
+    capture_dashboards: Callable[[PairedDashboards], None] | None = field(default=None, kw_only=True)
+    default_comparison: PairedComparisonEngine = field(default_factory=default_comparison, kw_only=True)

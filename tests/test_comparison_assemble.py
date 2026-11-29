@@ -491,7 +491,10 @@ def test_comparing_a_model_against_itself_is_refused(
         lambda *_args, **_kwargs: None,
     )
     same = ModelRef(source="local", label="fixture detector", weights=checkpoint, thresholds={"car": 0.4})
-    (tmp_path / "gt.csv").write_text("image_name,image_path,split\na.png,a.png,test\n", encoding="utf-8")
+    (tmp_path / "gt.csv").write_text(
+        "image_name,image_path,split,instance_label,bbox_x_tl,bbox_y_tl,bbox_x_br,bbox_y_br\na.png,a.png,test,,,,,\n",
+        encoding="utf-8",
+    )
 
     with pytest.raises(ValueError, match="same checkpoint"):
         compare(
@@ -916,6 +919,56 @@ def _assert_dashboards_before_statistics(
     monkeypatch.setattr(workflow_dependencies.evaluation, "compare_outcomes", compare_after_dashboards)
 
 
+def _pipeline_comparison(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, models: dict[str, Any], truth: Path, deps: WorkflowDependencies
+) -> Any:
+    from report_generator import v2
+
+    from clearml_yolo.application.contracts import ClearMLConfig
+    from clearml_yolo.application.use_cases.pipeline import run_pipeline
+    from clearml_yolo.core.evaluation.models import EvaluationConfig
+    from clearml_yolo.core.publication import FiftyOneConfig
+    from native_config_helpers import prediction_config, training_settings
+
+    def reject_workbook_input(*_args: Any, **_kwargs: Any) -> Any:
+        pytest.fail("A current pipeline comparison reopened a report input workbook")
+
+    monkeypatch.setattr(v2, "read_metrics_table", reject_workbook_input)
+    monkeypatch.setattr(deps.renderer, "workbook_identities", reject_workbook_input)
+    monkeypatch.setattr(deps.tracking, "record_pipeline_outcome", lambda *_args: None)
+    monkeypatch.setattr(deps.storage, "point_latest_at", lambda *_args: None)
+    run = tmp_path / "pipeline"
+    (run / "metrics").mkdir(parents=True)
+    (run / "metrics/frozen_thresholds.json").write_text('{"cat": 0.5}')
+    outcome = run_pipeline(
+        training_settings(),
+        prediction_config(imgsz=640, device="cpu", batch=1),
+        {"evaluation": EvaluationConfig()},
+        {},
+        {"baseline_model": models["baseline"], "bootstrap_iterations": 20},
+        ClearMLConfig(),
+        truth,
+        run_dir=run,
+        weights=models["candidate"].weights,
+        model_label=models["candidate"].label,
+        skip_train=True,
+        skip_predict=True,
+        skip_metrics=True,
+        fiftyone=FiftyOneConfig(enabled=False),
+        deps=deps,
+    )
+    from clearml_yolo.adapters.reporting.workbook_identity import workbook_identities
+
+    reports = outcome["reports"]
+    assert {issue.model for issue in reports.issues} == {"baseline", "candidate"}
+    for path in (reports.dev_reports["test"], reports.business_reports["test"]):
+        assert {role: identity.model_name for role, identity in workbook_identities(path).items()} == {
+            "candidate": "fixture candidate",
+            "baseline": "fixture baseline",
+        }
+    return outcome["comparison"]
+
+
 @pytest.mark.parametrize("legacy_role", [None, "baseline", "candidate", "both"])
 @pytest.mark.parametrize("split", ["test", "val"])
 @pytest.mark.parametrize("override", [False, True])
@@ -1023,17 +1076,25 @@ def test_compare_dashboards_and_statistics_share_the_same_test_counts(
         workflow_dependencies=workflow_dependencies,
     )
 
-    result = compare(
-        models["baseline"],
-        models["candidate"],
-        truth_path,
-        tmp_path / "comparison",
-        ClearMLConfig(),
-        InferenceConfig(conf=0.001, iou=0.7, imgsz=640, batch=1, device="cpu"),
-        bootstrap_iterations=20,
-        split=split,
-        deps=workflow_dependencies,
+    report_artifacts = (
+        {"report_dev_test", "report_business_test"}
+        if (legacy_role, split, override) == (None, "test", False)
+        else set()
     )
+    if report_artifacts:
+        result = _pipeline_comparison(tmp_path, monkeypatch, models, truth_path, workflow_dependencies)
+    else:
+        result = compare(
+            models["baseline"],
+            models["candidate"],
+            truth_path,
+            tmp_path / "comparison",
+            ClearMLConfig(),
+            InferenceConfig(conf=0.001, iou=0.7, imgsz=640, batch=1, device="cpu"),
+            bootstrap_iterations=20,
+            split=split,
+            deps=workflow_dependencies,
+        )
 
     assert result is not None
     baseline, candidate = _assert_comparison_counts(result)
@@ -1042,11 +1103,11 @@ def test_compare_dashboards_and_statistics_share_the_same_test_counts(
     assert baseline.loc["cat", "confidence"] == threshold
     assert candidate.loc["cat", "confidence"] == threshold
     _assert_recovered_sources(configurations, legacy_role)
-    assert set(uploads) == {
+    assert set(uploads) == report_artifacts | {
         f"compare_workbook_{split}",
         f"compare_workbook_{split}_excluded",
     }
-    assert set(expected) == {f"compare_workbook_{split}"}
+    assert set(expected) == report_artifacts | {f"compare_workbook_{split}"}
     _assert_evaluation_handoffs(
         evaluations,
         truth_path,

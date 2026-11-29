@@ -1,6 +1,6 @@
 # Документация clearml-yolo
 
-Указатель всех страниц документации. Поддерживаемый интерфейс CY — командная строка: тринадцать консольных команд, описанных ниже. Термины CY собраны в [глоссарии](../GLOSSARY.md).
+Указатель всех страниц документации. Поддерживаемый интерфейс CY — командная строка: четырнадцать консольных команд, описанных ниже. Термины CY собраны в [глоссарии](../GLOSSARY.md).
 
 ## Команды
 
@@ -13,6 +13,7 @@
 | [`cy-metrics`](commands/cy-metrics.md) | Как посчитать метрики по готовым предсказаниям и разметке ([ground truth](../GLOSSARY.md#ground-truth)) |
 | [`cy-compare`](commands/cy-compare.md) | Как сравнить модель-кандидат ([candidate model](../GLOSSARY.md#candidate-model)) с моделью [baseline](../GLOSSARY.md#baseline) |
 | [`cy-report`](commands/cy-report.md) | Как построить технический и бизнес-отчёт по результатам сравнения |
+| [`cy-queue`](queue/README.md) | Постановка заданий в очередь и управление GPU |
 | [`cy-ground-truth`](commands/cy-ground-truth.md) | Как превратить YOLO-датасет в CSV разметки |
 | [`cy-export`](commands/cy-export.md) | Как перенести модель Faster R-CNN в ONNX и TensorRT и проверить движок TensorRT ([TensorRT engine](../GLOSSARY.md#tensorrt-engine)) |
 | [`cy-init-config`](commands/cy-init-config.md) | Как создать редактируемое дерево YAML для команды и модели |

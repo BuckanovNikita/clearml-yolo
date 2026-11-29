@@ -6,10 +6,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from detection_dataset_contract import REQUIRED_COLUMNS
 from loguru import logger
 from PIL import Image
 
-from clearml_yolo.adapters.storage.dataset_records import validate_ground_truth
+from clearml_yolo.adapters.storage.dataset_records import validate_ground_truth, validate_published_csv
 
 COLUMNS = [
     "image_name",
@@ -563,3 +564,18 @@ def test_accepts_native_jp2_images_with_pillow_jpeg2000_format(tmp_path: Path) -
     assert dataset.images[0].path == train.resolve()
     assert (dataset.images[0].width, dataset.images[0].height) == (100, 80)
     assert len(dataset.images[0].boxes) == 1
+
+
+def test_published_and_training_decisions(tmp_path: Path) -> None:
+    source = tmp_path / "dataset.csv"
+    source.write_text(",".join(REQUIRED_COLUMNS) + ",optional\n\n001.png,images/001.png,,,,,,val\n")
+    validate_published_csv(source)
+    _image(tmp_path / "images" / "001.png")
+    result = validate_ground_truth(source, required_splits=("val",), require_training=False)
+    assert result.images[0].name == "001.png"
+    assert result.images[0].boxes == []
+    with pytest.raises(ValueError, match=r"required split.*train"):
+        validate_ground_truth(source)
+    source.write_text(",".join(REQUIRED_COLUMNS) + "\n001.png,images/001.png,001,0,,1,1,train\n")
+    with pytest.raises(ValueError, match=r"CSV row 2.*incomplete"):
+        validate_published_csv(source)

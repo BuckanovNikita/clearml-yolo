@@ -144,7 +144,7 @@ _Avoid_: фоновая строка, пустая строка
 
 <a id="clearml-dataset-reference"></a>
 **ClearML dataset reference**:
-A `ground_truth` value written as a mapping (`{dataset_id: ...}` or `{project_name: ..., name: ..., version: ...}`) instead of a path. CY downloads the dataset and reads its root `dataset.csv`.
+A `ground_truth` value written as a mapping (`{dataset_id: ...}` or `{project_name: ..., name: ..., version: ...}`) instead of a path. CY reads its root `dataset.csv` and, for a versioned cveta2 bundle, checks the format version in `dataset.yaml`.
 _Russian_: ссылка на ClearML Dataset
 _Avoid_: ID датасета
 

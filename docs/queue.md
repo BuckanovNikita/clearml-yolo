@@ -1,6 +1,6 @@
 # Очередь
 
-Команды CY запускают работу сразу, на устройствах, которые заданы в конфигурации. Ставить запуски в очередь они не умеют: для этого есть отдельный инструмент `cy-queue`. Его документация — в репозитории https://github.com/BuckanovNikita/cy-queue.
+Команды CY запускают работу сразу, на устройствах, которые заданы в конфигурации. Ставить запуски в очередь они не умеют: для этого в пакет входит команда [`cy-queue`](queue/README.md).
 
 ## Что отклоняют команды CY
 
@@ -40,3 +40,5 @@ cy supports sequential BasicSweeper/BasicLauncher sweeps; use cy-queue for concu
 - [Конфигурация](configuration/README.md)
 - [Публикация в ClearML и FiftyOne](publication.md)
 - [Сценарии](scenarios.md)
+
+Для интеграции с планировщиком CY предоставляет `clearml_yolo.scheduling.composition.compose_launches(command, arguments, project_root=...)`. Для `train` и `pipeline` функция возвращает отдельное неизменяемое описание каждого запуска с полями `label` и `config_json`. Функция `bind_devices` применяет выделенные устройства к копии настроек и сохраняет явный выбор CPU. Функция `worker_module` возвращает модуль запуска соответствующей команды.

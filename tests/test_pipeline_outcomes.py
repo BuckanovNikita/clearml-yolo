@@ -14,6 +14,7 @@ from clearml_yolo.application.use_cases.compare import MANIFEST_NAME
 from clearml_yolo.core.pipeline_outcome import PipelineOutcome, StageOutcome
 from clearml_yolo.core.publication import FiftyOneConfig
 from native_config_helpers import prediction_config, training_settings
+from workflow_dependencies import background_csv
 from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 
@@ -67,7 +68,7 @@ def pipeline_case(
         "report": {},
         "compare": {},
         "clearml": ClearMLConfig(),
-        "ground_truth": str(tmp_path / "truth.csv"),
+        "ground_truth": str(background_csv(tmp_path / "truth.csv")),
         "run_dir": tmp_path / "run",
         "fiftyone": FiftyOneConfig(enabled=False),
         "deps": workflow_dependencies,

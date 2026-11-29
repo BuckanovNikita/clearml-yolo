@@ -6,6 +6,7 @@
 
 [importlinter]
 root_packages =
+    cy_queue
     clearml_yolo
     scripts
 include_external_packages = true
@@ -14,10 +15,18 @@ include_external_packages = true
 name = Clean architecture inward layers
 type = layers
 layers =
+    clearml_yolo.scheduling
     clearml_yolo.entrypoints
     clearml_yolo.adapters
     clearml_yolo.application
     clearml_yolo.core
+
+
+# Public compatibility functions and the default for manually constructed workflow bundles.
+ignore_imports =
+    clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults
 
 [importlinter:contract:adapters-depend-only-on-application-ports-and-contracts]
 name = Adapters depend only on application ports and contracts
@@ -180,6 +189,9 @@ ignore_imports =
     clearml_yolo.adapters.clearml.script -> clearml
     clearml_yolo.adapters.clearml.session -> clearml
     clearml_yolo.adapters.integrations.native_runtime -> clearml
+    clearml_yolo.scheduling.composition -> hydra
+    clearml_yolo.scheduling.composition -> hydra_zen
+    clearml_yolo.scheduling.composition -> omegaconf
     clearml_yolo.adapters.evaluation.comparison -> digital_metrics
     clearml_yolo.adapters.evaluation.pr_curves -> digital_metrics
     clearml_yolo.adapters.evaluation.scoring -> digital_metrics
@@ -387,6 +399,8 @@ ignore_imports =
     clearml_yolo.adapters.integrations.native_ddp -> clearml_yolo.adapters.clearml.session
     clearml_yolo.adapters.integrations.native_ddp -> clearml_yolo.adapters.clearml.deadline
     clearml_yolo.adapters.integrations.native_runtime -> clearml_yolo.adapters.clearml.session
+    clearml_yolo.adapters.clearml.session -> clearml_yolo.adapters.runtime.tracking_owner
+    clearml_yolo.adapters.integrations.native_runtime -> clearml_yolo.adapters.runtime.tracking_owner
     clearml_yolo.adapters.integrations.native_runtime -> clearml_yolo.adapters.runtime.bootstrap
     clearml_yolo.adapters.integrations.training -> clearml_yolo.adapters.clearml.native
     clearml_yolo.adapters.integrations.training -> clearml_yolo.adapters.clearml.session
@@ -468,11 +482,19 @@ type = layers
 containers =
     clearml_yolo
 layers =
+    scheduling
     entrypoints
     adapters
     application
     core
 exhaustive = true
+
+
+# Public compatibility functions and the default for manually constructed workflow bundles.
+ignore_imports =
+    clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
+    clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults
 
 [importlinter:contract:exhaustive-adapter-responsibility-classification]
 name = Exhaustive adapter responsibility classification
@@ -514,7 +536,7 @@ type = layers
 containers =
     clearml_yolo.entrypoints
 layers =
-    options:batch_estimate:batch_estimate_worker:compare:composition:config_tree:dedup:download_weights:export:ground_truth:hydra:metrics:pipeline:predict:report:train:val
+    comparison_defaults:options:batch_estimate:batch_estimate_worker:compare:composition:config_tree:dedup:download_weights:export:ground_truth:hydra:metrics:pipeline:predict:report:train:val
 exhaustive = true
 
 [importlinter:contract:product-no-test-dependencies]
@@ -658,6 +680,7 @@ forbidden_modules =
     test_dataset_cache
     test_dataset_export
     test_dataset_records
+    test_scheduling_composition
     test_ddp_callback_lifecycle
     test_dedup
     test_dedup_cli
@@ -788,4 +811,42 @@ forbidden_modules =
     test_workflow_quality
     test_yolo_augmentation
     test_yolo_weights_settings
+allow_indirect_imports = true
+
+[importlinter:contract:inward-layers]
+name = Queue dependencies point inward
+type = layers
+layers =
+    cy_queue.entrypoints
+    cy_queue.adapters
+    cy_queue.application
+    cy_queue.core
+
+[importlinter:contract:pure-policy]
+name = Queue policy does not import CY effects or configuration
+type = forbidden
+source_modules =
+    cy_queue.core
+    cy_queue.application
+forbidden_modules =
+    clearml_yolo
+    hydra
+    textual
+    pynvml
+    torch
+    clearml
+    ultralytics
+
+
+[importlinter:contract:legacy-comparison-entrypoints]
+name = Product internals use the inward comparison tables and port
+type = forbidden
+source_modules =
+    clearml_yolo.application
+    clearml_yolo.core
+    clearml_yolo.adapters
+    clearml_yolo.entrypoints
+forbidden_modules =
+    clearml_yolo.core.comparison.assemble
+    clearml_yolo.core.comparison.significance
 allow_indirect_imports = true

@@ -191,16 +191,18 @@ def test_comparison_failure_reports_only_classes_already_completed(
 
     monkeypatch.setattr(sys.stderr, "isatty", lambda: False)
     baseline, candidate = _outcomes()
-    original = assemble._test_pair
+    from clearml_yolo.adapters.evaluation.comparison import DefaultStatistics
+
+    original = DefaultStatistics.test_pair
 
     def fail_at_phase(
         *args: Any, **kwargs: Any
     ) -> tuple[ComparisonTestResult, ComparisonTestResult, ComparisonTestResult]:
-        if (args[2] is None) == (failure_phase == "pooled"):
+        if (args[3] is None) == (failure_phase == "pooled"):
             raise RuntimeError("calculation failed")
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(assemble, "_test_pair", fail_at_phase)
+    monkeypatch.setattr(DefaultStatistics, "test_pair", fail_at_phase)
     with (
         pytest.raises(RuntimeError),
         progress.progress_callback(

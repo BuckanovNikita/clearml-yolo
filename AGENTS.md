@@ -34,7 +34,8 @@ When a command changes, check its navigation entry against the installed entry p
 
 - `src/clearml_yolo/`: `core` (pure records and algorithms), `application` (use cases, ports,
   contracts), `adapters/<responsibility>` (SDKs, files, processes), `entrypoints` (CLI, Hydra,
-  composition). `tests/` unit tests; `tests/integration/` live tests; `scripts/` repo tooling
+  composition). `src/cy_queue/` owns scheduling, its CLI and durable records.
+  `tests/scheduler_tests/` owns queue tests and physical worker rehearsals. `tests/` unit tests; `tests/integration/` live tests; `scripts/` repo tooling
   (verification routing, mutation, release, weight packaging, Severstal corpus).
 - Config: `pyproject.toml` (deps, mypy, vulture, pytest, semantic-release), `ruff.toml`,
   `src/ruff.toml`, `.importlinter`, `Taskfile.yml`, `Taskfile.ops.yml`.
@@ -44,13 +45,13 @@ When a command changes, check its navigation entry against the installed entry p
 
 1. Put the approved `digital-metrics` and `report-generator` copies under the ignored `external/`
    (copy or symlink; not submodules; never commit their contents). Revisions are in DOCS.md.
-2. `uvx --from go-task-bin task local-deps` (builds ignored `external/wheelhouse`, creates
+2. Authenticate `gh` for the private contract release or stage its approved wheel as described in DOCS.md.
+   `uvx --from go-task-bin task local-deps` (builds ignored `external/wheelhouse`, creates
    ignored `uv.toml` with `find-links = ["external/wheelhouse"]`; never overwrites `uv.toml`).
 3. `uv sync --locked --dev`, then `uv run --locked cy --help`.
 
 Unset any inherited `UV_PROJECT_ENVIRONMENT`. For ad hoc commands use `uv run --frozen --no-sync ...`
-so the environment is never synced; `uv run --locked` syncs `.venv` inexactly (extra packages such
-as `cy-queue` stay, locked packages return to locked versions).
+so the environment is never synced; `uv run --locked` syncs `.venv` inexactly (extra packages stay, locked packages return to locked versions).
 
 ## Checks
 
@@ -87,8 +88,9 @@ copies there (remove hooks marked `.absent`) or delete its `pre-commit` and `com
 
 Selection: localized product changes run focused tests; shared runtime/config, broad refactors or
 uncertain impact run `task coverage` (claim the coverage floor only from it); product changes
-include a mutation report; dependency/installation changes and interfaces cy-queue consumes need
-`paired-check` against the final proposed versions before merge. After changing imports, package
+include a mutation report; dependency, installation and scheduling interface changes require
+`paired-check` on the proposed tip. It installs a temporary merged wheel in a fresh environment
+  and exercises the installed workers outside the checkout. After changing imports, package
 initializers, composition or subprocess/plugin targets, run `architecture` and the full unit suite;
 also check regenerated YAML examples and installed command helps (DDP callback, FiftyOne extension,
 console publisher, terminal mirror, FiftyOne worker targets), config export per command and model,
@@ -133,7 +135,7 @@ means deferred; `infra-check` exit 1 is a configuration error.
   only through ports in `WorkflowDependencies`; package import has no runtime effect.
 - CY never imports `cy_queue`, Textual or NVML (dependency is cy-queue -> CY). Direct commands
   reject `queue.*`, `autogpu.*`, `auto_gpu.*`, `hydra/launcher=cy_queue`; sweeps are sequential.
-  A newer interface used by the queue requires raising the queue's CY minimum.
+  Both import roots ship in one distribution. The dependency-only alias declares the compatible CY minimum.
 - One ClearML task per experiment command (`reuse_last_task_id=False`); workers and ranks never
   create tasks or upload. Success only after every upload is confirmed and read back (Output
   Models by SHA-256); never auto-retry uncertain deliveries.
@@ -171,7 +173,8 @@ means deferred; `infra-check` exit 1 is a configuration error.
   upstream issues instead of patching them.
 - Never commit `[tool.uv.sources]`: uv rewrites a path source into a `git+...#subdirectory=external/...`
   requirement that breaks git-link installs. Preserve ignored `uv.toml` and `external/`.
-- Build CY wheels or sdists only for a concrete debugging task, never as deliverables or checks.
+- Build temporary CY wheels for installed-product verification and migration rehearsals.
+  Release publication follows the separate tagged-release procedure below.
 
 ## Delivery and release
 
@@ -205,8 +208,8 @@ means deferred; `infra-check` exit 1 is a configuration error.
   bypass.
 - Stacked PRs target their parent branch; humans merge bottom-up; `--force-with-lease` only on
   task-owned branches.
-- A squash-merge into `master` releases automatically (semantic-release). No CI check runs on PRs,
-  so verification, review and pairing finish before merge.
+- A squash-merge into `master` releases automatically (semantic-release). The installed-wheel workflow covers package ownership and worker imports on PRs.
+  Complete the full local verification and independent review before merge.
 - Commit types drive the version and are not checked by any hook: `feat`, `fix`, `perf` and any
   breaking type (`!` or `BREAKING CHANGE:`) bump; others do not. The PR title becomes the squash
   header and the release parser also reads headers inside the squash body; fix any wrong type.

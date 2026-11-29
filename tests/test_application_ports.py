@@ -15,6 +15,7 @@ from clearml_yolo.application.use_cases import val
 from clearml_yolo.application.use_cases.ground_truth import ground_truth
 from clearml_yolo.application.use_cases.pipeline import _as_dict
 from clearml_yolo.core.evaluation.models import EvaluationConfig
+from workflow_dependencies import background_csv
 from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 
@@ -71,7 +72,7 @@ def test_nested_validation_forwards_the_same_dependencies(
 
     result = val.validate(
         "weights.pt",
-        "ground_truth.csv",
+        background_csv(tmp_path / "ground_truth.csv"),
         tmp_path,
         ClearMLConfig(),
         {},

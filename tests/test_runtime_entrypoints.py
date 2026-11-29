@@ -33,7 +33,7 @@ def test_console_import_is_inert(command: str, tmp_path: Path) -> None:
                 "assert not ({'torch', 'torchvision', 'rfdetr', 'timm', 'tensorrt', "
                 "'ultralytics', 'clearml', 'matplotlib'} "
                 "& sys.modules.keys()); "
-                f"assert {lightweight_adapters!r} or 'loguru' not in sys.modules; "
+                f"assert {lightweight_adapters or command == 'cy-queue'!r} or 'loguru' not in sys.modules; "
                 "assert dict(os.environ) == before; assert Path.cwd() == cwd; "
                 f"assert {lightweight_adapters!r} or tempfile.tempdir == temporary; "
                 "assert sys.pycache_prefix == bytecode; "

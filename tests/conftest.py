@@ -71,6 +71,28 @@ def restore_runtime_configuration(tmp_path: Path) -> Iterator[None]:
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     """The physical acceptance suite never starts implicitly."""
+    group = parser.getgroup("physical DDP acceptance")
+    group.addoption(
+        "--run-ddp-gpu",
+        action="store_true",
+        help="Authorize the marked physical multi-GPU/ClearML suite",
+    )
+    group.addoption("--ddp-devices", default="", help="Physical nvidia-smi/NVML indexes, e.g. 0,1")
+    group.addoption("--ddp-clearml-project", default="", help="Explicit test-owned ClearML project")
+    group.addoption("--ddp-artifacts", default="", help="Retained evidence directory")
+    group.addoption(
+        "--ddp-timeout",
+        type=float,
+        default=1200,
+        help="Per-scenario native execution deadline in seconds",
+    )
+    group.addoption(
+        "--ddp-cleanup-timeout",
+        type=float,
+        default=150,
+        help="Production cleanup deadline; minimum 120 seconds, plus 15-second fallback",
+    )
+
     severstal = parser.getgroup("native Severstal acceptance")
     severstal.addoption("--run-severstal-gpu", action="store_true")
     severstal.addoption("--severstal-dataset", default="")

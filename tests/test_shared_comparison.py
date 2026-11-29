@@ -32,6 +32,13 @@ LABELS = ["0001", "1", "кошка"]
 IMAGES = [str(index) for index in range(8)] + ["background"]
 
 
+def test_legacy_signature_names_the_same_serializable_table_type() -> None:
+    assert inspect.signature(build_comparison_rows).return_annotation is ComparisonTables
+    assert f"{ComparisonTables.__module__}.{ComparisonTables.__qualname__}" == (
+        "clearml_yolo.core.comparison.assemble.ComparisonTables"
+    )
+
+
 def _outcome(candidate: bool, scenario: str) -> SplitOutcome:
     gt_rows: list[dict[str, object]] = []
     pred_rows: list[dict[str, object]] = []
@@ -131,10 +138,16 @@ def test_composition_exposes_optional_statistics_without_changing_dependency_con
         "disabled_publisher",
         "exporter",
         "ground_truth_repository",
+        "validate_published_csv",
+        "capture_dashboards",
+        "default_comparison",
     ]
     for name, parameter in signature.parameters.items():
+        if name in {"default_comparison", "capture_dashboards"}:
+            assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+            continue
         assert parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
-        if name in {"exporter", "ground_truth_repository"}:
+        if name in {"exporter", "ground_truth_repository", "validate_published_csv"}:
             assert parameter.default is None
         else:
             assert parameter.default is inspect.Parameter.empty
@@ -160,7 +173,7 @@ def test_workflow_uses_optional_capability_and_keeps_legacy_injection_fallback(
     monkeypatch.setattr(dependencies.tracking, "init_task", lambda *_a, **_kw: None)
     monkeypatch.setattr(dependencies.model, "stage_settings", lambda *_a, **_kw: {})
     truth = tmp_path / "truth.csv"
-    image = tmp_path / "0.jpg"
+    image = tmp_path / "0"
     image.write_bytes(b"fixture image")
     pd.DataFrame(
         {
@@ -201,7 +214,7 @@ def test_workflow_uses_optional_capability_and_keeps_legacy_injection_fallback(
     def legacy(*_args: object, **_kwargs: object) -> ComparisonTables:
         raise _SelectedComparisonError("legacy")
 
-    monkeypatch.setattr(workflow, "build_comparison_rows", legacy)
+    monkeypatch.setattr(dependencies.default_comparison, "compare_outcomes", legacy)
     with pytest.raises(_SelectedComparisonError, match="optional" if optional else "legacy"):
         workflow.compare(
             ModelRef(

@@ -3,9 +3,9 @@
 __all__ = ["ReportResult"]
 from pathlib import Path
 
-from clearml_yolo.application.contracts import ClearMLConfig, ComparisonManifest, ReportResult
+from clearml_yolo.application.contracts import ClearMLConfig, ComparisonManifest, PairedDashboards, ReportResult
 from clearml_yolo.application.evaluation import identity_links
-from clearml_yolo.application.ports import WorkflowDependencies
+from clearml_yolo.application.ports import DashboardRenderer, WorkflowDependencies
 from clearml_yolo.application.use_cases.compare import MANIFEST_NAME
 from clearml_yolo.core import artifact_names
 from clearml_yolo.core.identity import ModelIdentity, require_model_identity
@@ -67,6 +67,7 @@ def build_reports(
     clearml: ClearMLConfig,
     report_config_path: str | Path | None = None,
     *,
+    dashboards: PairedDashboards | None = None,
     split: str = "test",
     comparison_manifest: str | Path | None = None,
     baseline_identity: ModelIdentity | None = None,
@@ -79,12 +80,8 @@ def build_reports(
     with deps.resources.trace_operation("workflow.report", context={"split": split}):
         candidate_path = Path(candidate_dashboard)
         baseline_path = Path(baseline_dashboard)
-        for path, description in (
-            (candidate_path, "candidate dashboard"),
-            (baseline_path, "baseline dashboard"),
-        ):
-            if not deps.storage.is_file(path):
-                raise FileNotFoundError(f"Comparison {description} does not exist: {path}")
+        if dashboards is None:
+            _require_dashboards(candidate_path, baseline_path, deps)
         task = deps.tracking.init_task(clearml, stage="report")
         destination = deps.storage.write_path(output_dir)
         deps.storage.mkdir(destination, parents=True, exist_ok=True)
@@ -100,17 +97,28 @@ def build_reports(
         effective_config_path: str | Path | None = report_config_path
         if report_config_path is not None and task is not None:
             effective_config_path = deps.tracking.connect_config_file(task, "report", Path(report_config_path))
-        identities = {
-            "baseline": _report_identity(baseline_path, "baseline", baseline_identity, baseline_label, deps=deps),
-            "candidate": _report_identity(candidate_path, "candidate", candidate_identity, candidate_label, deps=deps),
-        }
         dev_path = destination / f"{artifact_names.REPORT_DEV_PREFIX}_{artifact_names.split_component(split)}.xlsx"
         business_path = destination / (
             f"{artifact_names.REPORT_BUSINESS_PREFIX}_{artifact_names.split_component(split)}.xlsx"
         )
-        issues = deps.renderer.build_reports(
-            candidate_path, baseline_path, dev_path, business_path, effective_config_path
-        )
+        if dashboards is None:
+            identities = {
+                "baseline": _report_identity(baseline_path, "baseline", baseline_identity, baseline_label, deps=deps),
+                "candidate": _report_identity(
+                    candidate_path, "candidate", candidate_identity, candidate_label, deps=deps
+                ),
+            }
+            issues = deps.renderer.build_reports(
+                candidate_path, baseline_path, dev_path, business_path, effective_config_path
+            )
+        else:
+            if not isinstance(deps.renderer, DashboardRenderer):
+                raise TypeError("Rendering in-memory dashboards requires a dashboard renderer")
+            identities = {
+                "baseline": require_model_identity(dashboards.baseline.identity, baseline_label),
+                "candidate": require_model_identity(dashboards.candidate.identity, candidate_label),
+            }
+            issues = deps.renderer.render_dashboards(dashboards, dev_path, business_path, effective_config_path)
         links = identity_links(task, identities, deps=deps)
         for name, path in zip(expected, (dev_path, business_path), strict=True):
             deps.renderer.annotate_workbook(path, identities, links=links)
@@ -123,6 +131,12 @@ def build_reports(
         )
         deps.resources.log("INFO", "Split {!r}: {} and {}", split, dev_path.name, business_path.name)
         return result
+
+
+def _require_dashboards(candidate: Path, baseline: Path, deps: WorkflowDependencies) -> None:
+    for path, role in ((candidate, "candidate"), (baseline, "baseline")):
+        if not deps.storage.is_file(path):
+            raise FileNotFoundError(f"Comparison {role} dashboard does not exist: {path}")
 
 
 def _report_identity(

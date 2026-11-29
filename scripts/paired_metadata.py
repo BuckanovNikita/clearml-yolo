@@ -1,48 +1,29 @@
-"""Validate editable source metadata and report revisions for the paired release check."""
+"""Verify that the installed wheel owns both Python packages and every console script."""
 
-import argparse
-import importlib.metadata
-import json
 import sys
 import tomllib
+from importlib.metadata import distribution
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
-
-def check(directory: Path) -> None:
-    """Require the source version and editable location to match the installed package."""
-    project = tomllib.loads((directory / "pyproject.toml").read_text())["project"]
-    distribution = importlib.metadata.distribution(project["name"])
-    if distribution.version != project["version"]:
-        sys.exit(f"paired-check: {project['name']} source {project['version']} != installed {distribution.version}")
-    direct = json.loads(distribution.read_text("direct_url.json") or "{}")
-    location = Path(unquote(urlparse(direct.get("url", "")).path))
-    editable = direct.get("dir_info", {}).get("editable", False)
-    if not editable or location.resolve() != directory.resolve():
-        sys.exit(f"paired-check: {project['name']} is not the editable install of {directory}: {direct}")
-
-
-def report(directory: str, revision: str) -> None:
-    """Print the source package identity and the supplied Git revision."""
-    project = tomllib.loads((Path(directory) / "pyproject.toml").read_text())["project"]
-    print(f"paired-check: {project['name']} {project['version']} {revision} {directory}")
+import clearml_yolo
+import cy_queue
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    validate = commands.add_parser("check", help="Validate both editable installs")
-    validate.add_argument("root", type=Path)
-    validate.add_argument("queue", type=Path)
-    describe = commands.add_parser("report", help="Report source identity and revision")
-    describe.add_argument("project")
-    describe.add_argument("revision")
-    args = parser.parse_args()
-    if args.command == "check":
-        check(args.root)
-        check(args.queue)
-    else:
-        report(args.project, args.revision)
+    project = tomllib.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["project"]
+    installed = distribution("clearml-yolo")
+    if installed.version != project["version"]:
+        raise ValueError("Installed wheel version differs from the source project")
+    scripts = {entry.name: entry.value for entry in installed.entry_points if entry.group == "console_scripts"}
+    if scripts != project["scripts"]:
+        raise ValueError(f"Installed command list differs from source: {scripts}")
+    owned = {Path(str(installed.locate_file(file))).resolve() for file in installed.files or ()}
+    for module in (clearml_yolo, cy_queue):
+        if module.__file__ is None or Path(module.__file__).resolve() not in owned:
+            raise ValueError(f"Installed wheel does not own {module.__name__}")
+    for name in scripts:
+        if (Path(sys.executable).parent / name).resolve() not in owned:
+            raise ValueError(f"Installed wheel does not own the {name} command")
 
 
 if __name__ == "__main__":
