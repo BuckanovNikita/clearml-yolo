@@ -1,6 +1,30 @@
 # CHANGELOG
 
 
+## v0.52.0 (2026-11-29)
+
+### Continuous Integration
+
+- **release**: Push release commits with a deploy key
+  ([`2d9d1cd`](https://github.com/BuckanovNikita/clearml-yolo/commit/2d9d1cd1b07f65ae120c7c5fd92477e3141f2f97))
+
+### Documentation
+
+- Align dataset and evaluation decisions with current master
+  ([`da7ee93`](https://github.com/BuckanovNikita/clearml-yolo/commit/da7ee934a7b914fa938f4bc3f43fa0f4df61ff6a))
+
+- Clarify validation publication and glossary defaults
+  ([`68299de`](https://github.com/BuckanovNikita/clearml-yolo/commit/68299de30654baf75d629457a522e25f731240dd))
+
+- Consolidate architecture decisions into one register
+  ([`51f61e3`](https://github.com/BuckanovNikita/clearml-yolo/commit/51f61e3f13d347cee229181d187fe28f35fcb684))
+
+### Features
+
+- Integrate the GPU queue and versioned dataset handoff (SIP-477)
+  ([`a3620b6`](https://github.com/BuckanovNikita/clearml-yolo/commit/a3620b618a7600527b51b23f171180c284e93cbe))
+
+
 ## v0.51.10 (2026-11-27)
 
 ### Bug Fixes
@@ -18,6 +42,17 @@
 
 - **deps**: Require requests 2.32.4 for host-scoped netrc credentials
   ([`e4c5380`](https://github.com/BuckanovNikita/clearml-yolo/commit/e4c538067b116db7a9cb7dbd2f21badb7a583ff3))
+
+### Documentation
+
+- Complete dataframe and export decision contracts
+  ([`e5fea37`](https://github.com/BuckanovNikita/clearml-yolo/commit/e5fea37c8852a1ad2765836714ec9b8dc3913d2f))
+
+- Group related decisions by workflow and subsystem
+  ([`da46abb`](https://github.com/BuckanovNikita/clearml-yolo/commit/da46abb56568cd3f241ec5fc875dc0912e7e4ae1))
+
+- Record current features in living ADRs (SIP-340)
+  ([`02a1ba8`](https://github.com/BuckanovNikita/clearml-yolo/commit/02a1ba867c47174a188320df437be019bd08ed0f))
 
 ### Refactoring
 
