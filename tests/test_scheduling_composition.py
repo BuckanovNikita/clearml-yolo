@@ -32,3 +32,17 @@ def test_device_binding_preserves_cpu_and_submission_values() -> None:
     assert bound.ultralytics.device == [0, 1]
     assert bound.ultralytics_predict.device == "cpu"
     assert config.ultralytics.device == "cuda"
+
+
+@pytest.mark.parametrize("command", ["train", "pipeline"])
+@pytest.mark.parametrize("selection", ["rfdetr/nano", "fcos/swin_tiny", "deimv2/s", "fasterrcnn/resnet50_fpn"])
+def test_queue_admission_preserves_the_effective_native_dataset_format(
+    tmp_path: Path, command: Command, selection: str
+) -> None:
+    overrides = [f"model={selection}", "ground_truth=truth.csv"]
+    for option in ([], ["dataset_format=coco"]):
+        (launch,) = compose_launches(command, [*overrides, *option], project_root=tmp_path)
+        assert json.loads(launch.config_json)["dataset_format"] == "coco"
+    for invalid in ("flat", "ndjson", "unknown", "null"):
+        with pytest.raises(ValueError, match=f"dataset_format must be coco for {selection}"):
+            compose_launches(command, [*overrides, f"dataset_format={invalid}"], project_root=tmp_path)

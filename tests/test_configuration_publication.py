@@ -238,5 +238,13 @@ def test_general_precedes_workflow_and_optional_publisher_and_skipped_training_h
             assert documents["run"]["ultralytics"]["weight_decay"] == expected
             assert "train" not in documents["run"]["model"]
         else:
+            # Later stages use legacy native argument names internally. Recording
+            # those arguments must never add them to the executable recipe.
+            session.record_run_configuration(
+                task,
+                {"ultralytics": {"epochs": 100}, "ultralytics_predict": {}, "training_result": {"epochs": 100}},
+            )
             assert "ultralytics" not in documents["run"]
+            assert "ultralytics_predict" not in documents["run"]
+            assert documents["run"]["training_result"] == {"epochs": 100}
             assert documents["run"]["model"]["preset"] == selection.split("/")[1]

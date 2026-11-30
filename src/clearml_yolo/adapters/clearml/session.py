@@ -1152,7 +1152,11 @@ def publish_run_configuration(task: Any, values: Mapping[str, Any], defaults: Ma
         return
     active = _active_state(task, "Executable configuration publication")
     active.run_configuration = sanitize_configuration(_plain_config_document(values))
+    # Stages can refer to native arguments as "ultralytics" internally even
+    # when a detector's public recipe omits both YOLO groups.
     active.executable_keys = frozenset(values)
+    if "model" in values:
+        active.executable_keys |= {"ultralytics", "ultralytics_predict"}
     differences = _configuration_difference(_override_inputs(values), _override_inputs(defaults))
     _publish_json(task, "run", active.run_configuration)
     _publish_json(task, "run_overrides", sanitize_configuration(differences))

@@ -52,7 +52,7 @@ Value error, Select transforms=albumentations before providing a pipeline
 
 | Семейство | Куда пишется | Значения |
 | --- | --- | --- |
-| Ultralytics YOLO | группа [`ultralytics`](ultralytics.md) | `hsv_h`, `hsv_s`, `hsv_v`, `degrees`, `translate`, `scale`, `shear`, `perspective`, `flipud`, `fliplr`, `bgr`, `mosaic`, `mixup`, `cutmix`, `copy_paste`, `erasing`, `multi_scale` = `0.0`; `auto_augment: null`; `close_mosaic: 0`; `augmentations: []` |
+| Ultralytics YOLO | группа [`ultralytics`](ultralytics.md) | `hsv_h`, `hsv_s`, `hsv_v`, `degrees`, `translate`, `scale`, `shear`, `perspective`, `flipud`, `fliplr`, `bgr`, `mosaic`, `mixup`, `cutmix`, `multi_scale` = `0.0`; `close_mosaic: 0`; `augmentations: []` |
 | DEIMv2 | `model.train.augmentation` | `mosaic_prob: 0.0`, `mixup_prob: 0.0`, `copyblend_prob: 0.0`, `base_size_repeat: null`, `ops: []` |
 | RF-DETR | `model.train.augmentation` | `aug_config: {}`, `augmentation_backend: torchvision`, `scale_jitter: false`, `multi_scale: off` |
 | Faster R-CNN, FCOS | `model.train.augmentation` | `{}` (встроенной аугментации, которую нужно отключать, нет) |

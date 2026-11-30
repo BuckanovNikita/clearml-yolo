@@ -10,6 +10,7 @@ is never overwritten. Export creates no ClearML task and imports no model runtim
 """
 
 import shlex
+from importlib.resources import files
 from pathlib import Path
 
 from hydra import compose, initialize_config_module
@@ -25,6 +26,7 @@ from clearml_yolo.adapters.yolo.config import (
 )
 from clearml_yolo.core.models import model_preset
 from clearml_yolo.entrypoints.hydra.configs import (
+    CONFIG_MODULE,
     NATIVE_COMMANDS,
     PREDICTION_COMMANDS,
     command_document,
@@ -88,7 +90,7 @@ def _header(config_name: str, command: str, directory: Path, model: str = "ultra
     if config_name in NATIVE_COMMANDS:
         lines.extend(
             [
-                "# Paste upstream native YAML unchanged into ultralytics/default.yaml.",
+                "# Copy active upstream settings to the matching YOLO group; keep inactive entries commented.",
                 "# Override shared values: ultralytics.imgsz=960 ultralytics.epochs=10",
                 "# Devices are independent: training=null, prediction=[-1].",
                 "# CPU: ultralytics.device=cpu ultralytics_predict.device=cpu",
@@ -154,12 +156,12 @@ def _groups(config_name: str, model: str) -> dict[Path, str]:
                 "# @package _global_\n" + OmegaConf.to_yaml(OmegaConf.create(native_overlay(model, profile)))
             )
     if config_name in NATIVE_COMMANDS:
-        groups[Path("model") / f"{model}.yaml"] = OmegaConf.to_yaml(OmegaConf.create(selected.model_dump(mode="json")))
-    if config_name in PREDICTION_COMMANDS:
-        # These remain in every native command's defaults even when its selected
-        # model uses a different backend or its wrapper overrides the YOLO group.
-        groups[Path("ultralytics/_defaults.yaml")] = "{}\n"
-        groups[Path("ultralytics_predict/_defaults.yaml")] = "{}\n"
+        recipe = OmegaConf.to_yaml(OmegaConf.create(selected.public_recipe()))
+        if model == "ultralytics":
+            # Keep the built-in defaults beneath each editable group, including
+            # CY-controlled fields that the examples display only as comments.
+            recipe = files(CONFIG_MODULE).joinpath("model/ultralytics.yaml").read_text(encoding="utf-8") + recipe
+        groups[Path("model") / f"{model}.yaml"] = recipe
     if config_name in NATIVE_COMMANDS and model == "ultralytics":
         groups[Path("ultralytics/default.yaml")] = render_native_yaml(native_defaults(), "train", example=True)
     if config_name in PREDICTION_COMMANDS and model == "ultralytics":
@@ -185,12 +187,6 @@ def _command_yaml(config_name: str, model: str) -> str:
         values.pop("model", None)
         values.pop("transforms", None)
         defaults: list[object] = [config_name]
-        if config_name in NATIVE_COMMANDS and model != "ultralytics":
-            defaults.append({"override /model": model})
-        if config_name in NATIVE_COMMANDS and model == "ultralytics":
-            defaults.append({"override /ultralytics": "default"})
-        if config_name in PREDICTION_COMMANDS and model == "ultralytics":
-            defaults.append({"override /ultralytics_predict": "default"})
         defaults.append("_self_")
         example = OmegaConf.create({"defaults": defaults, **values})
         return str(OmegaConf.to_yaml(example, resolve=False))
@@ -209,7 +205,7 @@ def dump_config_tree(
     contents = {
         Path(f"{command}.yaml"): _header(config_name, command, target, selection)
         + _command_yaml(config_name, selection),
-        Path(f"{config_name}.yaml"): OmegaConf.to_yaml(command_document(config_name)),
+        Path(f"{config_name}.yaml"): OmegaConf.to_yaml(command_document(config_name, selection)),
         **_groups(config_name, selection),
     }
     paths = [target / path for path in contents]

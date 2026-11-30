@@ -237,10 +237,13 @@ def execute(*args):
     print('WORKFLOW_STARTED', flush=True)
     logging.getLogger('probe').warning('unexpected external write')
 common.execute_owned = execute
-common.launch('pipeline', lambda: None)
+from clearml_yolo.application.use_cases.pipeline import run_pipeline
+common.launch('pipeline', run_pipeline)
 """
     arguments = (
-        ["-m", "ultralytics.epochs=1,2", f"hydra.sweep.dir={selected}"] if multirun else [f"hydra.run.dir={selected}"]
+        ["-m", "ground_truth=input.csv", "ultralytics.epochs=1,2", f"hydra.sweep.dir={selected}"]
+        if multirun
+        else [f"hydra.run.dir={selected}"]
     )
     if leaf == "escaped.log":
         arguments.append(
@@ -275,11 +278,12 @@ observed=[]
 def execute(name, config, function):
     observed.append((os.getpid(), config.ultralytics.device))
 common.execute_owned=execute
-common.launch('pipeline', lambda: None)
+from clearml_yolo.application.use_cases.pipeline import run_pipeline
+common.launch('pipeline', run_pipeline)
 Path(os.environ['CY_HOME'], 'observed.json').write_text(json.dumps(observed))
 """
     result = subprocess.run(  # noqa: S603 - fixed isolated direct-launch test
-        [sys.executable, "-c", script, "-m", "ultralytics.device=2,0"],
+        [sys.executable, "-c", script, "-m", "ground_truth=input.csv", "ultralytics.device=2,0"],
         cwd=tmp_path,
         env=environment,
         capture_output=True,

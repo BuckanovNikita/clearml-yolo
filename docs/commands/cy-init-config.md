@@ -12,9 +12,19 @@ cy-init-config configs
 
 ```bash
 cy-init-config --command cy-train --model rfdetr/small configs
+cy-train --config-dir configs --config-name cy-train --cfg job
 ```
 
-Дерево для `cy-train` с моделью RF-DETR `small`.
+Дерево для обучения RF-DETR `small`. Путь к разметке (`ground_truth`) укажите в `configs/cy-train.yaml`, параметры модели — в `configs/model/rfdetr/small.yaml`. Вторая команда показывает собранную конфигурацию без запуска обучения.
+
+```bash
+cy-init-config --command cy --model rfdetr/small configs/pipeline-rfdetr-small
+cy --config-dir configs/pipeline-rfdetr-small --config-name cy --cfg job
+```
+
+Дерево для полного пайплайна `cy` с той же моделью. В каталоге `configs/pipeline-rfdetr-small` настройки пайплайна и путь к разметке задайте в `cy.yaml`, параметры RF-DETR — в `model/rfdetr/small.yaml`. Вторая команда показывает конфигурацию всех этапов без запуска пайплайна.
+
+Для другой модели укажите её пресет в `--model` (например, `deimv2/s` или `fcos/resnet50_fpn`) и выберите новый каталог. [Доступные пресеты](../configuration/model.md)
 
 ```bash
 cy-init-config --force configs
@@ -54,7 +64,6 @@ cy-init-config [-h]
 | `<конфигурация>.yaml` | Всегда. Базовая конфигурация команды: `pipeline.yaml` для `cy`, `ground_truth.yaml` для `cy-ground-truth`, для остальных имя команды без `cy-` (`train.yaml`, `metrics.yaml` и т. д.). |
 | `transforms/default.yaml`, `transforms/albumentations.yaml`, `transform_overrides/<модель>_default.yaml`, `transform_overrides/<модель>_albumentations.yaml` | `cy` и `cy-train` (см. [Аугментации](../configuration/transforms.md)). |
 | `model/<модель>.yaml` | Команды, которые запускают модель: `cy`, `cy-train`, `cy-predict`, `cy-val`, `cy-compare`, `cy-export`. |
-| `ultralytics/_defaults.yaml`, `ultralytics_predict/_defaults.yaml` | `cy`, `cy-train`, `cy-predict`, `cy-val`, `cy-compare`. |
 | `ultralytics/default.yaml` | Команды, которые запускают модель, при `--model ultralytics` (см. [Ultralytics](../configuration/ultralytics.md)). |
 | `ultralytics_predict/default.yaml` | `cy`, `cy-train`, `cy-predict`, `cy-val`, `cy-compare` при `--model ultralytics` (см. [Ultralytics: предсказание](../configuration/ultralytics-predict.md)). |
 
@@ -68,8 +77,6 @@ configs/transform_overrides/ultralytics_default.yaml
 configs/transforms/albumentations.yaml
 configs/transform_overrides/ultralytics_albumentations.yaml
 configs/model/ultralytics.yaml
-configs/ultralytics/_defaults.yaml
-configs/ultralytics_predict/_defaults.yaml
 configs/ultralytics/default.yaml
 configs/ultralytics_predict/default.yaml
 ```
@@ -96,6 +103,15 @@ cy-train --config-dir configs --config-name cy-train ground_truth=data/ground_tr
 | `2` | Ошибка аргументов, недопустимое сочетание `--command` и `--model`, неизвестная модель, каталог вне `CY_HOME` или ошибка проверки путей (в этих случаях ни один файл не записан), а также ошибка файловой системы во время записи (файлы, записанные до неё, остаются). |
 
 ## Частые ошибки
+
+Если прежнее дерево YAML содержит настройки нескольких семейств, ошибка укажет на чужую группу или ключ. Сгенерируйте конфигурацию нужной команды и модели в новом каталоге. Пример для RF-DETR:
+
+```bash
+cy-init-config configs-rfdetr --command cy-train --model rfdetr/small
+cy-train --config-dir configs-rfdetr --config-name cy-train --cfg job
+```
+
+Перенесите свои пути, настройки ClearML и поддерживаемые параметры модели. Для RF-DETR это ключи из `model/rfdetr/small.yaml`; группы `ultralytics` и `ultralytics_predict` здесь отсутствуют. Для YOLO переносите активные настройки в соответствующую группу Ultralytics. Сверьте их с [описанием семейства](../configuration/model.md) и повторите просмотр конфигурации. Старый каталог останется доступен для сравнения.
 
 ```text
 cy-init-config: error: Cannot initialize configuration directory configs: FileExistsError: configs/cy.yaml already exists. Pass --force to overwrite examples.

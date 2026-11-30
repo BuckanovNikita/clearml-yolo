@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -26,7 +26,7 @@ def isolate_fake_cli_and_console(monkeypatch: pytest.MonkeyPatch) -> None:
     """These invocation tests provide their own composed config and fake SDK task."""
     from clearml_yolo.entrypoints.hydra import common
 
-    monkeypatch.setattr(common, "validate_launch_arguments", lambda name: None)
+    monkeypatch.setattr(common, "validate_launch_arguments", lambda *_args: nullcontext(None))
     monkeypatch.setattr(common, "prepare_catalogue", lambda **kwargs: None)
     monkeypatch.setattr("clearml_yolo.adapters.clearml.session._start_console_publisher", lambda *_args: None)
 

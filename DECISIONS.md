@@ -1,5 +1,15 @@
 # Architecture decisions
 
+## ADR-0201 · Validate model recipes by field ownership
+
+A model recipe can travel with a detector family across training and prediction. Each setting belongs to the family and group that can use it. An explicit RF-DETR prediction IoU can mislead an operator into believing the run applied NMS, even at the usual threshold of 0.7. Validate ownership by presence so that the saved recipe describes controls the family supports.
+
+An explicit `dataset_format=coco` accurately declares the prepared dataset for DEIMv2, RF-DETR, Faster R-CNN and FCOS. Accept that declaration or infer COCO when omitted. Reject a conflicting declaration so the recipe agrees with the format actually prepared.
+
+The same rule applies to upstream Ultralytics keys. Keep inactive entries as labeled comments for users comparing the generated YAML with the upstream template. Uncommenting one makes it an input and triggers validation. Older mixed YAML requires explicit migration because its values cannot reveal which keys the operator intended to configure.
+
+An empty or null inactive group still declares that group. Validate every concrete sweep job before starting or queueing the first so a later configuration error cannot leave a partially launched sweep. Historical ClearML inputs and queue snapshots retain their original contents. Replaying mixed inputs on the new version requires a clean run or resubmission, preserving the old record as evidence.
+
 ## ADR-0200 · Preserve detector identity from training to deployment
 
 A checkpoint describes a detector trained on a particular population and ordered vocabulary. Validate the original CSV before reusing prepared data. Background-only images belong to the population. Preserve identifiers as text so a basename or class such as `001` survives ingestion. Cache preparation by source CSV bytes, ordered image references, native format and preparation version. Replacing image bytes at the same path can require invalidating the prepared copy.

@@ -10,29 +10,19 @@
 | --- | --- |
 | `cy` | Этап ([stage](../../GLOSSARY.md#stage)) обучения пайплайна ([pipeline](../../GLOSSARY.md#pipeline)); ключи, которые [`ultralytics_predict`](ultralytics-predict.md) интерполирует из этой группы, действуют и на этапе предсказания. |
 | `cy-train` | Обучение. |
-| `cy-predict`, `cy-val`, `cy-compare` | Обучения нет. CY проверяет, что в группе нет неизвестных ключей и `cfg` равен `null`; значения действуют только через ключи `ultralytics_predict`, интерполированные из этой группы (например `imgsz`, `compile`). |
+| `cy-predict`, `cy-val`, `cy-compare` | Обучения нет. CY проверяет принадлежность ключей группе обучения. Например, в конфигурации модели можно оставить `ultralytics.epochs=100`. На предсказание влияют только ключи `ultralytics_predict`, интерполированные из этой группы (например `imgsz`, `compile`). |
 
 У `cy-metrics`, `cy-report`, `cy-ground-truth` и `cy-export` этой группы нет; override вида `ultralytics.epochs=1` завершается ошибкой Hydra `Could not override 'ultralytics.epochs'`.
 
-Группа действует только при `model.backend=ultralytics` (по умолчанию). Для другого семейства моделей ([detector family](../../GLOSSARY.md#detector-family)) параметры обучения задаются в `model.train.*` (см. [`model`](model.md)). Если при другом backend изменить любой ключ этой группы, команда завершается до запуска задачи ClearML (task):
-
-```text
-ValueError: Changed ultralytics settings ['epochs'] are inactive for deimv2/s; use model.train instead
-```
-
-И наоборот, при `model.backend=ultralytics` изменённые ключи `model.train.*` отклоняются:
-
-```text
-ValueError: Changed model.train settings ['epochs'] are inactive for ultralytics; use ultralytics instead
-```
+Группа действует только при `model.backend=ultralytics` (по умолчанию). Для другого семейства моделей ([detector family](../../GLOSSARY.md#detector-family)) параметры обучения задаются в `model.train.*` (см. [`model`](model.md)). При выборе другого семейства удалите группу `ultralytics` целиком, в том числе пустую или со значениями по умолчанию. При выборе YOLO удалите `model.train`: число эпох для YOLO задаётся ключом `ultralytics.epochs`. Порядок переноса старого YAML описан в руководстве [`cy-init-config`](../commands/cy-init-config.md).
 
 ## Как задавать ключи
 
-Ключи из таблицы ниже меняются обычным override: `ultralytics.epochs=50`. Нативный ключ Ultralytics, которого нет в собранной группе, добавляется через `+` (например `+ultralytics.dropout=0.1`). CY знает ключи `default.yaml` Ultralytics, а также `augmentations` и `save_dir`. Каждый ключ `default.yaml` CY заранее относит к обучению, к предсказанию или к неактивным; если в новой версии Ultralytics появился ключ, которого CY ещё не знает, `cy`, `cy-train`, `cy-predict`, `cy-val`, `cy-metrics`, `cy-compare`, `cy-report`, `cy-ground-truth`, `cy-export` и `cy-init-config` завершаются ошибкой `ValueError: Unclassified Ultralytics parameters: [...]`, а [`cy-batch-estimate`](../commands/cy-batch-estimate.md) с моделью Ultralytics — ошибкой `cy-batch-estimate: error: Unclassified Ultralytics parameters: [...]` (код 2) после опроса GPU, до первого измерения. Правила для ключей группы:
+Ключи из таблицы ниже меняются обычным override, например `ultralytics.epochs=50`. При переносе настроек из Ultralytics откройте сгенерированный `ultralytics/default.yaml` и перенесите значения в действующие строки. Весь upstream `default.yaml` содержит также ключи предсказания и настройки других задач. В экспортированном примере они сохранены как комментарии в разделе `Inactive settings for this group`.
 
-- ключ, которого Ultralytics не знает, отклоняется: `ValueError: Unknown Ultralytics parameters: ['foo']`;
-- `cfg` должен оставаться `null`: `ValueError: Native cfg must be null`;
-- известный ключ, который к обучению детектора не относится (например `source`, `dropout`, `format`), принимается и молча отбрасывается. Так же отбрасываются `tile` и `tile_overlap` (нарезка изображений на фрагменты при обучении, валидации и предсказании; есть, например, в Ultralytics 8.4.218): CY их не передаёт, и Ultralytics работает со своим значением по умолчанию `tile=false`, без нарезки;
+- Если раскомментировать строку `tile: false`, команда завершится ошибкой `Unsupported settings for the ultralytics backend: ultralytics.tile`. Значение по умолчанию тоже считается заданным. CY обучает детектор без нарезки на фрагменты.
+- Неизвестный ключ, неактивный ключ (`dropout`, `format`, `cfg`) или ключ другой группы (`source`) отклоняется с указанием полного пути. Это относится и к добавлениям через `+` или `++`.
+- CY классифицирует ключи установленного upstream-шаблона. Ошибка `Unclassified Ultralytics parameters: [...]` означает, что в шаблоне появились новые ключи, назначение которых эта версия CY ещё не определила.
 - `save_dir` в `cy` отклоняется до создания задачи ClearML (task). С `run_dir` или `run_id` любое значение даёт ошибку `save_dir conflicts with pipeline run_dir; use run_dir to route outputs`. Без них путь даёт ошибку `Native pipeline output overrides require an explicit run_dir`, а `null` — ошибку `save_dir conflicts with pipeline run_dir; use run_dir to route outputs`. В `cy-train` `save_dir` отбрасывается; в обоих случаях путь сначала проверяется на нахождение внутри `CY_HOME`;
 - `augmentations` (список преобразований Albumentations для нативного загрузчика) передаётся в Ultralytics как есть. Собственный пайплайн аугментаций CY настраивается в группе [`transforms`](transforms.md); профиль ([transforms profile](../../GLOSSARY.md#transforms-profile)) `transforms=albumentations` сам обнуляет встроенные аугментации Ultralytics (`hsv_*`, `degrees`, `translate`, `scale`, `shear`, `perspective`, `flipud`, `fliplr`, `bgr`, `mosaic` и другие).
 

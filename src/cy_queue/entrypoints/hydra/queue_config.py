@@ -99,7 +99,11 @@ def compose_snapshots(
 def write_execution_config(snapshot: JobSnapshot, count: int, directory: Path) -> Path:
     validate_snapshot(snapshot)
     os.environ["CY_HOME"] = snapshot.project_root
-    config = bind_devices(OmegaConf.create(json.loads(snapshot.config_json)), count)
+    frozen = OmegaConf.create(json.loads(snapshot.config_json))
+    try:
+        config = bind_devices(frozen, count)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"Incompatible queued configuration: {error}. Resubmit with a clean model recipe.") from error
     target = write_path(directory / "queued.yaml")
     descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as stream:

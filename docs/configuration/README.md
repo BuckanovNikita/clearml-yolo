@@ -60,14 +60,14 @@ cy-train model=rfdetr/small ground_truth=data/ground_truth.csv
 | `ultralytics` | `ultralytics.*` | `ultralytics_predict.*` |
 | `rfdetr`, `deimv2`, `fasterrcnn`, `fcos` | `model.train.*` | `model.predict.*` |
 
-Изменённый ключ «чужой» группы — ошибка, а не молчаливый пропуск:
+Наличие «чужой» группы вызывает ошибку, даже если она пуста или содержит значения по умолчанию:
 
 ```text
-ValueError: Changed ultralytics settings ['epochs'] are inactive for rfdetr/small; use model.train instead
-ValueError: Changed model.train settings [...] are inactive for ultralytics; use ultralytics instead
+ValueError: ultralytics.epochs is inactive for rfdetr/small; use model.train instead
+ValueError: model.train.epochs is inactive for ultralytics
 ```
 
-Для `ultralytics_predict` сообщение аналогично и советует `model.predict` или `ultralytics_predict`.
+Для параметров предсказания используйте столбец «Предсказание» той же таблицы.
 
 Прочие ограничения:
 
@@ -83,7 +83,7 @@ ValueError: Changed model.train settings [...] are inactive for ultralytics; use
 cy-train --config-dir configs ground_truth=data/ground_truth.csv
 ```
 
-- Hydra ищет конфигурацию сначала в `--config-dir`, затем во встроенных значениях пакета. Файл в `configs` с тем же именем, что и встроенный (например, `train.yaml` или `ultralytics/_defaults.yaml`), заменяет встроенный; группы и файлы, которых в `configs` нет, берутся из пакета.
+- Hydra ищет конфигурацию сначала в `--config-dir`, затем во встроенных значениях пакета. Файл в `configs` с тем же именем, что и встроенный (например, `train.yaml` или `ultralytics/default.yaml`), заменяет встроенный; группы и файлы, которых в `configs` нет, берутся из пакета.
 - `--config-name` выбирает корневой файл вместо имени команды по умолчанию (`pipeline` для `cy`, `ground_truth` для `cy-ground-truth`, иначе имя команды без `cy-`). Свой файл может наследовать встроенный через `defaults`:
 
 ```yaml
@@ -107,7 +107,7 @@ Override в командной строке применяются поверх 
 cy-train --config-dir configs --config-name cy-train ground_truth=data/ground_truth.csv
 ```
 
-Без `--config-name` команда берёт `train.yaml`, а файлы групп, которые подключает только `cy-train.yaml` (например, `ultralytics/default.yaml`), не действуют.
+Без `--config-name` команда берёт `train.yaml` и группы выбранной в нём модели. Настройки из `cy-train.yaml` действуют при явном выборе этого файла. Для старого дерева с настройками нескольких семейств [создайте новое и перенесите свои параметры](../commands/cy-init-config.md#частые-ошибки).
 
 ## Просмотр конфигурации
 
@@ -130,7 +130,8 @@ cy-train -m ground_truth=data/ground_truth.csv ultralytics.epochs=50,100
 ```
 
 - Значения через запятую без `-m` (или без `hydra.mode=MULTIRUN`) отклоняются: `Use -m or hydra.mode=MULTIRUN to expand a Hydra sweep`.
-- До запуска первого задания CY собирает конфигурацию каждого задания и проверяет в ней отклонённые ключи очереди и пути записи. Такая ошибка в любом задании останавливает весь sweep до начала работы; остальные проверки, в том числе проверка значений, выполняются при запуске каждого задания: ранние задания sweep создают задачи и выполняются до того, как недопустимое значение остановит более позднее.
+- До запуска первого задания CY проверяет настройки команды, конфигурацию модели и пути записи для каждого задания. Можно, например, задать `model.train.epochs=50` для всего sweep по DEIMv2 и FCOS. Параметр `model.source_dir=null` допустим только у DEIMv2. Для `model=deimv2/s,fcos/resnet50_fpn` такой override останавливает весь sweep с сообщением `model=fcos/resnet50_fpn: Could not override 'model.source_dir'.` Уберите поле из общего набора или передайте его в отдельном запуске DEIMv2.
+- В `hydra.sweeper.params` можно сохранить параметры sweep. Override того же ключа в командной строке имеет приоритет. Ссылки на `${model.backend}` и `${hydra:job.num}` в настройках задания разрешаются для его модели и номера.
 - Задания выполняются последовательно. Поддерживаются только стандартные `BasicSweeper` и `BasicLauncher` Hydra; другой sweeper или launcher даёт `cy supports sequential BasicSweeper/BasicLauncher sweeps; use cy-queue for concurrent execution`.
 - Пустой sweep отклоняется: `Hydra sweep must produce at least one job`.
 - Все задания одного запуска получают общий тег multirun ([multirun tag](../../GLOSSARY.md#multirun-tag)) вида `multirun-<ГГГГММДД-ЧЧММСС>-<шесть слов через дефис>` (время в UTC). Он добавляется к `clearml.tags`, ваши теги сохраняются.

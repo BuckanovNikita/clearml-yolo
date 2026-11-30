@@ -12,21 +12,17 @@
 | `cy-predict` | Предсказание. |
 | `cy-val` | Предсказание перед расчётом метрик. |
 | `cy-compare` | Предсказание обеих моделей. Ключи `model`, `project` и `name` должны оставаться `null` (см. таблицу ниже), `task`, `mode` и `source` задаёт CY. |
-| `cy-train` | Группа есть в конфигурации, но не используется: CY только проверяет, что в ней нет неизвестных ключей и `cfg` равен `null`. |
+| `cy-train` | Группа может хранить параметры будущего предсказания. CY проверяет принадлежность ключей группе; обучение их не использует. |
 
 У `cy-metrics`, `cy-report`, `cy-ground-truth` и `cy-export` этой группы нет.
 
-Группа действует только при `model.backend=ultralytics` (по умолчанию). Для другого семейства моделей ([detector family](../../GLOSSARY.md#detector-family)) параметры предсказания задаются в `model.predict.*` (см. [`model`](model.md)). Если при другом backend изменить любой ключ этой группы, команда завершается до запуска задачи ClearML (task):
-
-```text
-ValueError: Changed ultralytics_predict settings ['conf'] are inactive for rfdetr/nano; use model.predict instead
-```
-
-При `model.backend=ultralytics` изменённые ключи `model.predict.*` отклоняются сообщением `Changed model.predict settings [...] are inactive for ultralytics; use ultralytics_predict instead`.
+Группа действует только при `model.backend=ultralytics` (по умолчанию). Для другого семейства моделей ([detector family](../../GLOSSARY.md#detector-family)) параметры предсказания задаются в `model.predict.*` (см. [`model`](model.md)). При выборе другого семейства удалите группу `ultralytics_predict` целиком, в том числе пустую или со значениями по умолчанию. При выборе YOLO параметры `model.predict.*` тоже отклоняются. Порядок переноса старого YAML описан в руководстве [`cy-init-config`](../commands/cy-init-config.md).
 
 ## Как задавать ключи
 
-Ключи из таблицы меняются обычным override: `ultralytics_predict.batch=8`. Синтаксис override описан на странице [Конфигурация](README.md). Нативный ключ Ultralytics, которого нет в собранной группе, добавляется через `+`. Правила те же, что у группы [`ultralytics`](ultralytics.md#как-задавать-ключи): неизвестный ключ отклоняется (`Unknown Ultralytics parameters: [...]`), `cfg` должен быть `null`, известный ключ, который к предсказанию детектора не относится, молча отбрасывается. Отбрасываются и `tile`, `tile_overlap` (нарезка изображений на фрагменты; есть, например, в Ultralytics 8.4.218): CY предсказывает по целому изображению, без нарезки. `embed` отклоняется: `embed is unsupported for detection records; remove its override`.
+Ключи из таблицы меняются обычным override, например `ultralytics_predict.batch=8`. CY проверяет ключи обеих групп до запуска. Конфигурация с `ultralytics.epochs=100` пригодна и для предсказания. Та же запись в группе предсказания даёт ошибку `Unsupported settings for the ultralytics backend: ultralytics_predict.epochs`. Примеры синтаксиса override приведены на странице [Конфигурация](README.md).
+
+При переносе настроек из upstream `default.yaml` скопируйте нужные значения в действующие строки сгенерированного `ultralytics_predict/default.yaml`. В разделе `Inactive settings for this group` закомментированы ключи обучения и неиспользуемые параметры upstream, включая `embed` и, в версиях с поддержкой нарезки, `tile` и `tile_overlap`. Если раскомментировать такой ключ, CY укажет его полный путь и остановит запуск, даже если оставлено значение upstream по умолчанию. Настройки обучения описаны в разделе [`ultralytics`](ultralytics.md#как-задавать-ключи).
 
 Пути `project` и `name` CY проверяет при запуске команды, ещё до задачи ClearML, даже с `--cfg job`: они должны лежать внутри `CY_HOME`, иначе `Project write destination ... must be contained beneath CY_HOME=...` (см. [правило записи внутри `CY_HOME`](../workspace.md#правило-записи-внутри-cy_home) ([write containment rule](../../GLOSSARY.md#write-containment-rule))).
 

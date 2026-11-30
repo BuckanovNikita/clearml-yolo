@@ -135,3 +135,84 @@ def test_worker_config_preserves_training_overrides_and_binds_allocated_devices(
             settings = compose(config_name=executable.stem).ultralytics
         assert settings.weight_decay == decay
         assert settings.device == [0, 1]
+
+
+def test_queue_composes_model_sweep_overrides_against_each_family(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DETECTOR_MODELS", "deimv2/s,fcos/resnet50_fpn")
+    monkeypatch.setenv("SWEEP_EPOCHS", "1,2")
+    config = tmp_path / "config"
+    config.mkdir()
+    (config / "family.yaml").write_text(
+        "defaults: [train, _self_]\nground_truth: input.csv\n"
+        "hydra:\n  mode: MULTIRUN\n  sweeper:\n    params:\n"
+        "      model: ${oc.env:DETECTOR_MODELS}\n      model.train.epochs: ${oc.env:SWEEP_EPOCHS}\n"
+        """      clearml.task_name: '"${model.backend}-${hydra:job.num}"'\n"""
+    )
+    arguments = ["--config-dir", str(config), "--config-name", "family"]
+    saved = compose_snapshots(arguments, ResourceRequest(gpus=1), project_root=tmp_path, command="train")
+    assert [job.label for job in saved] == ["deimv2-0", "deimv2-1", "fcos-2", "fcos-3"]
+    assert [json.loads(job.config_json)["model"]["train"]["epochs"] for job in saved] == [1, 2, 1, 2]
+    snapshots = compose_snapshots(
+        [*arguments, "model.train.epochs=3"], ResourceRequest(gpus=1), project_root=tmp_path, command="train"
+    )
+    assert [job.label for job in snapshots] == ["deimv2-0", "fcos-1"]
+    assert [json.loads(job.config_json)["model"]["train"]["epochs"] for job in snapshots] == [3, 3]
+
+    result = subprocess.run(  # noqa: S603 - isolated real queue with a later incompatible member
+        [
+            *queue_command(tmp_path),
+            "submit",
+            "--gpus",
+            "1",
+            "--command",
+            "train",
+            "--",
+            *arguments,
+            "model.source_dir=null",
+        ],
+        env=queue_environment(tmp_path),
+        text=True,
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "fcos/resnet50_fpn" in result.stderr
+    assert "model.source_dir" in result.stderr
+    assert not list((tmp_path / "queue").rglob("snapshot.json"))
+
+
+@pytest.mark.parametrize(
+    ("override", "diagnostic"),
+    [
+        ("ultralytics.model=yolo11n.pt,null", "Set ultralytics.model explicitly"),
+        ("ultralytics.resume=false,true", "resume is unsupported"),
+    ],
+)
+def test_queue_train_rejects_later_unexecutable_member_before_submission(
+    tmp_path: Path, override: str, diagnostic: str
+) -> None:
+    result = subprocess.run(  # noqa: S603 - isolated real queue
+        [
+            *queue_command(tmp_path),
+            "submit",
+            "--gpus",
+            "1",
+            "--command",
+            "train",
+            "--",
+            "-m",
+            "ground_truth=input.csv",
+            override,
+        ],
+        env=queue_environment(tmp_path),
+        text=True,
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert diagnostic in result.stderr
+    assert not list((tmp_path / "queue").rglob("snapshot.json"))

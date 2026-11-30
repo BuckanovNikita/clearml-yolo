@@ -61,21 +61,21 @@ from clearml_yolo.adapters.runtime.git_workspace import warn_if_unversioned_laun
 from clearml_yolo.adapters.runtime.process_tree import native_descendant_scope
 from clearml_yolo.adapters.storage.filesystem import initialize_filesystem, runs_root, write_path
 from clearml_yolo.adapters.storage.run_identity import task_run_dir
-from clearml_yolo.adapters.yolo.config import requested_devices
+from clearml_yolo.adapters.yolo.config import native_defaults, prediction_defaults, requested_devices, stage_settings
 from clearml_yolo.application.use_cases.train import require_training_model
 from clearml_yolo.core.models import ModelConfig, model_preset
 from clearml_yolo.entrypoints.hydra.config_resolution import resolve_config_file
 from clearml_yolo.entrypoints.hydra.config_tree import COMMAND_OF_CONFIG
-from clearml_yolo.entrypoints.hydra.configs import command_schema, register_command_help
-from clearml_yolo.entrypoints.hydra.sweeps import new_multirun_tag, tag_multirun_job
+from clearml_yolo.entrypoints.hydra.configs import NATIVE_COMMANDS, command_schema, register_command_help
+from clearml_yolo.entrypoints.hydra.sweeps import Sweep, new_multirun_tag, tag_multirun_job
 from clearml_yolo.entrypoints.hydra.transforms import prepare_transforms, profile_values
 from clearml_yolo.entrypoints.hydra.validation import (
     detector_native_groups,
-    materialize_model_config,
     reject_legacy_controls,
     validate_command_configuration,
     validate_launch_arguments,
     validate_project_destinations,
+    validate_recipe_shape,
     validate_wrapper_keys,
 )
 
@@ -126,21 +126,12 @@ def _replay_native_parameters(
 
 
 def _publication_inputs(config: DictConfig) -> dict[str, Any]:
-    """Detach executable inputs, omitting the selected backend's inactive groups."""
+    """Detach the validated public recipe before any workflow argument translation."""
     resolved = OmegaConf.to_container(config, resolve=True)
     if not isinstance(resolved, dict):
         raise TypeError("Resolved command configuration must be a mapping")
     values = {str(key): value for key, value in resolved.items()}
     values.pop("defaults", None)
-    model = values.get("model")
-    if isinstance(model, dict):
-        if model.get("backend", "ultralytics") == "ultralytics":
-            values["model"] = {key: model[key] for key in ("backend", "preset") if key in model}
-        else:
-            values.pop("ultralytics", None)
-            values.pop("ultralytics_predict", None)
-            if "dataset_format" in values:
-                values["dataset_format"] = "coco"
     return values
 
 
@@ -153,11 +144,14 @@ def _builtin_defaults(name: str, config: DictConfig) -> dict[str, Any]:
         defaults.pop("defaults", None)
         if name in {"train", "pipeline"}:
             defaults.transforms = profile_values("default")
-        if "model" in defaults:
+        if name in NATIVE_COMMANDS:
             backend = OmegaConf.select(config, "model.backend", default="ultralytics")
             preset = OmegaConf.select(config, "model.preset", default="default")
             selection = "ultralytics" if backend == "ultralytics" else f"{backend}/{preset}"
-            defaults.model = model_preset(selection).model_dump(mode="json")
+            defaults.model = model_preset(selection).public_recipe()
+            if backend == "ultralytics":
+                defaults.ultralytics = stage_settings(native_defaults(), "train")
+                defaults.ultralytics_predict = prediction_defaults()
     return _publication_inputs(defaults)
 
 
@@ -178,13 +172,24 @@ def _restore_agent_inputs(
     # Agent scripts record a bare entrypoint. Restore inputs before validating
     # required fields or selecting the native runtime; no task is initialized yet.
     snapshot = fetch_remote_replay()
-    native = OmegaConf.to_container(config.ultralytics, resolve=False) if "ultralytics" in config else {}
-    if not isinstance(native, dict):
-        raise TypeError("Native command configuration must be a mapping")
-    requested = {str(key): value for key, value in native.items()}
+    # Preserve unresolved launch routes until the owning recipe has been checked.
+    raw_native = config.items_ex(keys=["ultralytics"], resolve=False)[0][1] if "ultralytics" in config else None
+    native = OmegaConf.to_container(raw_native, resolve=False) if isinstance(raw_native, DictConfig) else {}
+    requested = {str(key): value for key, value in native.items()} if isinstance(native, dict) else {}
     if snapshot is not None and snapshot.canonical is not None:
+        replay = snapshot.canonical
+        # Check frozen inputs before projection can discard unsupported groups.
+        try:
+            validate_recipe_shape(OmegaConf.create(replay))
+        except (TypeError, ValueError) as error:
+            raise ValueError(f"Incompatible ClearML recipe: {error}. Start a clean run.") from error
         with open_dict(config):
-            for key, value in _executable_replay(config, function, snapshot.canonical).items():
+            if isinstance(model := replay.get("model"), dict) and model.get("backend", "ultralytics") != "ultralytics":
+                # A bare Agent entrypoint composed the default YOLO root before
+                # reading the task. A detector snapshot replaces that recipe.
+                config.pop("ultralytics", None)
+                config.pop("ultralytics_predict", None)
+            for key, value in _executable_replay(config, function, replay).items():
                 config[key] = deepcopy(value)
     return snapshot, requested
 
@@ -274,7 +279,6 @@ def _execution_model(name: str, config: DictConfig) -> ModelConfig:
 def _execute_direct(name: str, config: DictConfig, function: Callable[..., Any]) -> None:
     if name == "pipeline":
         prepare_catalogue(automatic=True)
-    materialize_model_config(config)
     effective = deepcopy(config)
     requests: dict[str, Any] = {}
     for group in ("ultralytics", "ultralytics_predict"):
@@ -332,13 +336,11 @@ def _launch(name: str, function: Callable[..., Any]) -> None:
         initialize_filesystem()
         store.add_to_hydra_store(overwrite_ok=True)
         register_command_help(name, COMMAND_OF_CONFIG[name])
-        config_path = validate_launch_arguments(name)
 
     multirun_tag: str | None = None
     # Hydra appends --config-dir after search-path plugins. Make that directory
     # the main source too, keeping edited local groups ahead of packaged fallbacks.
 
-    @hydra.main(config_name=name, config_path=config_path, version_base="1.3")
     def execute(config: DictConfig) -> None:
         nonlocal multirun_tag
         if HydraConfig.initialized() and HydraConfig.get().mode == RunMode.MULTIRUN:
@@ -347,4 +349,8 @@ def _launch(name: str, function: Callable[..., Any]) -> None:
             tag_multirun_job(config, multirun_tag)
         execute_owned(name, config, function)
 
-    execute()
+    with validate_launch_arguments(name, function) as launch_config:
+        if isinstance(launch_config, Sweep):
+            launch_config.launch(execute)
+            return
+    hydra.main(config_name=name, config_path=launch_config, version_base="1.3")(execute)()

@@ -11,7 +11,6 @@ import pytest
 from omegaconf import DictConfig, OmegaConf
 
 from clearml_yolo.adapters.clearml import session
-from clearml_yolo.adapters.yolo.config import native_defaults, stage_settings
 from clearml_yolo.entrypoints.hydra import common
 from clearml_yolo.entrypoints.hydra.validation import validate_wrapper_keys
 
@@ -50,7 +49,7 @@ def _configuration(backend: str, preset: str) -> DictConfig:
     return OmegaConf.create(
         {
             "model": {"backend": backend, "preset": preset},
-            "ultralytics_predict": {"device": [-1]},
+            **({"ultralytics_predict": {"device": [-1]}} if backend == "ultralytics" else {}),
             "clearml": {},
         }
     )
@@ -322,7 +321,7 @@ def test_replay_cannot_cross_initialized_runtime_family(
     initial: tuple[str, str],
     replayed: tuple[str, str],
 ) -> None:
-    def workflow(model: dict[str, Any], ultralytics_predict: dict[str, Any], clearml: Any) -> None:
+    def workflow(model: dict[str, Any], clearml: Any, ultralytics_predict: dict[str, Any] | None = None) -> None:
         isolated_owner.append("workflow")
 
     monkeypatch.setattr(
@@ -341,7 +340,7 @@ def test_native_replay_materializes_defaults_and_preserves_replayed_device(
 ) -> None:
     observed: list[dict[str, Any]] = []
 
-    def workflow(model: dict[str, Any], ultralytics_predict: dict[str, Any], clearml: Any) -> None:
+    def workflow(model: dict[str, Any], clearml: Any, ultralytics_predict: dict[str, Any] | None = None) -> None:
         observed.append(model)
 
     monkeypatch.setattr(
@@ -382,8 +381,6 @@ def test_detector_training_replay_uses_model_group_without_importing_general_int
 
     def workflow(
         model: dict[str, Any],
-        ultralytics: dict[str, Any],
-        ultralytics_predict: dict[str, Any],
         clearml: Any,
     ) -> None:
         observed.append(model)
@@ -392,23 +389,25 @@ def test_detector_training_replay_uses_model_group_without_importing_general_int
     monkeypatch.setattr(common, "replay_configuration", lambda task, values, **kwargs: values)
     config = _configuration(backend, preset)
     config.model["train"] = {"device": "cuda:3"}
-    config.ultralytics = stage_settings(native_defaults(), "train")
     common.execute_owned(command, config, workflow)
     assert connected == []
     assert observed[0]["backend"] == backend
     assert observed[0]["train"]["device"] == "cuda:3"
-    assert observed[0]["train"]["grad_accum_steps"] == 1
+    if backend == "deimv2":
+        assert "grad_accum_steps" not in observed[0]["train"]
+    else:
+        assert observed[0]["train"]["grad_accum_steps"] == 1
 
 
 def test_validation_materializes_native_groups_without_rewriting_yolo_settings() -> None:
-    def workflow(ultralytics_predict: dict[str, Any], clearml: Any) -> None:
+    def workflow(model: dict[str, Any], clearml: Any, ultralytics_predict: dict[str, Any] | None = None) -> None:
         pass
 
     config = _configuration("rfdetr", "small")
     validate_wrapper_keys(config, workflow)
     assert config.model.train.epochs == 100
     assert config.model.predict.device is None
-    assert config.ultralytics_predict.device == [-1]
+    assert "ultralytics_predict" not in config
     legacy = _configuration("ultralytics", "default")
     validate_wrapper_keys(legacy, workflow)
     assert OmegaConf.to_container(legacy.model) == {"backend": "ultralytics", "preset": "default"}

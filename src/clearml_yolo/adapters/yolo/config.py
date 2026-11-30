@@ -1,7 +1,7 @@
 """Native parameter classification and documented YAML without model-runtime imports."""
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from importlib.metadata import distribution
@@ -368,6 +368,18 @@ def batch_probe_settings(architecture: str, overrides: dict[str, Any] | None) ->
     return values | {"model": architecture}
 
 
+def validate_group_keys(settings: object, stage: Stage) -> None:
+    """Check the public recipe before resolving values or projecting onto a stage."""
+    group = "ultralytics" if stage == "train" else "ultralytics_predict"
+    if not isinstance(settings, Mapping):
+        raise TypeError(f"{group} must be a mapping for the ultralytics backend")
+    allowed = TRAIN_KEYS if stage == "train" else PREDICT_KEYS
+    # CY checks save_dir separately when validating ownership of output paths.
+    invalid = sorted(f"{group}.{key}" for key in settings if key not in allowed and key != "save_dir")
+    if invalid:
+        raise ValueError(f"Unsupported settings for the ultralytics backend: {', '.join(invalid)}")
+
+
 def stage_settings(settings: dict[str, Any], stage: Stage) -> dict[str, Any]:
     """Project supplied native values onto the selected execution stage."""
     unknown = set(settings) - KNOWN_KEYS - {"save_dir"}
@@ -493,7 +505,7 @@ def _example_sections(lines: list[str], stage: Stage) -> str:
     headings = (
         "Active detection settings",
         "cy-controlled settings",
-        "Stage-inapplicable settings",
+        "Inactive settings for this group (keep commented)",
     )
     return (
         "\n\n".join(f"# {heading}\n" + "\n".join(section) for heading, section in zip(headings, sections, strict=True))

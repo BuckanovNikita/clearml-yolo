@@ -207,7 +207,8 @@ def test_multirun_warns_once_before_hydra_chdir_and_continues(tmp_path: Path) ->
 from clearml_yolo.entrypoints.hydra import common
 from pathlib import Path
 common.execute_owned = lambda *args: print('WORKFLOW_STARTED ' + str(Path.cwd()), flush=True)
-common.launch('pipeline', lambda: None)
+from clearml_yolo.application.use_cases.pipeline import run_pipeline
+common.launch('pipeline', run_pipeline)
 """
     result = _run(
         [
@@ -215,6 +216,7 @@ common.launch('pipeline', lambda: None)
             "-c",
             script,
             "-m",
+            "ground_truth=input.csv",
             "ultralytics.epochs=1,2",
             "hydra.job.chdir=true",
         ],

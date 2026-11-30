@@ -7,7 +7,8 @@ downloads or the SDK, and cy-compare's ``inference`` values, stay in the use cas
 """
 
 import inspect
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -21,10 +22,8 @@ from clearml_yolo.adapters.storage.filesystem import cy_home, runs_root, write_p
 from clearml_yolo.adapters.storage.run_identity import resolve_run_dir
 from clearml_yolo.adapters.yolo.config import (
     execution_settings,
-    native_defaults,
-    prediction_defaults,
     prediction_settings,
-    stage_settings,
+    validate_group_keys,
 )
 from clearml_yolo.application.contracts import (
     ClearMLConfig,
@@ -53,20 +52,55 @@ from clearml_yolo.core.datasets import csv_dataset_policy
 from clearml_yolo.core.evaluation.models import EvaluationConfig
 from clearml_yolo.core.evaluation.policy import validate_evaluation_image_name
 from clearml_yolo.core.export_requests import ExportSettings
-from clearml_yolo.core.models import ModelConfig
+from clearml_yolo.core.models import ModelConfig, inactive_model_paths
 from clearml_yolo.core.publication import FiftyOneConfig
-from clearml_yolo.entrypoints.hydra.sweeps import compose_jobs
+from clearml_yolo.entrypoints.hydra.sweeps import Sweep, compose_jobs
 from clearml_yolo.entrypoints.hydra.transforms import prepare_transforms
 
 
+def _input_path(group: str, value: object) -> str:
+    """Identify a nested setting when possible, or its explicitly empty group."""
+    return f"{group}.{next(iter(value))}" if isinstance(value, Mapping) and value else group
+
+
+def validate_recipe_shape(config: DictConfig) -> None:
+    """Reject inactive inputs before evaluation of values, stage projection or transforms."""
+    model = config.get("model", OmegaConf.create({}))
+    if not isinstance(model, DictConfig):
+        raise TypeError("model must contain a backend and preset mapping")
+    backend = model.get("backend", "ultralytics")
+    selection = f"{backend}/{model.get('preset', 'default')}" if backend != "ultralytics" else backend
+    fields = dict(model.items_ex(resolve=False))
+    for path in inactive_model_paths(backend):
+        group, _, field = path.partition(".")
+        if group not in fields:
+            continue
+        nested = model[group] if field else fields[group]
+        # Iterating keys includes explicitly missing OmegaConf values and also
+        # handles Python mappings returned by resolvers such as oc.decode.
+        if field and (not isinstance(nested, Mapping) or field not in tuple(nested)):
+            continue
+        offending = path if field else _input_path(group, nested)
+        raise ValueError(f"model.{offending} is inactive for {selection}")
+    groups = dict(config.items_ex(resolve=False, keys=["ultralytics", "ultralytics_predict"]))
+    for group, stage in (("ultralytics", "train"), ("ultralytics_predict", "predict")):
+        if group not in groups:
+            continue
+        if backend != "ultralytics":
+            path = _input_path(group, groups[group])
+            raise ValueError(f"{path} is inactive for {selection}; use model.{stage} instead")
+        validate_group_keys(config[group], "train" if group == "ultralytics" else "predict")
+
+
 def materialize_model_config(config: DictConfig) -> ModelConfig | None:
-    """Expose native defaults before admission and device replacement read their paths."""
+    """Fill active recipe defaults without publishing the internal adapter record."""
+    validate_recipe_shape(config)
     if "model" not in config:
         return None
     model = ModelConfig.model_validate(OmegaConf.to_container(config.model, resolve=True))
     if model.backend != "ultralytics":
         with open_dict(config):
-            config.model = model.model_dump(mode="json")
+            config.model = model.public_recipe()
     return model
 
 
@@ -76,40 +110,6 @@ def _validate_export(config: DictConfig, model: ModelConfig | None) -> None:
     if model is not None and model.backend != "fasterrcnn":
         raise ValueError("cy-export supports only Faster R-CNN presets")
     ExportSettings.model_validate(OmegaConf.to_container(config.export, resolve=True))
-
-
-def _validate_inactive_model_settings(model: ModelConfig) -> None:
-    values = model.model_dump(mode="json")
-    defaults = ModelConfig().model_dump(mode="json")
-    for group, owner in (("train", "ultralytics"), ("predict", "ultralytics_predict")):
-        changed = sorted(key for key, value in values[group].items() if value != defaults[group][key])
-        if changed:
-            raise ValueError(
-                f"Changed model.{group} settings {changed} are inactive for ultralytics; use {owner} instead"
-            )
-
-
-def _validate_inactive_groups(config: DictConfig, model: ModelConfig | None) -> None:
-    if model is None:
-        return
-    if model.backend == "ultralytics":
-        _validate_inactive_model_settings(model)
-        return
-    defaults = OmegaConf.create(
-        {
-            "ultralytics": stage_settings(native_defaults(), "train"),
-            "ultralytics_predict": prediction_defaults(),
-        }
-    )
-    for group, owner in (("ultralytics", "train"), ("ultralytics_predict", "predict")):
-        if group not in config:
-            continue
-        changed = sorted(key for key, value in config[group].items() if value != defaults[group].get(key))
-        if changed:
-            raise ValueError(
-                f"Changed {group} settings {changed} are inactive for "
-                f"{model.backend}/{model.preset}; use model.{owner} instead"
-            )
 
 
 def _reject_null_fiftyone(value: object) -> None:
@@ -123,7 +123,7 @@ def validate_wrapper_keys(config: DictConfig, function: Callable[..., Any]) -> N
     reject_legacy_controls(config)
     validate_owner_environment()
     accepted = set(inspect.signature(function).parameters) - {"deps"}
-    if "ultralytics" in config or "ultralytics_predict" in config or "export" in config:
+    if "ultralytics" in accepted or "export" in config:
         accepted.add("model")
     if function.__name__ in {"train", "run_pipeline"}:
         accepted.add("transforms")
@@ -138,18 +138,24 @@ def validate_wrapper_keys(config: DictConfig, function: Callable[..., Any]) -> N
         and config.ground_truth is not None
     ):
         normalize_ground_truth(config.ground_truth)
-    prepare_transforms(config)
-    model = materialize_model_config(config)
-    _validate_export(config, model)
-    _validate_inactive_groups(config, model)
-    for group in ("ultralytics", "ultralytics_predict"):
-        if group in config:
-            stage_settings(dict(config[group]), "train" if group == "ultralytics" else "predict")
+    validate_model_recipe(config, training=function.__name__ in {"train", "run_pipeline"})
     if "inference" in config:
         validate_evaluation_image_name(config.inference.get("image_name", "name"))
         unknown = set(config.inference) - {"reuse_existing", "image_name"}
         if unknown:
             raise ValueError(f"Unsupported inference settings: {sorted(unknown)}")
+
+
+def validate_model_recipe(config: DictConfig, *, training: bool) -> None:
+    """Check settings consumed by the selected model before launching any member."""
+    model = materialize_model_config(config)
+    if training and model is not None and model.backend != "ultralytics":
+        with open_dict(config):
+            config.dataset_format = _detector_dataset_format(config, model)
+    elif training and "dataset_format" in config:
+        require_ultralytics_dataset_format(config.dataset_format)
+    prepare_transforms(config)
+    _validate_export(config, model)
 
 
 _LEGACY_CONTROLS = frozenset({"queue", "autogpu", "auto_gpu"})
@@ -256,12 +262,17 @@ def validate_pipeline_configuration(config: DictConfig, *, direct: bool = False)
     with defaults, a required key missing from a saved or replayed configuration fails
     as the call binds it, and a ``_target_`` naming a different class is rejected.
     """
+    validate_recipe_shape(config)
     resolved = OmegaConf.to_container(config, resolve=True, throw_on_missing=True)
     if not isinstance(resolved, dict):
         raise TypeError("Pipeline settings must be a mapping")
     values = {str(key): value for key, value in resolved.items()}
     if direct:
         values = _direct_pipeline_values(values)
+    elif not _uses_ultralytics(values):
+        model = ModelConfig.model_validate(values["model"])
+        values["dataset_format"] = _detector_dataset_format(values, model)
+        values.update(detector_native_groups(model))
     normalize_ground_truth(values["ground_truth"])
     _validate_pipeline_types(values)
     metrics, report, compare = pipeline_stage_settings(values["metrics"], values["report"], values["compare"])
@@ -276,7 +287,8 @@ def validate_pipeline_configuration(config: DictConfig, *, direct: bool = False)
         raise ValueError("weights is only valid with skip_train=true; training chooses its model")
     if values["dataset_format"] not in {"ndjson", "flat", "coco"}:
         raise ValueError("Unsupported pipeline dataset_format")
-    if values.get("model", {}).get("backend", "ultralytics") == "ultralytics":
+    if _uses_ultralytics(values):
+        require_ultralytics_dataset_format(values["dataset_format"])
         execution_settings(values["ultralytics"], "train")
         execution_settings(values["ultralytics_predict"], "predict")
     if direct:
@@ -355,6 +367,12 @@ _STAGE_CALLS: tuple[tuple[str, Callable[..., Any], tuple[str, ...]], ...] = (
 )
 
 
+def _detector_dataset_format(values: Mapping[str, Any], model: ModelConfig) -> str:
+    if values.get("dataset_format", "coco") != "coco":
+        raise ValueError(f"dataset_format must be coco for {model.backend}/{model.preset}")
+    return "coco"
+
+
 def detector_native_groups(model: ModelConfig) -> dict[str, dict[str, Any]]:
     """Return the native groups a detector run executes in place of the Ultralytics groups."""
     return {
@@ -413,8 +431,8 @@ def _direct_values(values: dict[str, Any], function: Callable[..., Any]) -> dict
     if model is not None and model.backend != "ultralytics" and function.__name__ != "export_model":
         # _execute_direct runs a detector's model groups and its COCO dataset.
         values = values | detector_native_groups(model)
-        if "dataset_format" in values:
-            values["dataset_format"] = "coco"
+        if function.__name__ in {"train", "run_pipeline"}:
+            values["dataset_format"] = _detector_dataset_format(values, model)
     names = (name for name in inspect.signature(function).parameters if name != "deps")
     return _with_records(values | _call_arguments(function, values, names))
 
@@ -580,7 +598,7 @@ def _inspect_saved_configuration(directory: Path, name: str, visited: set[Path])
                 raise ValueError(_MIGRATION)
             _inspect_saved_configuration(directory, target, visited)
         elif isinstance(entry, DictConfig):
-            for raw_group, selection in entry.items():
+            for raw_group, selection in entry.items_ex(resolve=False):
                 group = str(raw_group).removeprefix("override ").lstrip("/")
                 if group.split("/")[0] in _LEGACY_CONTROLS or (group == "hydra/launcher" and selection == "cy_queue"):
                     raise ValueError(_MIGRATION)
@@ -588,8 +606,15 @@ def _inspect_saved_configuration(directory: Path, name: str, visited: set[Path])
                     _inspect_saved_configuration(directory, f"{group}/{selection}", visited)
 
 
-def validate_launch_arguments(name: str) -> str | None:
-    """Preflight CLI inputs and return the local source that must precede package defaults."""
+def _validate_sweep_job(job: DictConfig, function: Callable[..., Any]) -> None:
+    application = OmegaConf.masked_copy(job, [str(key) for key in job if key != "hydra"])
+    validate_wrapper_keys(application, function)
+    validate_command_configuration(application, function)
+
+
+@contextmanager
+def validate_launch_arguments(name: str, function: Callable[..., Any]) -> Iterator[str | Sweep | None]:
+    """Yield the validated sweep in its Hydra context, or the local source for a single run."""
     from hydra import initialize, initialize_config_dir
     from hydra._internal.utils import get_args_parser
     from hydra.core.hydra_config import HydraConfig
@@ -601,32 +626,43 @@ def validate_launch_arguments(name: str) -> str | None:
         if key in _LEGACY_CONTROLS or override.lstrip("+~") == "hydra/launcher=cy_queue":
             raise ValueError(_MIGRATION)
     if arguments.help or arguments.hydra_help or arguments.shell_completion or arguments.info:
-        return local_source
+        yield local_source
+        return
+    launch_requested = not (
+        arguments.cfg or arguments.resolve or arguments.experimental_rerun or (arguments.run and arguments.multirun)
+    )
     selected_name = arguments.config_name or name
     directory = arguments.config_dir or arguments.config_path
     if directory is not None:
         directory = Path(directory).expanduser().resolve()
         reject_saved_legacy_controls(directory, selected_name)
     context = (
-        initialize_config_dir(config_dir=str(directory), version_base="1.3")
+        initialize_config_dir(config_dir=str(directory), version_base="1.3", job_name="common")
         if directory is not None
-        else initialize(config_path=None, version_base="1.3")
+        else initialize(config_path=None, version_base="1.3", job_name="common")
     )
     previous = HydraConfig.instance().cfg
     try:
         with context:
-            multirun, jobs = compose_jobs(selected_name, arguments.overrides, multirun=arguments.multirun)
+            sweep, jobs = compose_jobs(selected_name, arguments.overrides, multirun=arguments.multirun)
             for index, job in enumerate(jobs):
                 reject_legacy_controls(job)
                 with open_dict(job):
                     job.hydra.job.num = index
                     job.hydra.job.id = str(index)
                 HydraConfig.instance().set_config(job)
-                validate_hydra_destinations(job, multirun=multirun)
+                validate_recipe_shape(job)
+                validate_hydra_destinations(job, multirun=sweep is not None)
                 validate_project_destinations(job)
+                if sweep is not None and launch_requested:
+                    _validate_sweep_job(job, function)
+            if sweep is not None and launch_requested:
+                HydraConfig.instance().cfg = previous
+                yield sweep
+                return
     finally:
         HydraConfig.instance().cfg = previous
-    return local_source
+    yield local_source
 
 
 def validate_hydra_destinations(config: DictConfig, *, multirun: bool = False) -> None:
