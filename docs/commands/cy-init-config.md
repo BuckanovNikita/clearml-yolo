@@ -12,9 +12,19 @@ cy-init-config configs
 
 ```bash
 cy-init-config --command cy-train --model rfdetr/small configs
+cy-train --config-dir configs --config-name cy-train --cfg job
 ```
 
-Дерево для `cy-train` с моделью RF-DETR `small`.
+Дерево для обучения RF-DETR `small`. Путь к разметке (`ground_truth`) укажите в `configs/cy-train.yaml`, параметры модели — в `configs/model/rfdetr/small.yaml`. Вторая команда показывает собранную конфигурацию без запуска обучения.
+
+```bash
+cy-init-config --command cy --model rfdetr/small configs/pipeline-rfdetr-small
+cy --config-dir configs/pipeline-rfdetr-small --config-name cy --cfg job
+```
+
+Дерево для полного пайплайна `cy` с той же моделью. В каталоге `configs/pipeline-rfdetr-small` настройки пайплайна и путь к разметке задайте в `cy.yaml`, параметры RF-DETR — в `model/rfdetr/small.yaml`. Вторая команда показывает конфигурацию всех этапов без запуска пайплайна.
+
+Для другой модели укажите её пресет в `--model` (например, `deimv2/s` или `fcos/resnet50_fpn`) и выберите новый каталог. [Доступные пресеты](../configuration/model.md)
 
 ```bash
 cy-init-config --force configs
