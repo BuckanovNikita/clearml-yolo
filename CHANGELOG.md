@@ -1,6 +1,22 @@
 # CHANGELOG
 
 
+## v0.53.0 (2026-11-30)
+
+### Documentation
+
+- Consolidate the CV manual and maintainer reference
+  ([`78a6dfc`](https://github.com/BuckanovNikita/clearml-yolo/commit/78a6dfc1f5d56223a04746767929c60f8db04c68))
+
+- Restore the full Russian manual and its cross-links
+  ([`0e95e32`](https://github.com/BuckanovNikita/clearml-yolo/commit/0e95e32932e34264006fa75859440f450d46f9a3))
+
+### Features
+
+- **config**: Validate and replay backend-specific model recipes
+  ([`852feea`](https://github.com/BuckanovNikita/clearml-yolo/commit/852feea0527783e6bd2c81d501f132c5ce5f6ec8))
+
+
 ## v0.52.1 (2026-11-29)
 
 ### Bug Fixes
