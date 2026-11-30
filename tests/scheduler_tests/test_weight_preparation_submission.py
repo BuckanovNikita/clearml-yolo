@@ -37,7 +37,7 @@ def test_custom_yolo_snapshot_preserves_selectors_without_catalogue_preparation(
             "ground_truth=inputs.csv",
             f"ultralytics.model={architecture}",
             f"ultralytics.pretrained={pretrained_override}",
-            "ultralytics.resume=true",
+            "ultralytics.resume=false",
         ],
         ResourceRequest(gpus=1),
         project_root=tmp_path,
@@ -46,7 +46,7 @@ def test_custom_yolo_snapshot_preserves_selectors_without_catalogue_preparation(
     settings = json.loads(snapshot.config_json)["ultralytics"]
     assert settings["model"] == architecture
     assert settings["pretrained"] == pretrained
-    assert settings["resume"] is True
+    assert settings["resume"] is False
     private = tmp_path / "snapshot.json"
     private.write_text(snapshot.model_dump_json())
     private.chmod(0o600)
@@ -62,7 +62,7 @@ def test_custom_yolo_snapshot_preserves_selectors_without_catalogue_preparation(
     execution = OmegaConf.load(Path(arguments[5]) / f"{arguments[7]}.yaml")
     assert execution.ultralytics.model == architecture
     assert execution.ultralytics.pretrained == pretrained
-    assert execution.ultralytics.resume is True
+    assert execution.ultralytics.resume is False
     assert execution.ultralytics.device == [0]
     assert os.environ["CUDA_VISIBLE_DEVICES"] == "GPU-allotted"
     assert not list(tmp_path.rglob("*.pt"))

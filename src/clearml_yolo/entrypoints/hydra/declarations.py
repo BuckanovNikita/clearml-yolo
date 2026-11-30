@@ -289,7 +289,7 @@ class TrainConfig(CommandDeclaration):
         ),
     )
     dataset_format: Any = field(
-        default_factory=lambda: "ndjson",
+        default_factory=lambda: "${cy_dataset_format:${model.backend}}",
         metadata=_metadata(
             "Формат подготовленного рабочего набора изображений и разметки.",
             "ndjson | flat | coco",
@@ -1017,7 +1017,7 @@ class PipelineConfig(CommandDeclaration):
         ),
     )
     dataset_format: Any = field(
-        default_factory=lambda: "ndjson",
+        default_factory=lambda: "${cy_dataset_format:${model.backend}}",
         metadata=_metadata(
             "Формат подготовленного рабочего набора изображений и разметки.",
             "ndjson | flat | coco",
@@ -1168,7 +1168,9 @@ COMMAND_DECLARATIONS: dict[str, type[CommandDeclaration]] = {
 
 def command_values(name: str) -> dict[str, Any]:
     """Return fresh legacy-compatible defaults without narrowing Hydra input types."""
-    return _values(COMMAND_DECLARATIONS[name])
+    values = _values(COMMAND_DECLARATIONS[name])
+    # The selected model group owns the recipe, including both YOLO settings groups.
+    return {k: v for k, v in values.items() if k not in {"model", "ultralytics", "ultralytics_predict"}}
 
 
 NESTED_DECLARATIONS: dict[str, type[CommandDeclaration]] = {

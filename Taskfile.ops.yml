@@ -151,7 +151,7 @@ tasks:
         uv pip check --python "$venv/bin/python"
         cd "$outside"
         unset PYTHONPATH
-        "$venv/bin/python" -I "$root/scripts/paired_metadata.py" "$root/pyproject.toml"
+        CY_HOME="$outside" "$venv/bin/python" -I "$root/scripts/paired_metadata.py" "$root/pyproject.toml"
         for command in cy cy-train cy-queue; do
           CY_HOME="$outside" "$venv/bin/$command" --help >/dev/null
         done

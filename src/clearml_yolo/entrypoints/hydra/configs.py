@@ -14,6 +14,7 @@ from hydra_zen import make_config, store
 from omegaconf import DictConfig, OmegaConf
 
 from clearml_yolo.adapters.storage.filesystem import cy_home
+from clearml_yolo.adapters.yolo.config import native_defaults, prediction_defaults, stage_settings
 from clearml_yolo.core.models import PRESETS, model_preset
 from clearml_yolo.entrypoints.hydra.declarations import COMMAND_DECLARATIONS, command_values
 from clearml_yolo.entrypoints.hydra.transforms import (
@@ -46,12 +47,15 @@ def command_schema(name: str) -> DictConfig:
     return config
 
 
-def command_document(name: str) -> DictConfig:
+def command_document(name: str, selection: str) -> DictConfig:
     """Materialize an editable command base with its explicit composition defaults."""
     template = files(CONFIG_MODULE).joinpath(f"{name}.yaml").read_text(encoding="utf-8")
     config = OmegaConf.merge(OmegaConf.create(template), command_schema(name))
     if not isinstance(config, DictConfig):
         raise TypeError("Built-in command document must be a mapping")
+    for entry in config.defaults:
+        if isinstance(entry, DictConfig) and "model" in entry:
+            entry.model = selection
     return config
 
 
@@ -141,33 +145,22 @@ def register_configs() -> None:
     OmegaConf.register_new_resolver(RUN_STAMP_RESOLVER, _token, replace=True)
     OmegaConf.register_new_resolver("cy_home", lambda: str(cy_home()), replace=True)
     store(_hydra_conf())
-    # Hydra composes the default group before expanding multirun model choices.
-    # Keep native override paths available in that root; YOLO still uses its own groups.
-    _schema(
-        model_preset("ultralytics").model_dump(mode="json"),
-        group="model",
-        name="ultralytics",
-        package="model",
+    OmegaConf.register_new_resolver(
+        "cy_dataset_format", lambda backend: "ndjson" if backend == "ultralytics" else "coco", replace=True
     )
-    for backend, presets in PRESETS.items():
-        if backend != "ultralytics":
-            for preset in presets:
-                selection = f"{backend}/{preset}"
-                _schema(
-                    model_preset(selection).model_dump(mode="json"),
-                    group=f"model/{backend}",
-                    name=preset,
-                    package="model",
-                )
-    _schema({}, group="ultralytics", name="_defaults", package="ultralytics")
-    _schema({}, group="ultralytics_predict", name="_defaults", package="ultralytics_predict")
+    for selection in model_selections():
+        group, name = f"model/{selection}".rsplit("/", maxsplit=1)
+        _schema(model_preset(selection).public_recipe(), group=group, name=name, package="model")
+    _schema(stage_settings(native_defaults(), "train"), group="ultralytics", name="default", package="ultralytics")
+    _schema(prediction_defaults(), group="ultralytics_predict", name="default", package="ultralytics_predict")
     for profile in ("default", "albumentations"):
         _schema(profile_values(profile), group="transforms", name=profile, package="transforms")
         for selection in model_selections():
             group, name = f"transform_overrides/{selection}_{profile}".rsplit("/", maxsplit=1)
             _schema(native_overlay(selection, profile), group=group, name=name, package="_global_")
     for name in COMMAND_DECLARATIONS:
-        _schema(make_config(**command_values(name)), name=name)
+        values = OmegaConf.to_container(OmegaConf.structured(make_config(**command_values(name))), resolve=False)
+        _schema(values, name=name)
 
 
 register_configs()

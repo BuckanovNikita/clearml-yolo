@@ -373,9 +373,8 @@ VALID = [
     ),
     pytest.param("train", ["ground_truth=truth.csv"], id="train"),
     pytest.param("train", ["ground_truth=truth.csv", "model=rfdetr/small"], id="train-detector"),
-    # A detector run always prepares a COCO dataset copy, whatever dataset_format says.
     pytest.param(
-        "train", ["ground_truth=truth.csv", "model=rfdetr/small", "dataset_format=flat"], id="train-detector-format"
+        "train", ["ground_truth=truth.csv", "model=rfdetr/small", "dataset_format=coco"], id="train-detector-format"
     ),
     pytest.param("predict", ["ground_truth=truth.csv", "weights=w.pt"], id="predict"),
     # A removed fiftyone group stays absent: the run published with defaults, as on the base commit.
@@ -631,10 +630,7 @@ LOOSE_FORMS = [
         ("skip_report", "metrics.calibration_split", "compare.q", "compare.seed", "report.report_config_path"),
         id="removed-optional-keys",
     ),
-    pytest.param(["model=fasterrcnn/resnet50_fpn"], ("ultralytics",), id="detector-without-ultralytics"),
-    pytest.param(
-        ["model=fasterrcnn/resnet50_fpn"], ("ultralytics_predict",), id="detector-without-ultralytics-predict"
-    ),
+    pytest.param(["model=fasterrcnn/resnet50_fpn"], (), id="detector-without-yolo-groups"),
     pytest.param(
         [
             f"metrics.evaluation._target_={_EVALUATION_ALIAS}",
@@ -750,10 +746,11 @@ def test_queue_and_direct_routes(
     assert not (tmp_path / "runs").exists()
 
 
-def test_strict_admission_still_rejects_the_detector_inactive_group_removal() -> None:
-    config = _pipeline(["model=fasterrcnn/resnet50_fpn"], removed=("ultralytics",))
-    with pytest.raises(KeyError):
-        validate_pipeline_configuration(config)
+def test_direct_and_queue_preflight_accept_detector_recipe_without_yolo_groups() -> None:
+    config = _pipeline(["model=fasterrcnn/resnet50_fpn"])
+    assert "ultralytics" not in config
+    assert "ultralytics_predict" not in config
+    validate_pipeline_configuration(config)
     validate_pipeline_configuration(config, direct=True)
 
 
@@ -804,14 +801,13 @@ def test_standalone_records_accept_loose_but_valid_forms(owner: list[str], name:
         pytest.param("val", ["ground_truth=truth.csv", "weights=w.pt"], id="val"),
     ],
 )
-def test_standalone_detector_accepts_a_removed_ultralytics_group(
-    owner: list[str], name: str, overrides: list[str]
-) -> None:
+def test_standalone_detector_accepts_its_own_groups(owner: list[str], name: str, overrides: list[str]) -> None:
     # The run executes the detector's model.train and model.predict in place of the group.
     composed = _compose(name, [*overrides, "model=fasterrcnn/resnet50_fpn"])
     config = OmegaConf.create(OmegaConf.to_container(composed, resolve=True))
     assert isinstance(config, DictConfig)
-    del config["ultralytics"]
+    assert "ultralytics" not in config
+    assert "ultralytics_predict" not in config
     with pytest.raises(TaskCreated):
         common.execute_owned(name, config, COMMANDS[name])
     assert owner[-1] == "invocation"
@@ -1074,14 +1070,15 @@ def test_direct_preflight_reads_integer_skip_flags_by_truthiness(skip_train: int
 
 
 @pytest.mark.parametrize("name", ["train", "pipeline"])
-def test_detector_dataset_format_is_validated_as_coco(owner: list[str], name: str) -> None:
-    # The run prepares a COCO copy for a detector, so a format it overrides is never read.
-    overrides = ["ground_truth=truth.csv", "dataset_format=bad"]
-    validation.validate_command_configuration(
-        _compose(name, [*overrides, "model=fasterrcnn/resnet50_fpn"]), COMMANDS[name]
-    )
-    with pytest.raises(ValueError, match="dataset_format"):
-        validation.validate_command_configuration(_compose(name, overrides), COMMANDS[name])
+@pytest.mark.parametrize("selection", ["rfdetr/nano", "deimv2/s", "fasterrcnn/resnet50_fpn", "fcos/resnet50_fpn"])
+@pytest.mark.parametrize("invalid", ["bad", "ndjson", "flat", "null"])
+def test_detector_rejects_conflicting_dataset_format_before_task(
+    owner: list[str], name: str, selection: str, invalid: str
+) -> None:
+    config = _compose(name, ["ground_truth=truth.csv", f"model={selection}", f"dataset_format={invalid}"])
+    with pytest.raises(ValueError, match=f"dataset_format must be coco for {selection}"):
+        common.execute_owned(name, config, COMMANDS[name])
+    assert owner == []
 
 
 def test_a_record_target_that_is_not_a_string_is_unsupported(owner: list[str]) -> None:
@@ -1220,5 +1217,5 @@ def test_queue_admission_rejects_each_native_output_key_without_a_run_dir(
 @pytest.mark.parametrize("group", ["ultralytics", "ultralytics_predict"])
 def test_non_record_mappings_keep_reserved_looking_keys(group: str) -> None:
     # Only the record groups are instantiated; a native group keeps its key and fails on it.
-    with pytest.raises(ValueError, match=r"Unknown .*parameters: \['_convert_'\]"):
+    with pytest.raises(ValueError, match=rf"Unsupported settings for the ultralytics backend: {group}\._convert_"):
         validate_pipeline_configuration(_pipeline([f"+{group}._convert_=all"]), direct=True)

@@ -2,127 +2,6 @@
   "captured": "2026-10-29 before feature 008 declarations",
   "schemas": {
     "pipeline": {
-      "model": {},
-      "ultralytics": {
-        "task": "detect",
-        "mode": "train",
-        "model": "yolo11n.pt",
-        "data": null,
-        "epochs": 100,
-        "time": null,
-        "patience": 100,
-        "batch": 16,
-        "imgsz": 960,
-        "save": true,
-        "save_period": -1,
-        "cache": false,
-        "device": null,
-        "workers": 8,
-        "project": null,
-        "name": null,
-        "exist_ok": false,
-        "pretrained": true,
-        "cls_remap": true,
-        "optimizer": "auto",
-        "verbose": true,
-        "seed": 0,
-        "deterministic": true,
-        "single_cls": false,
-        "rect": false,
-        "cos_lr": false,
-        "close_mosaic": 10,
-        "resume": false,
-        "amp": true,
-        "fraction": 1.0,
-        "profile": false,
-        "freeze": null,
-        "multi_scale": 0.0,
-        "compile": true,
-        "channels_last": null,
-        "val": true,
-        "split": "val",
-        "save_json": false,
-        "conf": null,
-        "iou": 0.7,
-        "max_det": 300,
-        "quantize": null,
-        "plots": true,
-        "nms": true,
-        "visualize": false,
-        "augment": false,
-        "agnostic_nms": false,
-        "classes": null,
-        "save_txt": false,
-        "save_conf": false,
-        "show_labels": true,
-        "show_conf": true,
-        "lr0": 0.01,
-        "lrf": 0.01,
-        "momentum": 0.937,
-        "weight_decay": 0.0005,
-        "warmup_epochs": 3.0,
-        "warmup_momentum": 0.8,
-        "warmup_bias_lr": 0.1,
-        "distill_model": null,
-        "dis": 6.0,
-        "box": 7.5,
-        "cls": 0.5,
-        "cls_pw": 0.0,
-        "dfl": 1.5,
-        "nbs": 64,
-        "hsv_h": 0.015,
-        "hsv_s": 0.7,
-        "hsv_v": 0.4,
-        "degrees": 0.0,
-        "translate": 0.1,
-        "scale": 0.5,
-        "shear": 0.0,
-        "perspective": 0.0,
-        "flipud": 0.0,
-        "fliplr": 0.5,
-        "bgr": 0.0,
-        "mosaic": 1.0,
-        "mixup": 0.0,
-        "cutmix": 0.0
-      },
-      "ultralytics_predict": {
-        "task": "${ultralytics.task}",
-        "mode": "predict",
-        "model": null,
-        "data": "${ultralytics.data}",
-        "batch": 1,
-        "imgsz": "${ultralytics.imgsz}",
-        "save": false,
-        "device": [
-          -1
-        ],
-        "project": null,
-        "name": null,
-        "exist_ok": "${ultralytics.exist_ok}",
-        "verbose": false,
-        "rect": true,
-        "compile": "${ultralytics.compile}",
-        "channels_last": "${ultralytics.channels_last}",
-        "conf": 0.001,
-        "iou": "${ultralytics.iou}",
-        "max_det": "${ultralytics.max_det}",
-        "quantize": "${ultralytics.quantize}",
-        "dnn": false,
-        "nms": "${ultralytics.nms}",
-        "source": null,
-        "visualize": "${ultralytics.visualize}",
-        "augment": "${ultralytics.augment}",
-        "agnostic_nms": "${ultralytics.agnostic_nms}",
-        "classes": "${ultralytics.classes}",
-        "show": false,
-        "save_txt": "${ultralytics.save_txt}",
-        "save_conf": "${ultralytics.save_conf}",
-        "save_crop": false,
-        "show_labels": "${ultralytics.show_labels}",
-        "show_conf": "${ultralytics.show_conf}",
-        "show_boxes": true,
-        "line_width": null
-      },
       "transforms": {
         "mode": "native",
         "pipeline_file": null,
@@ -184,7 +63,7 @@
         "val",
         "test"
       ],
-      "dataset_format": "ndjson",
+      "dataset_format": "${cy_dataset_format:${model.backend}}",
       "dataset_cache_dir": null,
       "weights": null,
       "model_label": null,
@@ -205,127 +84,6 @@
       }
     },
     "train": {
-      "model": {},
-      "ultralytics": {
-        "task": "detect",
-        "mode": "train",
-        "model": "yolo11n.pt",
-        "data": null,
-        "epochs": 100,
-        "time": null,
-        "patience": 100,
-        "batch": 16,
-        "imgsz": 960,
-        "save": true,
-        "save_period": -1,
-        "cache": false,
-        "device": null,
-        "workers": 8,
-        "project": null,
-        "name": null,
-        "exist_ok": false,
-        "pretrained": true,
-        "cls_remap": true,
-        "optimizer": "auto",
-        "verbose": true,
-        "seed": 0,
-        "deterministic": true,
-        "single_cls": false,
-        "rect": false,
-        "cos_lr": false,
-        "close_mosaic": 10,
-        "resume": false,
-        "amp": true,
-        "fraction": 1.0,
-        "profile": false,
-        "freeze": null,
-        "multi_scale": 0.0,
-        "compile": true,
-        "channels_last": null,
-        "val": true,
-        "split": "val",
-        "save_json": false,
-        "conf": null,
-        "iou": 0.7,
-        "max_det": 300,
-        "quantize": null,
-        "plots": true,
-        "nms": true,
-        "visualize": false,
-        "augment": false,
-        "agnostic_nms": false,
-        "classes": null,
-        "save_txt": false,
-        "save_conf": false,
-        "show_labels": true,
-        "show_conf": true,
-        "lr0": 0.01,
-        "lrf": 0.01,
-        "momentum": 0.937,
-        "weight_decay": 0.0005,
-        "warmup_epochs": 3.0,
-        "warmup_momentum": 0.8,
-        "warmup_bias_lr": 0.1,
-        "distill_model": null,
-        "dis": 6.0,
-        "box": 7.5,
-        "cls": 0.5,
-        "cls_pw": 0.0,
-        "dfl": 1.5,
-        "nbs": 64,
-        "hsv_h": 0.015,
-        "hsv_s": 0.7,
-        "hsv_v": 0.4,
-        "degrees": 0.0,
-        "translate": 0.1,
-        "scale": 0.5,
-        "shear": 0.0,
-        "perspective": 0.0,
-        "flipud": 0.0,
-        "fliplr": 0.5,
-        "bgr": 0.0,
-        "mosaic": 1.0,
-        "mixup": 0.0,
-        "cutmix": 0.0
-      },
-      "ultralytics_predict": {
-        "task": "${ultralytics.task}",
-        "mode": "predict",
-        "model": null,
-        "data": "${ultralytics.data}",
-        "batch": 1,
-        "imgsz": "${ultralytics.imgsz}",
-        "save": false,
-        "device": [
-          -1
-        ],
-        "project": null,
-        "name": null,
-        "exist_ok": "${ultralytics.exist_ok}",
-        "verbose": false,
-        "rect": true,
-        "compile": "${ultralytics.compile}",
-        "channels_last": "${ultralytics.channels_last}",
-        "conf": 0.001,
-        "iou": "${ultralytics.iou}",
-        "max_det": "${ultralytics.max_det}",
-        "quantize": "${ultralytics.quantize}",
-        "dnn": false,
-        "nms": "${ultralytics.nms}",
-        "source": null,
-        "visualize": "${ultralytics.visualize}",
-        "augment": "${ultralytics.augment}",
-        "agnostic_nms": "${ultralytics.agnostic_nms}",
-        "classes": "${ultralytics.classes}",
-        "show": false,
-        "save_txt": "${ultralytics.save_txt}",
-        "save_conf": "${ultralytics.save_conf}",
-        "save_crop": false,
-        "show_labels": "${ultralytics.show_labels}",
-        "show_conf": "${ultralytics.show_conf}",
-        "show_boxes": true,
-        "line_width": null
-      },
       "transforms": {
         "mode": "native",
         "pipeline_file": null,
@@ -340,132 +98,11 @@
         "output_uri": true
       },
       "ground_truth": "???",
-      "dataset_format": "ndjson",
+      "dataset_format": "${cy_dataset_format:${model.backend}}",
       "dataset_cache_dir": null,
       "required_splits": null
     },
     "predict": {
-      "model": {},
-      "ultralytics": {
-        "task": "detect",
-        "mode": "train",
-        "model": "yolo11n.pt",
-        "data": null,
-        "epochs": 100,
-        "time": null,
-        "patience": 100,
-        "batch": 16,
-        "imgsz": 960,
-        "save": true,
-        "save_period": -1,
-        "cache": false,
-        "device": null,
-        "workers": 8,
-        "project": null,
-        "name": null,
-        "exist_ok": false,
-        "pretrained": true,
-        "cls_remap": true,
-        "optimizer": "auto",
-        "verbose": true,
-        "seed": 0,
-        "deterministic": true,
-        "single_cls": false,
-        "rect": false,
-        "cos_lr": false,
-        "close_mosaic": 10,
-        "resume": false,
-        "amp": true,
-        "fraction": 1.0,
-        "profile": false,
-        "freeze": null,
-        "multi_scale": 0.0,
-        "compile": true,
-        "channels_last": null,
-        "val": true,
-        "split": "val",
-        "save_json": false,
-        "conf": null,
-        "iou": 0.7,
-        "max_det": 300,
-        "quantize": null,
-        "plots": true,
-        "nms": true,
-        "visualize": false,
-        "augment": false,
-        "agnostic_nms": false,
-        "classes": null,
-        "save_txt": false,
-        "save_conf": false,
-        "show_labels": true,
-        "show_conf": true,
-        "lr0": 0.01,
-        "lrf": 0.01,
-        "momentum": 0.937,
-        "weight_decay": 0.0005,
-        "warmup_epochs": 3.0,
-        "warmup_momentum": 0.8,
-        "warmup_bias_lr": 0.1,
-        "distill_model": null,
-        "dis": 6.0,
-        "box": 7.5,
-        "cls": 0.5,
-        "cls_pw": 0.0,
-        "dfl": 1.5,
-        "nbs": 64,
-        "hsv_h": 0.015,
-        "hsv_s": 0.7,
-        "hsv_v": 0.4,
-        "degrees": 0.0,
-        "translate": 0.1,
-        "scale": 0.5,
-        "shear": 0.0,
-        "perspective": 0.0,
-        "flipud": 0.0,
-        "fliplr": 0.5,
-        "bgr": 0.0,
-        "mosaic": 1.0,
-        "mixup": 0.0,
-        "cutmix": 0.0
-      },
-      "ultralytics_predict": {
-        "task": "${ultralytics.task}",
-        "mode": "predict",
-        "model": null,
-        "data": "${ultralytics.data}",
-        "batch": 1,
-        "imgsz": "${ultralytics.imgsz}",
-        "save": false,
-        "device": [
-          -1
-        ],
-        "project": null,
-        "name": null,
-        "exist_ok": "${ultralytics.exist_ok}",
-        "verbose": false,
-        "rect": true,
-        "compile": "${ultralytics.compile}",
-        "channels_last": "${ultralytics.channels_last}",
-        "conf": 0.001,
-        "iou": "${ultralytics.iou}",
-        "max_det": "${ultralytics.max_det}",
-        "quantize": "${ultralytics.quantize}",
-        "dnn": false,
-        "nms": "${ultralytics.nms}",
-        "source": null,
-        "visualize": "${ultralytics.visualize}",
-        "augment": "${ultralytics.augment}",
-        "agnostic_nms": "${ultralytics.agnostic_nms}",
-        "classes": "${ultralytics.classes}",
-        "show": false,
-        "save_txt": "${ultralytics.save_txt}",
-        "save_conf": "${ultralytics.save_conf}",
-        "save_crop": false,
-        "show_labels": "${ultralytics.show_labels}",
-        "show_conf": "${ultralytics.show_conf}",
-        "show_boxes": true,
-        "line_width": null
-      },
       "weights": null,
       "model_label": null,
       "ground_truth": "???",
@@ -490,127 +127,6 @@
       }
     },
     "val": {
-      "model": {},
-      "ultralytics": {
-        "task": "detect",
-        "mode": "train",
-        "model": "yolo11n.pt",
-        "data": null,
-        "epochs": 100,
-        "time": null,
-        "patience": 100,
-        "batch": 16,
-        "imgsz": 960,
-        "save": true,
-        "save_period": -1,
-        "cache": false,
-        "device": null,
-        "workers": 8,
-        "project": null,
-        "name": null,
-        "exist_ok": false,
-        "pretrained": true,
-        "cls_remap": true,
-        "optimizer": "auto",
-        "verbose": true,
-        "seed": 0,
-        "deterministic": true,
-        "single_cls": false,
-        "rect": false,
-        "cos_lr": false,
-        "close_mosaic": 10,
-        "resume": false,
-        "amp": true,
-        "fraction": 1.0,
-        "profile": false,
-        "freeze": null,
-        "multi_scale": 0.0,
-        "compile": true,
-        "channels_last": null,
-        "val": true,
-        "split": "val",
-        "save_json": false,
-        "conf": null,
-        "iou": 0.7,
-        "max_det": 300,
-        "quantize": null,
-        "plots": true,
-        "nms": true,
-        "visualize": false,
-        "augment": false,
-        "agnostic_nms": false,
-        "classes": null,
-        "save_txt": false,
-        "save_conf": false,
-        "show_labels": true,
-        "show_conf": true,
-        "lr0": 0.01,
-        "lrf": 0.01,
-        "momentum": 0.937,
-        "weight_decay": 0.0005,
-        "warmup_epochs": 3.0,
-        "warmup_momentum": 0.8,
-        "warmup_bias_lr": 0.1,
-        "distill_model": null,
-        "dis": 6.0,
-        "box": 7.5,
-        "cls": 0.5,
-        "cls_pw": 0.0,
-        "dfl": 1.5,
-        "nbs": 64,
-        "hsv_h": 0.015,
-        "hsv_s": 0.7,
-        "hsv_v": 0.4,
-        "degrees": 0.0,
-        "translate": 0.1,
-        "scale": 0.5,
-        "shear": 0.0,
-        "perspective": 0.0,
-        "flipud": 0.0,
-        "fliplr": 0.5,
-        "bgr": 0.0,
-        "mosaic": 1.0,
-        "mixup": 0.0,
-        "cutmix": 0.0
-      },
-      "ultralytics_predict": {
-        "task": "${ultralytics.task}",
-        "mode": "predict",
-        "model": null,
-        "data": "${ultralytics.data}",
-        "batch": 1,
-        "imgsz": "${ultralytics.imgsz}",
-        "save": false,
-        "device": [
-          -1
-        ],
-        "project": null,
-        "name": null,
-        "exist_ok": "${ultralytics.exist_ok}",
-        "verbose": false,
-        "rect": true,
-        "compile": "${ultralytics.compile}",
-        "channels_last": "${ultralytics.channels_last}",
-        "conf": 0.001,
-        "iou": "${ultralytics.iou}",
-        "max_det": "${ultralytics.max_det}",
-        "quantize": "${ultralytics.quantize}",
-        "dnn": false,
-        "nms": "${ultralytics.nms}",
-        "source": null,
-        "visualize": "${ultralytics.visualize}",
-        "augment": "${ultralytics.augment}",
-        "agnostic_nms": "${ultralytics.agnostic_nms}",
-        "classes": "${ultralytics.classes}",
-        "show": false,
-        "save_txt": "${ultralytics.save_txt}",
-        "save_conf": "${ultralytics.save_conf}",
-        "save_crop": false,
-        "show_labels": "${ultralytics.show_labels}",
-        "show_conf": "${ultralytics.show_conf}",
-        "show_boxes": true,
-        "line_width": null
-      },
       "weights": null,
       "model_label": null,
       "ground_truth": "???",
@@ -738,127 +254,6 @@
       "ground_truth": "???",
       "output_dir": null,
       "split": "test",
-      "model": {},
-      "ultralytics": {
-        "task": "detect",
-        "mode": "train",
-        "model": "yolo11n.pt",
-        "data": null,
-        "epochs": 100,
-        "time": null,
-        "patience": 100,
-        "batch": 16,
-        "imgsz": 960,
-        "save": true,
-        "save_period": -1,
-        "cache": false,
-        "device": null,
-        "workers": 8,
-        "project": null,
-        "name": null,
-        "exist_ok": false,
-        "pretrained": true,
-        "cls_remap": true,
-        "optimizer": "auto",
-        "verbose": true,
-        "seed": 0,
-        "deterministic": true,
-        "single_cls": false,
-        "rect": false,
-        "cos_lr": false,
-        "close_mosaic": 10,
-        "resume": false,
-        "amp": true,
-        "fraction": 1.0,
-        "profile": false,
-        "freeze": null,
-        "multi_scale": 0.0,
-        "compile": true,
-        "channels_last": null,
-        "val": true,
-        "split": "val",
-        "save_json": false,
-        "conf": null,
-        "iou": 0.7,
-        "max_det": 300,
-        "quantize": null,
-        "plots": true,
-        "nms": true,
-        "visualize": false,
-        "augment": false,
-        "agnostic_nms": false,
-        "classes": null,
-        "save_txt": false,
-        "save_conf": false,
-        "show_labels": true,
-        "show_conf": true,
-        "lr0": 0.01,
-        "lrf": 0.01,
-        "momentum": 0.937,
-        "weight_decay": 0.0005,
-        "warmup_epochs": 3.0,
-        "warmup_momentum": 0.8,
-        "warmup_bias_lr": 0.1,
-        "distill_model": null,
-        "dis": 6.0,
-        "box": 7.5,
-        "cls": 0.5,
-        "cls_pw": 0.0,
-        "dfl": 1.5,
-        "nbs": 64,
-        "hsv_h": 0.015,
-        "hsv_s": 0.7,
-        "hsv_v": 0.4,
-        "degrees": 0.0,
-        "translate": 0.1,
-        "scale": 0.5,
-        "shear": 0.0,
-        "perspective": 0.0,
-        "flipud": 0.0,
-        "fliplr": 0.5,
-        "bgr": 0.0,
-        "mosaic": 1.0,
-        "mixup": 0.0,
-        "cutmix": 0.0
-      },
-      "ultralytics_predict": {
-        "task": "${ultralytics.task}",
-        "mode": "predict",
-        "model": null,
-        "data": "${ultralytics.data}",
-        "batch": 1,
-        "imgsz": "${ultralytics.imgsz}",
-        "save": false,
-        "device": [
-          -1
-        ],
-        "project": null,
-        "name": null,
-        "exist_ok": "${ultralytics.exist_ok}",
-        "verbose": false,
-        "rect": true,
-        "compile": "${ultralytics.compile}",
-        "channels_last": "${ultralytics.channels_last}",
-        "conf": 0.001,
-        "iou": "${ultralytics.iou}",
-        "max_det": "${ultralytics.max_det}",
-        "quantize": "${ultralytics.quantize}",
-        "dnn": false,
-        "nms": "${ultralytics.nms}",
-        "source": null,
-        "visualize": "${ultralytics.visualize}",
-        "augment": "${ultralytics.augment}",
-        "agnostic_nms": "${ultralytics.agnostic_nms}",
-        "classes": "${ultralytics.classes}",
-        "show": false,
-        "save_txt": "${ultralytics.save_txt}",
-        "save_conf": "${ultralytics.save_conf}",
-        "save_crop": false,
-        "show_labels": "${ultralytics.show_labels}",
-        "show_conf": "${ultralytics.show_conf}",
-        "show_boxes": true,
-        "line_width": null
-      },
       "inference": {
         "reuse_existing": true,
         "image_name": "name"
@@ -903,7 +298,6 @@
       }
     },
     "export": {
-      "model": {},
       "export": {
         "operation": "onnx",
         "device": "cpu",
@@ -934,8 +328,8 @@
         "model=ultralytics",
         "transforms=default"
       ],
-      "unresolved": "74b1a180ffc2b7fa229c72a3879501d9bccd7f7bffc10d97b632290533c74b14",
-      "resolved": "4c66556ac66c890fd50b7b9c04c4e1ba7ba5cfa230d7ed9daedbf50243b1132a"
+      "unresolved": "3ba1969356558f1485e3fc5d1c278d6bfffb5c6c0c210d3bb9b034536a4e0d28",
+      "resolved": "0c4a33c1dfb16c85abea75306c255cadefdfceede6a6d773164dcf31fc55bca6"
     },
     {
       "name": "pipeline",
@@ -943,8 +337,8 @@
         "model=ultralytics",
         "transforms=albumentations"
       ],
-      "unresolved": "69e63fe44938d55eec74a72da98e76e145ce6db99ec300035c18e31093e3034b",
-      "resolved": "09e968cb24d4bf191d5a291902ac71368fca14398a7f4fcd9f6788c4d7106495"
+      "unresolved": "1f5368580421d972906b39d4ca219799b452029ab6847fa308872458aa2a8d83",
+      "resolved": "4a009f3d959af83e0db66c1bd57afbf3aa673f5d1216a6cc71e41653023f361d"
     },
     {
       "name": "pipeline",
@@ -952,8 +346,8 @@
         "model=deimv2/s",
         "transforms=default"
       ],
-      "unresolved": "4341d29d3f0285de6e1e548914ee4fe210d4d2e48cca04d8313ebf0d3a2017b0",
-      "resolved": "e82ff221f038e354e7a5a41634d8fc92307d7f276796f88e20ae030653c4df37"
+      "unresolved": "9e3c161c9f15f48fee165f5639fdb8e4fd2107190f02305a8e17f9caba662402",
+      "resolved": "cc4eb8adddd691896423a468e562eafa5147fca488b9535f1dec99f24e28e71e"
     },
     {
       "name": "pipeline",
@@ -961,8 +355,8 @@
         "model=deimv2/s",
         "transforms=albumentations"
       ],
-      "unresolved": "d076bc22a607f728bb61f7612628da872ccd249ebb274785571cd8d29b4ffd89",
-      "resolved": "9271054ce1796381ec213efe87f77fce9ff61f0596ca19d71ebe745a0749eae0"
+      "unresolved": "5b53e70a9bdd296c46ebc849eafab2b0d984c6801ad1cebffbf2854741d93e49",
+      "resolved": "2d48f75b3593d1f64d228a50ea3e0ac815d728d89e203066e06aa0455ca82050"
     },
     {
       "name": "pipeline",
@@ -970,8 +364,8 @@
         "model=deimv2/m",
         "transforms=default"
       ],
-      "unresolved": "77d2d9fd6f59b96a50260813a96f2350a1c4c75627edf7e573677004734fe22a",
-      "resolved": "c802f3ca8876950b33de7128cd6a3fe3a78db0fe7f1d10de131fa167da8579f9"
+      "unresolved": "ba439ddb00436cbc976c053442ac49cc9091f4ebfc13d148235a84142e339c6f",
+      "resolved": "8d2b0866c2f466d7cc12f71f847f4cadaa546f5917b521421f4509a180be8837"
     },
     {
       "name": "pipeline",
@@ -979,8 +373,8 @@
         "model=deimv2/m",
         "transforms=albumentations"
       ],
-      "unresolved": "5c81cfa7eb78eee1e244d003f387e33a0e09a5e1f94a77ce215621963d153fee",
-      "resolved": "95bb2092e89e139bd795d46263496633467a67eb4925a6884716842d52293926"
+      "unresolved": "4f825f5141837af66e5e7cd0aa2ce683b14e0a3e04375da1344321d2ca4cd30e",
+      "resolved": "35f6025a44a722d44480ff3c7ff15a7682c7fa2e484645cafa05ab2b1cd6dcf8"
     },
     {
       "name": "pipeline",
@@ -988,8 +382,8 @@
         "model=deimv2/l",
         "transforms=default"
       ],
-      "unresolved": "0431440a296bbb313848fd3fa0fa26f7bca11d871bf8a12ad9dc1b7df15f858c",
-      "resolved": "5cb2c8ae06e0804e48d50b7312e115f556dc6255eb680bd984828e6b59bb918e"
+      "unresolved": "0481c0f682151c036e9b4260b2740d7108e13cd3578af548c48f51e6fa5f8738",
+      "resolved": "47ab2d42371ce82e8e9ec2ea16cb2dea31987fbba6e8bad611a0685995afffba"
     },
     {
       "name": "pipeline",
@@ -997,8 +391,8 @@
         "model=deimv2/l",
         "transforms=albumentations"
       ],
-      "unresolved": "c5a3087790caf6bb12a115e2a880b205e65b86441df47ce4f3670079afb115cf",
-      "resolved": "c0f47dd3398082f892b58c819f7031cd3e396e3637ab00acfe0302893b1a818e"
+      "unresolved": "4c42ce4336e5c611c2589fb3e28a9984f66ff0e62286345728b6369f611422ab",
+      "resolved": "f92e9f8cb247ccf7ba72b2723495d0e6aaa06bde9c06ad103798b4adb250e6b7"
     },
     {
       "name": "pipeline",
@@ -1006,8 +400,8 @@
         "model=deimv2/x",
         "transforms=default"
       ],
-      "unresolved": "fd53549123e6dc2a98b403a7a82200181a2725b9b944be4e63331dbb88050452",
-      "resolved": "ef777785c58cfe51da1bdf6854a0ad4f446d9780469daa8573953a7ce0d77b85"
+      "unresolved": "4617939ea7b659178b0cdfddadba48e9c078b5727a6b29fcafcf4200488fec61",
+      "resolved": "4b2921e708a37fde5d55f1e781c15da558753dbc983ed06c705bb92f0ab356db"
     },
     {
       "name": "pipeline",
@@ -1015,8 +409,8 @@
         "model=deimv2/x",
         "transforms=albumentations"
       ],
-      "unresolved": "27260ac8dafa9e19bfa583845147a2df27ee8f80f4cb40c1782d6b2cfb732f94",
-      "resolved": "666daa2ae543a05d75de4adbd622f063ab39b70159612685195b6716c54792e8"
+      "unresolved": "e544966f73444f797e1a8826d3b185b422c200426ea604b7dc2a325eb9ed39ef",
+      "resolved": "138a2627adf43c88aa70f882018bfa41b24ad737ed5a2d9453c37136d199bdfa"
     },
     {
       "name": "pipeline",
@@ -1024,8 +418,8 @@
         "model=rfdetr/nano",
         "transforms=default"
       ],
-      "unresolved": "09a2caf291133cb4a853f9c436fd1bbd862e24a026c9667aa58ad30e9b5eafa8",
-      "resolved": "71b84b8a81429ff3e11ad8430c04967e39e7c8d021a92565b32ec87a4f7e8af1"
+      "unresolved": "800be3081e65ec46b88f56cb667ed8987284633322bf9bcf02e4442c3b92ee69",
+      "resolved": "b999720e9d34f45a25d0a102621c54503cd160cadc35b214ccb60ca148ddb201"
     },
     {
       "name": "pipeline",
@@ -1033,8 +427,8 @@
         "model=rfdetr/nano",
         "transforms=albumentations"
       ],
-      "unresolved": "b54f727e5c620c7bc2f4ef597c2594a553f53da7af750d0ac941157f554ff4fb",
-      "resolved": "33d94a684e23fa8da5d2708c8a00de99608991706dd33d7abd28aea625a469a8"
+      "unresolved": "ee10bf9711bc2be3605e1b07adef45e96c1e30a1c29751d9f6a5b59a5f2a3e2d",
+      "resolved": "e16d282e64dd78b3767ea9cfd71f06e773c294e0d5976d3d35efa14c5892296a"
     },
     {
       "name": "pipeline",
@@ -1042,8 +436,8 @@
         "model=rfdetr/small",
         "transforms=default"
       ],
-      "unresolved": "53d24b42fdbbaaea91b3a4518355f903eb8849ce0cc0c52283537fd7c4b21783",
-      "resolved": "dbbcfc053ad72f9d661dedf34d5cf16481f3dfcf238df5503ad9c2f3ceb26147"
+      "unresolved": "002d96f3ee8cc09e9cce4794535fc13249fff26840843756821d273215237309",
+      "resolved": "594f7bc4036539c70488e6a5f45d3d9855cd539465fa17152e256ab79489322e"
     },
     {
       "name": "pipeline",
@@ -1051,8 +445,8 @@
         "model=rfdetr/small",
         "transforms=albumentations"
       ],
-      "unresolved": "9d216c4f272078aa19751cd1770ce6071e2d11d88a2c324076c623acd5a0074d",
-      "resolved": "d90c069b44fc90cdec7923d51a063a2348c0964642ea29b182a2de9e0e95c2d0"
+      "unresolved": "5003afe7954762bf3aba77d15c3f234c9245ab846660ff46484f0ed86e900b9c",
+      "resolved": "6bdd6b541d0fe6613c3bf1a5b4bcd5f0d20d0c4e264dd7603b2c8f80b7f7bd04"
     },
     {
       "name": "pipeline",
@@ -1060,8 +454,8 @@
         "model=rfdetr/medium",
         "transforms=default"
       ],
-      "unresolved": "be1f41d227f55341cc24a8d5a5bff9311d199386fcff9bfd44dcfdde2512fb16",
-      "resolved": "12728f9fcb789f2a9a883ae15a93df1c79e0d6650f9aee7575ecac46a03971fb"
+      "unresolved": "6f5964ec4acdbb467da7d51c592c8c66834b549de200f745b0ae223792e4d908",
+      "resolved": "8e0e747258360cdd3045f02b60ebb1f1f314b741352c092b672c26b63664dc79"
     },
     {
       "name": "pipeline",
@@ -1069,8 +463,8 @@
         "model=rfdetr/medium",
         "transforms=albumentations"
       ],
-      "unresolved": "2d73353dfb2ed21b339c7124579bc69316d4ef3b4ceab230dcea45bc15e124ec",
-      "resolved": "f5c123f805c91e99b3e0bd332b01097935deb5c3f11784d26c20f11738054e19"
+      "unresolved": "eb39f7f3cda15618b32834b4b051b24710aeccc3872ccb0035fd9d9bd853da75",
+      "resolved": "518e8c43c8eca96d92500294a3d274668cfa368ef090317b056ee6716907db9a"
     },
     {
       "name": "pipeline",
@@ -1078,8 +472,8 @@
         "model=rfdetr/large",
         "transforms=default"
       ],
-      "unresolved": "7b2399eaa14bc9d08fd3dbc80fe747e2dd1fabcc0d33e63bd2ffbae9b86b9f48",
-      "resolved": "4940492000ccc0ab6e04f5ce913339a4f215907df94eb98c73c19c50ddf3d568"
+      "unresolved": "48b796002c973512ac5c6d6151b3ffffa4bc4f62d9c32bf2470b9793e43b3ed2",
+      "resolved": "5e4657eba48d61dcbcdf45a8733a0d578b3c042c1dbf3fe967c27d3bd75a6b78"
     },
     {
       "name": "pipeline",
@@ -1087,8 +481,8 @@
         "model=rfdetr/large",
         "transforms=albumentations"
       ],
-      "unresolved": "3421c822a4119d4dc68fa316c92f0e844227a96983fa46e43bb9cdfe7cd920a6",
-      "resolved": "db28b55ab5ff3b6caa3a1d0c8c9fdb0916c2ee7f7504f389908676690833273d"
+      "unresolved": "0efa6e43208452ae68d1a6bc1c53d311304905fc3a2341255d52a84b00d76678",
+      "resolved": "413e0008d229188aa20d1d68bcd96d1e8a9d8d76f31b3d817223f3ba81c913a8"
     },
     {
       "name": "pipeline",
@@ -1096,8 +490,8 @@
         "model=fasterrcnn/resnet50_fpn",
         "transforms=default"
       ],
-      "unresolved": "5abece7a5ffd9f7437c3cd9a93bb7acb28bed54f6bba24908c4c83ff7279674e",
-      "resolved": "d72fd52af05c68249883646f4f5af72bc33b461a79d245e400f51dd58d5454e0"
+      "unresolved": "779362dc2c63a4d4d15c3442bb8cbcb2e0908e0bf93a132f045e2b9ed8e60eee",
+      "resolved": "6f4d67674cf4d1c256444975a2384cc19a54f6b4b8ca24153a2058c96c630962"
     },
     {
       "name": "pipeline",
@@ -1105,8 +499,8 @@
         "model=fasterrcnn/resnet50_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "06b94cc158dcd61c37128e3a0db94caa30cd30a0c83fd28aa29e1c09d7cb9683",
-      "resolved": "20f50d88e89752019b6aa183eb9c44d680c240c6a83a59f4c651e75f6c58a718"
+      "unresolved": "432d4ebcf365bd1b16fe3ebf34a5b8a64e20f9805d388058ce962995ecf59037",
+      "resolved": "7943659ddbb792e8fe4adde6818aedbaf989b85b8301e1bebe5c2c7f57642bbc"
     },
     {
       "name": "pipeline",
@@ -1114,8 +508,8 @@
         "model=fasterrcnn/resnet101_fpn",
         "transforms=default"
       ],
-      "unresolved": "52a38bdc8b411b5bbc4fd1e882d324dc263feea7378547a127c7e6632a4d9df7",
-      "resolved": "8b05f4a83a275d1ab89cb6faa170731b0a78c38a78f6322e8f6f7b45d4eb4f4a"
+      "unresolved": "ea4b32c189b84fc30f3cf9be8db765e6401b25b2ee932b1237f153671f272f64",
+      "resolved": "7a95a754313f27ba3c6388a50d63df35479490888d4bea257d50fa84c38d9401"
     },
     {
       "name": "pipeline",
@@ -1123,8 +517,8 @@
         "model=fasterrcnn/resnet101_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "4d7e2bd2cb5f4129bd944c4afecbe4ee5e907e7ed55d392c07f9ed50a8c0af0c",
-      "resolved": "6b158ee59b07644eb76641eb15c67327d1e3ebcd5fa93d203910debba53b1963"
+      "unresolved": "e2daddbfda8a439d4e7cefd129d3c078623a8b0e7b998a992d9465416aac896d",
+      "resolved": "abd69dfce04d4d26bcf5e95d489bf57e0c7900eb56e47663586b0acc5f2d41eb"
     },
     {
       "name": "pipeline",
@@ -1132,8 +526,8 @@
         "model=fasterrcnn/convnext_tiny",
         "transforms=default"
       ],
-      "unresolved": "75109acf98423afb56eb5118fd31b47b813d1aec9db999e2fa146054aaaa9676",
-      "resolved": "da4b91646477ac4969f0f8ff43eec4e7339f2e3f1cfb6e77f7d20aaca99271b6"
+      "unresolved": "7da8cbad701a9f9fc1ec0f0236277e6b87b04ce03f928b633fd87265a123e86d",
+      "resolved": "cc268f937cce1419e61e299b9da9965bf1b53ff8de015d185ff6f561fd8743cf"
     },
     {
       "name": "pipeline",
@@ -1141,8 +535,8 @@
         "model=fasterrcnn/convnext_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "418f8736b28a62f8d9ca669064a879466d8e0e8fac52fbed1bb67243cfd1c205",
-      "resolved": "f55c4ab8c85ce12681484f1c46171315da412cc3824ba96d42bedc5026e05fb1"
+      "unresolved": "775049fd098fbb15b3fbee01a3c0d64ccdfb2bb3f3ef35fcc183950868a25875",
+      "resolved": "ebb3d9362d22c0f309e298241eb90b8518c8832b82928af69ab38348ee27cff0"
     },
     {
       "name": "pipeline",
@@ -1150,8 +544,8 @@
         "model=fasterrcnn/swin_tiny",
         "transforms=default"
       ],
-      "unresolved": "ac13fc35eb02292b1143baab5c2ace74ed872c9d4a7bcb70362258eaf117c85e",
-      "resolved": "4b5695426beb9e16a06deb6a503f5ec3cfcfca769df91c7f303a972be7478e99"
+      "unresolved": "8ad50de09a144cb2f08af72874648d35cccecd6a8b2d871ae9ae22295b6718da",
+      "resolved": "7f1cda648497971b4c91bc509047641495b9770f29f57e1232864b566f71ab56"
     },
     {
       "name": "pipeline",
@@ -1159,8 +553,8 @@
         "model=fasterrcnn/swin_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "225634955abd5b902f7a01496eb2b66cfba38ef1a94676068d4ebb373130c82d",
-      "resolved": "8ab74e01204155c6a5cabe0ad95548e54df601e4260b91d808ca01f6e58e03a5"
+      "unresolved": "7c7bff128e5a1f837f4cb7ddf1d277095c30a64a0ac11fc42a8f36d714132145",
+      "resolved": "caba61a0d40534fd20dde232b50172763d093d3f36bb4fc629d575787670b5db"
     },
     {
       "name": "pipeline",
@@ -1168,8 +562,8 @@
         "model=fasterrcnn/dinov2_small",
         "transforms=default"
       ],
-      "unresolved": "ec94ed14aabe2cde6aff7990c9b06c0a6b7c4d279360add844a9cba9d50d4e7c",
-      "resolved": "e8cecc1b2a1caa35d5d70ca223e28316a10517aeadc1977266ad64f19f3b86d3"
+      "unresolved": "68520b1d14c936b786584b9c7875794c39be6d498e4efc92b73d94bff1c82294",
+      "resolved": "9835f212a609848541e094a557e05675bcbd449e6b5d064f6107d13cce1df85e"
     },
     {
       "name": "pipeline",
@@ -1177,8 +571,8 @@
         "model=fasterrcnn/dinov2_small",
         "transforms=albumentations"
       ],
-      "unresolved": "b599f9a67b65b9e7bfb210cf3834a23f077740811c07d8ed74749cd17d2e7640",
-      "resolved": "ae7fc171c2ed5fc7b2beef0adbd0a34ff05d333b1ba7e928416474b688f861e8"
+      "unresolved": "c42819acfcecbbc88c48df80993391bb8381506049f3fb4435885aad9e028b15",
+      "resolved": "8a11c76e116947a79c97b8eb823057cdfb2ecd35eb89e842bf9bc52f8b6c94e2"
     },
     {
       "name": "pipeline",
@@ -1186,8 +580,8 @@
         "model=fasterrcnn/dinov3_small",
         "transforms=default"
       ],
-      "unresolved": "c4d4df01dd50d7abddb70c4b07cc911e6557606ca89a2c55653b5144c6b68266",
-      "resolved": "b1bd7d44d74ccf9b81389c848287b4541e1f828b9a74dc45e96aff31400808fc"
+      "unresolved": "bcaa2127d371d5f4f257ab8fd2d4c5dcad32622290530f7d68b2d4642f69b700",
+      "resolved": "5028f95046373983ec7a29d00ad486c7ccea464883508886da0336637423bfc4"
     },
     {
       "name": "pipeline",
@@ -1195,8 +589,8 @@
         "model=fasterrcnn/dinov3_small",
         "transforms=albumentations"
       ],
-      "unresolved": "85ce9dc67506fa8f91e7871579e12268bcb7e9eecd3218099e301241020c600d",
-      "resolved": "a2ef01302ae6b0caea0d3c2189ec9056fad4441c4d0205e744df58bd7be60577"
+      "unresolved": "9dbf57696ded905699c783d3304f08d85f104086cae9b607644c1628e12c3a2a",
+      "resolved": "d594f6e22e20e8a4d4a9a170555d53b30979d8bcd21ad44659fc6333a7738088"
     },
     {
       "name": "pipeline",
@@ -1204,8 +598,8 @@
         "model=fcos/resnet50_fpn",
         "transforms=default"
       ],
-      "unresolved": "b4e3cc3b0d86e64890c179ac0a3396336dc7c18939282b66feffcaa237cd4cac",
-      "resolved": "deff83ab48273073f5a7c025d0daaa3e48f85daf3c6ae42a87aacfa5c7265453"
+      "unresolved": "38c0b7427053da971f78ea02b97d6feab8cf1efcee59ac2684fb417627550ee4",
+      "resolved": "77b1c44c1ca815a5c830757cdd015356917468e9cabebefbd5f4894362a153a6"
     },
     {
       "name": "pipeline",
@@ -1213,8 +607,8 @@
         "model=fcos/resnet50_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "50d827f668f1b9059d89509db769ee860cf933280e726ec7e4d771d8224ffded",
-      "resolved": "49b9df32abf11b09e53896865aeda8d53df193811c8eeb21629d3993792df703"
+      "unresolved": "dc4df2ccbbaedc8d747cef579d0e848af3cb5a5c824be9c2f9a9b2a628f5415a",
+      "resolved": "ce7ae9498d410900652b3e239ac515f73aa3ff046f3aa7d0dcb6c40de9576eaa"
     },
     {
       "name": "pipeline",
@@ -1222,8 +616,8 @@
         "model=fcos/resnet101_fpn",
         "transforms=default"
       ],
-      "unresolved": "0b493aa0d8fa6bc80791924d9e50047b75a1403940edf280ccbd274764b1d124",
-      "resolved": "65aa4c7d91d27b6d7a9d29dbe9f48863a55fbd3f9d634f81e98411cbc8d73a13"
+      "unresolved": "5682ae2a09f1999fed098030fefefc5b48361828768e4a19a2c02c2594dcfbab",
+      "resolved": "8ede9e5cca7c66f9b42d1f34c9ce4a7463309975e5b04a5160f8aa404e6538ff"
     },
     {
       "name": "pipeline",
@@ -1231,8 +625,8 @@
         "model=fcos/resnet101_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "dc04ac7b733b275d6c97426311af2d3c68eb309d38e31358849f7f3feb0346bf",
-      "resolved": "a43e8556367e81a6790eba6b90972680fff5e3fc1309017185c8855cc01adbc8"
+      "unresolved": "caadc19bd617c8a99aef5270183f4ed943bb72d4a1e66a16caf351dd399aefaa",
+      "resolved": "d1de1a709a15ebb3dbb1597888010191e8d9fcf8934f4eb52bff78de29126de1"
     },
     {
       "name": "pipeline",
@@ -1240,8 +634,8 @@
         "model=fcos/convnext_tiny",
         "transforms=default"
       ],
-      "unresolved": "f211d317fdae291aba8da9031f4e3b7154c0f6aece7c742a752e5179a05b4337",
-      "resolved": "4c30281c8b098162420f1e8b89b78b437738bfb00d9496d2690fb2c2f7abd336"
+      "unresolved": "0a63347e628e8728054dd0fb00df4f1b6627683a84c52c76775f6537e616487b",
+      "resolved": "6fe3d69e41c210f0c304f45ff4bc9cea7c3a6b238beb91444e909cec58a79e73"
     },
     {
       "name": "pipeline",
@@ -1249,8 +643,8 @@
         "model=fcos/convnext_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "da1d7680011b31c2732ff27553afdc880fa44414fa9ffacc7f75fc74d961ed3b",
-      "resolved": "bb0240972b1b62313e6c91c5bd3c1dd0de46de2b74cc3209f36f8c2b6057ef78"
+      "unresolved": "7b08680cb08233aa37dce1e05eae067430537f932f2a15a7c8f5ed452e6f6695",
+      "resolved": "a0f288f7efd5d2ef3d6c6d42f03a8dbc7cc69cf63968b52112cbed7ee1b0d70a"
     },
     {
       "name": "pipeline",
@@ -1258,8 +652,8 @@
         "model=fcos/swin_tiny",
         "transforms=default"
       ],
-      "unresolved": "7f427c165162c00afd6cc2f0b993631e26636b513584017038f2fe86a09c2b90",
-      "resolved": "ae5d9afeebc5b5ff36e0e7558692b9dc87e845ed239e1070e82e66294f0f3c4a"
+      "unresolved": "3286360658dd5c55014d23797c610327daf5f62149319bdae7639466e5686907",
+      "resolved": "d7da559775f0ad3eefb3b363846a2dfcafee032ca663a01178a74227cd68a326"
     },
     {
       "name": "pipeline",
@@ -1267,8 +661,8 @@
         "model=fcos/swin_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "d88a1bb79e3664f0b28541eda0d785728fa94e6a27bd1560b26c034ce36c0457",
-      "resolved": "160989fa1b0c998f1cdcc9e5271f1f610a72fe22b7770171a42f1a0ecc340714"
+      "unresolved": "d505c68f3608eaae51270d6f3390e5d32566088c42286c269a2d3ee5e0cc9c52",
+      "resolved": "588d230e46e4b5ab0867b383f22d5d95ed0b0de64d75a2496995247a68bebfd2"
     },
     {
       "name": "pipeline",
@@ -1276,8 +670,8 @@
         "model=fcos/dinov2_small",
         "transforms=default"
       ],
-      "unresolved": "45c3d7d1ba5588b94ba2438a6377624b6e71017569a755633f4eaa4153d99c24",
-      "resolved": "47c36b2f2bc1e3f3026a97dd32e0cb2e9e2fd493660de348b8556dbedcca36dd"
+      "unresolved": "c35490f726a0e912ea904b6ee81157b29ac6d2cfb98eb3c81be09935ba3c5784",
+      "resolved": "cbb14863f96002d038376a3b920bc9187b36b639205694c5d06f09f7c497ddb7"
     },
     {
       "name": "pipeline",
@@ -1285,8 +679,8 @@
         "model=fcos/dinov2_small",
         "transforms=albumentations"
       ],
-      "unresolved": "c7b827614858f62420b999be1939d17489734df2a972559107c0f83203ec7a29",
-      "resolved": "58e7de50c3385ef9ac5d896eade22abc8607401aa9fcff896dd15df353d3a970"
+      "unresolved": "c3a987ad92c76563376af16046abb22e3eb63b0dba1e84258e6bedcc1f6929b2",
+      "resolved": "25fdff8200817a415190a1e9bf595b6a261a1ce11d77d8ef2741d8374b013ab1"
     },
     {
       "name": "pipeline",
@@ -1294,8 +688,8 @@
         "model=fcos/dinov3_small",
         "transforms=default"
       ],
-      "unresolved": "9c24745cc035b01fafddca817ddf5f80b172608ff0d09cc4e5cae0f39fb264eb",
-      "resolved": "ca30435cb5b580692744abe9141ba688631fe2620bbc4877b72c88147e005a1f"
+      "unresolved": "80c564135470e664414d6fbb227363bd1d64d855938220452b96cd0de938bec4",
+      "resolved": "bec46f60e79f7f25d07b80761d04964d5480728ea95d6e96804583f4e4dc9146"
     },
     {
       "name": "pipeline",
@@ -1303,8 +697,8 @@
         "model=fcos/dinov3_small",
         "transforms=albumentations"
       ],
-      "unresolved": "dae5ef4b2c6108ac8d3bbda811435aeac2bd9e75bdfc79efba6e78d49da58baa",
-      "resolved": "4dfd45dcae59d89e936727027e33e50742dece4a99274a1ad6fd93729d58245d"
+      "unresolved": "2d6a4f341e7d4ae01149cc36529e24157000daf158edcb96d52f27a9a7ff9b0f",
+      "resolved": "b12759e4ea01e98c2206000e7bd9e7e72297e6d2fadc4938bf0adfe7cb54d316"
     },
     {
       "name": "train",
@@ -1312,8 +706,8 @@
         "model=ultralytics",
         "transforms=default"
       ],
-      "unresolved": "7cec9052077e0013c6f189c6de5fe23f59218e1d7135bc6175789383163e2a55",
-      "resolved": "0cf5a4286d01a57860d6059c758f0085e6a01d5afdc2aba4a8e72ac241742347"
+      "unresolved": "2f2d5b3885aa98c5309d9171db4b365cf4560df605e6ec326c4363387fe3a837",
+      "resolved": "7d1c57aa868bf0a583c3083f545967cee3691017167ff37847f69f1fab77cc08"
     },
     {
       "name": "train",
@@ -1321,8 +715,8 @@
         "model=ultralytics",
         "transforms=albumentations"
       ],
-      "unresolved": "b84d6bcfcdf4061698064876d56e04ed60a4d4a88dfb5f2fbe284e31f0d86b8b",
-      "resolved": "96956e77ffe6c0088fbb0a715e8182351371a68681472441b58713f55b80d75d"
+      "unresolved": "056b7d17e1425c064c17d32d122c2328d0b803e75cd3896c37165eab1fe6512d",
+      "resolved": "36e6893948e59906f69c93b0b650aedf857ff2f3380cd7f208fa732d08937754"
     },
     {
       "name": "train",
@@ -1330,8 +724,8 @@
         "model=deimv2/s",
         "transforms=default"
       ],
-      "unresolved": "93527ec19e987a2288f7643aebbd1e3074f8ae8806bfc87b41c68741c437b4a8",
-      "resolved": "f82f0956d506e5b0a82e9a7e8a58fe3fccadec87ff0831dfc1512774b9ae282a"
+      "unresolved": "56126ee21921f7ddb6610fc85b7664ca51aebb7680c43017a1649c80300808c9",
+      "resolved": "a7c15ebf4f1d5eacbe0adfaa3e7aebe78ec3f7b16886261109db538e21ca13b4"
     },
     {
       "name": "train",
@@ -1339,8 +733,8 @@
         "model=deimv2/s",
         "transforms=albumentations"
       ],
-      "unresolved": "5a6054543b92a8b193ddb895949e7fce34e2e33f9df302542f297911426e54ed",
-      "resolved": "d844bf31a437f8e3e08bc018b54550af2eb0b8c334425697349461c8eb508521"
+      "unresolved": "c97ee37636ea69defa704d12d96d0781d3fa7f3bb31ae3b9934af05691026f5e",
+      "resolved": "83bc037f3819ed5ca3a30a474985073d89f594db99a1b19025a534a927e62cdc"
     },
     {
       "name": "train",
@@ -1348,8 +742,8 @@
         "model=deimv2/m",
         "transforms=default"
       ],
-      "unresolved": "66f578b9a8f438f20e7586a857d9e0a6f0d01050c255cc9a8618898737f06b12",
-      "resolved": "0d6d028c5395e9165d363f65b70b117257859d2bbdfaa6cd5188934021aef8aa"
+      "unresolved": "3a4408bc64b5f7239a4294ae816cba98e40cfe4bce7cf3b828945fd4f56937d0",
+      "resolved": "570d8ca2868caa9895d0874899a1e9681a1e61ff252fde2b89ac0295f46cc50e"
     },
     {
       "name": "train",
@@ -1357,8 +751,8 @@
         "model=deimv2/m",
         "transforms=albumentations"
       ],
-      "unresolved": "d99dacef091e12c285516939c45b75a1f92b134b7364976dcd0645c1dceac7fb",
-      "resolved": "00b7b50ee8297e4a3a7c09827945d2b038e6ef71fd05eb0e023448c8e7770e66"
+      "unresolved": "85509f8fd82a57dc9a54fe2ba5e019c6b158763a4451ae2af8b8e67232c3b975",
+      "resolved": "964e098b539df7e84def42f84be999a80fa2912032e4a5d5d14343268d87d41c"
     },
     {
       "name": "train",
@@ -1366,8 +760,8 @@
         "model=deimv2/l",
         "transforms=default"
       ],
-      "unresolved": "c90353c0afd13d9be83e9832d495861d8ccbafda1d96df1b2a4315ada86dabab",
-      "resolved": "fb31c97b6289c47b5ba95b8a5451f529a9c3079ab827096dd57cb95ac1bbedfb"
+      "unresolved": "3cc03031d3b3fd0e3c337599082d08d52f3f2d204de6365e1a84002ad07c8073",
+      "resolved": "5b68e93509078e1ea7de3c6de3401507b7339fcc1785c651ecf2b39175874f18"
     },
     {
       "name": "train",
@@ -1375,8 +769,8 @@
         "model=deimv2/l",
         "transforms=albumentations"
       ],
-      "unresolved": "4769c90ac7ea69f30379983d7ecdf74d53cf86bcb7e198d20dcb38f2d4003d60",
-      "resolved": "762c7728fcd1437912c6832afc5948876c5a6527a74028f5c440acd13ce5cf2b"
+      "unresolved": "f34a2ac24ab9510f9d4238265a1876971c9a034dd9c1a93d957446b37cfb076e",
+      "resolved": "e09d859cd23490a87ab062c6d021d72707c3a2d3d1bb54b92ce3e52f77449f58"
     },
     {
       "name": "train",
@@ -1384,8 +778,8 @@
         "model=deimv2/x",
         "transforms=default"
       ],
-      "unresolved": "bbd7d09f9ebbac275ca01fc9c3136f4b4346776918559d200eef906bc6620818",
-      "resolved": "712eb6ea8da3b5c442fb857bdf7301181e2afcfa1f59672e4e1091eebd31c8a5"
+      "unresolved": "ec8d071c8b6f9da73e9242cf7f3935c3f49a2c03b6115ef33ed1eff6a31eff74",
+      "resolved": "4c1577eb3ed1f625c7522abb92a9366b88dd19b9608eac7b8c87c7d16850f941"
     },
     {
       "name": "train",
@@ -1393,8 +787,8 @@
         "model=deimv2/x",
         "transforms=albumentations"
       ],
-      "unresolved": "7c650fa9ec3cf652440cad2e1527093cb191d8393c1b2e7c4f0481cb9aea11f0",
-      "resolved": "caaaea23d1835dbb624f5a18b9ac11f5d3ac5b7537adde28c37855c4ca1eb5dc"
+      "unresolved": "db0490dfc85edf29c1f3e7a4521b63614ec8be37c1405c0b040b5f2d57161f44",
+      "resolved": "27af1b87de964c7809b8781706f057c5d8c6c16ff18b55e193cb1102f1b6961d"
     },
     {
       "name": "train",
@@ -1402,8 +796,8 @@
         "model=rfdetr/nano",
         "transforms=default"
       ],
-      "unresolved": "7775636bf7ff3e52f1765e265dde74b5b508d47132ca3b4e3b88511420637f7b",
-      "resolved": "8c1aad706b0ebe56b449621536310c243691a9ce6e811d7a19cc34e58f1035a8"
+      "unresolved": "f86c8da052bf973b0c848e9bd6b2047f895b4e2615611c2e37ab62c7323e3351",
+      "resolved": "2c0d9dd6e31b589d79d41a93ed2bb23092dabec8d87ebd26ccf91f92b356f089"
     },
     {
       "name": "train",
@@ -1411,8 +805,8 @@
         "model=rfdetr/nano",
         "transforms=albumentations"
       ],
-      "unresolved": "2df83e2dbbecaeb4ad37976c26d3c37b0b7287c15eda8b1e3a0198ffdabc7047",
-      "resolved": "c77c1bc88f5db1dae703bb6710bf45008ad7531ebbd760d2f3242da693876246"
+      "unresolved": "8ad4ddc5d667bd65953da6421552f3ac16c1b68ac08cdb926e203acd46f11ff6",
+      "resolved": "f765639af4667a144afaa1ea0107c3c66b71435d0d238d6e06e9705aad8de1a3"
     },
     {
       "name": "train",
@@ -1420,8 +814,8 @@
         "model=rfdetr/small",
         "transforms=default"
       ],
-      "unresolved": "1aa497858150345f12fd4d4871b08ef686b99cc5e9eaf9741fadccff6e390413",
-      "resolved": "634851fad0a7e5001b2ca924fef6bcf8f78ae481379755c3969662749b0ca5a5"
+      "unresolved": "3b54cf2c81b53a54239c1b717ef2f103a0c984dc545502aa4a9b9f0dcaef4cf3",
+      "resolved": "addc3d86e196ead9c34e1e98567ab39c9b3baa1ec1ea3b3aa2a2f0227f936a4d"
     },
     {
       "name": "train",
@@ -1429,8 +823,8 @@
         "model=rfdetr/small",
         "transforms=albumentations"
       ],
-      "unresolved": "bbf0c2b0e3b26dc670abbc3c5df94ed080f26a55826fe80f6ff2449eba95b658",
-      "resolved": "d6a971410130865836747be2ccb6e730ca25c2156c84ac88905f2e8b7aa9180c"
+      "unresolved": "bc0683b10ed498cdb745109d88fcb7d5c7d8fa669110ccbf3c0cf92212fc7920",
+      "resolved": "4edc42f20a82b9f171b4f8daf9e9d9ce62c31ba8899a0d0e4eb74c4f5e4fd28c"
     },
     {
       "name": "train",
@@ -1438,8 +832,8 @@
         "model=rfdetr/medium",
         "transforms=default"
       ],
-      "unresolved": "0215331888d3120d0929cddb9e37ca3c55bee71bbb4f876777ce4c568ad89fe0",
-      "resolved": "f0d8a1d8cf61a6e9ed7ec08fd2c51721c751cbf779c9b563682c0d886ab3bd58"
+      "unresolved": "89a2768631e28a16daf75d0afac562c3474be70be937f93ddc7e05cf4cf437a1",
+      "resolved": "9daa510e7c038e291161c8226a0f80d411bab98a10b27acd67bdf768402e8262"
     },
     {
       "name": "train",
@@ -1447,8 +841,8 @@
         "model=rfdetr/medium",
         "transforms=albumentations"
       ],
-      "unresolved": "37f16090c6e51dd768fc0f971cc89ee1ea20800bd3e8c4f12940ba4045386d0a",
-      "resolved": "6b49daf9e16a8106e2c8807736ffb9c48fe9e8e0dbe47fb10480baca02d2b7da"
+      "unresolved": "188f15c6493d55788040f0bdf3134d3627348751e8eea0dd751834e39f9df063",
+      "resolved": "07e56e180d376b5288181cb9a8d3bc7bef361ea4417304931e086936e6a25f13"
     },
     {
       "name": "train",
@@ -1456,8 +850,8 @@
         "model=rfdetr/large",
         "transforms=default"
       ],
-      "unresolved": "87726eccc441b3133e8847e040eb0277d8d50ce3ce765e7ed2eea6bd4e5a76b9",
-      "resolved": "a5f9c7af19fb4489b9d655144ac0efd962cdc59e6ab720e58dcd555b63e8aa52"
+      "unresolved": "fb661939fa4e399003dc356f14532adcb8aa9072e519f08af5f785e067ba6172",
+      "resolved": "884e32360c20c49a7f8b82c5abde026bd71b9a53e7398b098a39b8f01c227835"
     },
     {
       "name": "train",
@@ -1465,8 +859,8 @@
         "model=rfdetr/large",
         "transforms=albumentations"
       ],
-      "unresolved": "d0cfb45ef113a26f14d84ee9732a3325a9f6201c4af63c791b434b400b7c9bcb",
-      "resolved": "7b159dc3b7e9da24c3e717c5991480463e0c138cd019696edde3978c6a8e2758"
+      "unresolved": "73740c5d88fb3f16f09c7f32097a1e28709c61d4e90295dd296bcc9e4aa6d92d",
+      "resolved": "f4354f2cffaea68ec08da961f43d4b53a4d80fd8bb4b8fca8855ec66fae71bde"
     },
     {
       "name": "train",
@@ -1474,8 +868,8 @@
         "model=fasterrcnn/resnet50_fpn",
         "transforms=default"
       ],
-      "unresolved": "9439585dd5358364fce14f219602dc02440a37ec7bf663af75432bbff84a4c09",
-      "resolved": "b3bf95f6df333da03ddadc449b2172c1a21639ba3691a693da715968561c0212"
+      "unresolved": "3b9db9f02cfd3eb53dc012c97ccb4c29fce5180ef1567bcf58bb2ebc5c4816bb",
+      "resolved": "f1feb30940cf087f39480d68be0f3ef4b161327414ffb611ae9ed8a6e1cc4133"
     },
     {
       "name": "train",
@@ -1483,8 +877,8 @@
         "model=fasterrcnn/resnet50_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "6f29bc262563abf65d8f4d84dccf2f6ac7703a4c56e87060a3bf722e8b24e0e6",
-      "resolved": "ad53ecc5eb37d0f2f4bcbd30dc0b74d2f54ff9081c4136cd9308f790628810ea"
+      "unresolved": "dc476cf54a5c0505b89e7094c76f0f7468ab463d2a4f428aca3bc97ad22e414b",
+      "resolved": "9228f6f3a3017c4a8a9d415e0e7e723a32aa3e1ce386c051247b6346e68be40c"
     },
     {
       "name": "train",
@@ -1492,8 +886,8 @@
         "model=fasterrcnn/resnet101_fpn",
         "transforms=default"
       ],
-      "unresolved": "37c8ee71b32fddf3c391f0ab026eee81f171176859286bb7cd858417599cc74f",
-      "resolved": "ede0f01a04984aa6e6d35d960e02417fc56422c1856721f5ae4972177bdf632e"
+      "unresolved": "0e01434fc1703e82d58ea04dfc28482396c94bf6e1d450cb736bb8c50975a108",
+      "resolved": "45505ee84e0829e0f796728a7d907e0ee809dac4e051cd957e04795e4cad5aac"
     },
     {
       "name": "train",
@@ -1501,8 +895,8 @@
         "model=fasterrcnn/resnet101_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "2ecede744fac2364af22674c6056e1ea29e5de226caf4711841bfd83e32a738c",
-      "resolved": "2c70fb7af7d9defabed9f2fd2f323aa202ed6c5636283e26be2cb2e2de76855e"
+      "unresolved": "726aaba486343d25a265eeba0cd6d1eb05878d4a2c765bd9885efdccff41e52c",
+      "resolved": "aa905b960058abf49b991b29eb0b52c7a97741010c0aa1813088ffc587efea01"
     },
     {
       "name": "train",
@@ -1510,8 +904,8 @@
         "model=fasterrcnn/convnext_tiny",
         "transforms=default"
       ],
-      "unresolved": "b1c844b82df8a3976523c616fd03c738cb9b521a8a1142191c2a72ce8b549b0c",
-      "resolved": "4b31767fbfd5dbf75deb98c1afbddc52945086a03a0e1610d376f611340f0582"
+      "unresolved": "43883f117978641167b90f63900e4ee6cbe8120b20cf4eb6737b735be26f57a2",
+      "resolved": "2e3760c8390b8b0c422c549f05c450273315bff5ec84da7962bfc1d779cb7c3c"
     },
     {
       "name": "train",
@@ -1519,8 +913,8 @@
         "model=fasterrcnn/convnext_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "af8fbe21770c9a8e0c9feee59d8d603e05bb1fc2573a08ec389ed37787531536",
-      "resolved": "dfbc9968f703d90d5cdfa8b46d814e72b91b675f6eecafe4ac9c1d57118db5e6"
+      "unresolved": "5e912b14bb774dc7ac869d5a9de899b6bb94f4b07a0eedad930d710ec8aab8b5",
+      "resolved": "b129e54bcbd27031d1686456385e8e04c09e17f0fb5dad9201f098f0cfd87e1e"
     },
     {
       "name": "train",
@@ -1528,8 +922,8 @@
         "model=fasterrcnn/swin_tiny",
         "transforms=default"
       ],
-      "unresolved": "13d1953526b9e70de497b6aaf02d06d1c220a1f19f3d944ac03c153c2f564cf7",
-      "resolved": "a5d2e4e68fc163ea71cae9cf22835fa844fd0e22b87ac10017c3ef14a604b71c"
+      "unresolved": "49b048c78f39236e50f8f808a626453ef1fc1df5475f38d9db54dd8a529a6688",
+      "resolved": "aed40ba3161cd201d1a44050cdb3c8a6afb5ca9e1fa5b45b02b57d8d5743f8f5"
     },
     {
       "name": "train",
@@ -1537,8 +931,8 @@
         "model=fasterrcnn/swin_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "8714d418aa47875ba2e6991e30d1fcf21318d32c4cb0b89624c1b25fe4225d9f",
-      "resolved": "cc3e7b4b8f26e1e7ff9c6be3a51876632e0aa262c896e85213b289316cc78b1a"
+      "unresolved": "a20af3733011eea57ab5a64577b6292f38cae3d457ff074c1ce93c104251bf07",
+      "resolved": "9dde94bfabb94d2dc44a7277f7d380d0f2f664325618899f032c0796f03ee48d"
     },
     {
       "name": "train",
@@ -1546,8 +940,8 @@
         "model=fasterrcnn/dinov2_small",
         "transforms=default"
       ],
-      "unresolved": "180f8ad878b635f0e94ab178a7c485af8990b60da98bf07efeb8fda0c8edd3e5",
-      "resolved": "010cc66a9d6a08e52e4bd42173622e98621c6b70f1e6a1745d117922f56d1b85"
+      "unresolved": "3b33508836f868aec3366aeb9915ec585ad362d1d657b71a25cb748e87fc3889",
+      "resolved": "d62874ba02310c0b877d23b0636e54cf2131ef9bd4b8f20036746ca587753355"
     },
     {
       "name": "train",
@@ -1555,8 +949,8 @@
         "model=fasterrcnn/dinov2_small",
         "transforms=albumentations"
       ],
-      "unresolved": "6f71b0f86eb27ebf3f4d2e83cfeaac4365409d04760bfcc6e8cbb3703b966399",
-      "resolved": "b8c9c09e1e35f18c6499799dce30c365f33d858e069eb14471c1771cb70234bc"
+      "unresolved": "9f3c9078f4d537275ee6775ca4c37aeca03fd7752d18d06788d818590c5738a1",
+      "resolved": "7dd533fa25ac784975fa1a1b5492b587000e98077af0a8f09dec05d95001ea40"
     },
     {
       "name": "train",
@@ -1564,8 +958,8 @@
         "model=fasterrcnn/dinov3_small",
         "transforms=default"
       ],
-      "unresolved": "598ac4512e9fcd833b344f4ffcca4f665c6e0f125af6dfb1cd8bab21778bd23a",
-      "resolved": "164347044affbe80623f30f15f0b9fb1589dc1bc1ba371bdcd10e6636f0439f6"
+      "unresolved": "e724af77b6d35dab7ebe1b9b181491bc54324d93714689ffb22246aebf58ff9b",
+      "resolved": "fc03c2c6368542a21dae138d0381c19b1980209cdda93c3ea47c8d13d216b58f"
     },
     {
       "name": "train",
@@ -1573,8 +967,8 @@
         "model=fasterrcnn/dinov3_small",
         "transforms=albumentations"
       ],
-      "unresolved": "a6908030607a9cf42e81e2aa3b19b0b27aef078d81afc780dab0d0c1f889f644",
-      "resolved": "eec81bafa93a213dfd73527624bac3e8d1f0df62fbb68d071aef9f3291fd2f36"
+      "unresolved": "4278702ddf14cdd2078c8c3d8a6cd0816ce534affa96fbf8b1105a1ae582a3e8",
+      "resolved": "04a354b575a1d5a62e96815068001498821bf198274067b6aea226cd6e59cdf3"
     },
     {
       "name": "train",
@@ -1582,8 +976,8 @@
         "model=fcos/resnet50_fpn",
         "transforms=default"
       ],
-      "unresolved": "cc7ce77bb692d01995da4d0ef8ba590bacb60511ed358f8aa39dc9ddf2689013",
-      "resolved": "5763f7251ba9136c476e224f2f755fede5fdb903bd8a8c5d6d4781b682655904"
+      "unresolved": "e0520ab2aa66072da8f916e39369621b45d2879b5bb727629ab36fba752d63a2",
+      "resolved": "3aa9e5ab46ec063359d8f67f46a2c4d77b0f57b26b0dab69698a1da74bc21cf0"
     },
     {
       "name": "train",
@@ -1591,8 +985,8 @@
         "model=fcos/resnet50_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "dcaeee8efe57d2a8ce19d0d21bba117efcd6c994dfa3d7411dd4be40b8289454",
-      "resolved": "763e98add874007b4f4e9cff5fa6137395cbd7450b0cb7e207449191b0bb98dc"
+      "unresolved": "e6a476db94c8c6b487d56611d51714ca516992eb693d324600ff0c89de176bf3",
+      "resolved": "81382683d5ab59410a4c02f7907de2123fe22da848eaf160651c6aa013ef1515"
     },
     {
       "name": "train",
@@ -1600,8 +994,8 @@
         "model=fcos/resnet101_fpn",
         "transforms=default"
       ],
-      "unresolved": "229e4f836d993dd99a3e561ccadf81a1e65094a123c86bbf8a35896ef6fe06f0",
-      "resolved": "4be11507eafdf3c692b692d3e287f820a7aa3405c5afce092f0ad2519bad8572"
+      "unresolved": "6b42c151ac6c1d8adfe7899d33eb5791be31a23121e534c9da3d3bed207eef13",
+      "resolved": "62025eeec80625997e352f345b3148fe03109639236bf3fbba7a0ea75b3708a8"
     },
     {
       "name": "train",
@@ -1609,8 +1003,8 @@
         "model=fcos/resnet101_fpn",
         "transforms=albumentations"
       ],
-      "unresolved": "8e496d6f6394a116a8fc30512e7a1fa25db3088308ad14a7ed57be19fabb46ec",
-      "resolved": "abfbb6ffdf8d713e5f4eb61a8fcfa72bba1ef4af301bf1812b1b944ca109de69"
+      "unresolved": "2eab67bd2346235b8be81c651776a06fcd68b62598f59ac8a58d5a13ee49aff4",
+      "resolved": "25b5c4f48a300f8efb3b889b4211cc4986d855458c9ee35c46b74842f3b3cefa"
     },
     {
       "name": "train",
@@ -1618,8 +1012,8 @@
         "model=fcos/convnext_tiny",
         "transforms=default"
       ],
-      "unresolved": "fee14f0c49dbc9c17175f5d081807ec79f5ff68fe73efe6518d0173cd5505c58",
-      "resolved": "6d70f3431c1f914a640dd4c156fca0750ea9d6999b7a36a25b2bb55a9fdd6b00"
+      "unresolved": "505780b0e17864227903cdc46c16f212b0db0070673fe8ee3a73911af21c7c39",
+      "resolved": "00e75d264f09ab7ea1963a4a1700139e4592416e5a839514cc600c23489d697c"
     },
     {
       "name": "train",
@@ -1627,8 +1021,8 @@
         "model=fcos/convnext_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "643defa17ff68a1aada6b853b4fa3420fd2c7f17837d50d39085b5002983fa50",
-      "resolved": "e99316d291a116c666dfe2cd8238406eb982627739652ecb2851e41acb5c9f3c"
+      "unresolved": "96b293c02d54bf293cd50b6b1716b7823e2f68b97a2944f39658d6430b4cc867",
+      "resolved": "f70a242f1441377b7782bc99d26259e2ee233dfdab00b55e68ec1b39620e71d2"
     },
     {
       "name": "train",
@@ -1636,8 +1030,8 @@
         "model=fcos/swin_tiny",
         "transforms=default"
       ],
-      "unresolved": "d5330c6d2a63a947fe3abc2323c37f0490cd0932e3a98c953c3cb1a00225df4b",
-      "resolved": "4e85e0a62e6374b259c09e82b51bab81abccf4a87ecc087eb8e6c8c786adcf45"
+      "unresolved": "0b1f060b5aaa5f48e466ef170a3d150b95c16584ceef10b0076c626d32de87c9",
+      "resolved": "26dc4fce64bde3d828deca626ced8bd7d9ac62232a331173924406670ed2b4a3"
     },
     {
       "name": "train",
@@ -1645,8 +1039,8 @@
         "model=fcos/swin_tiny",
         "transforms=albumentations"
       ],
-      "unresolved": "3e50d8f02f24f7edfbe7709b02aa2b495484920f74518ab2ed7f29eb223e66bb",
-      "resolved": "16ca5055b5dbc31aec1f693801f3c787f461abbac6619d4dc98fa82a2fc36feb"
+      "unresolved": "e6a335c4090af994819392e3de0b8b6f83410a7817fd737c3bd4eb29a1da86a9",
+      "resolved": "12be5f765259d6c0ce4a991f46f93566cd56b0a6ead3bd88082cabff50b44f05"
     },
     {
       "name": "train",
@@ -1654,8 +1048,8 @@
         "model=fcos/dinov2_small",
         "transforms=default"
       ],
-      "unresolved": "9d818b39795113e25d41e6b6be478e3acc51c31e028d8eee86c2df79e22a088e",
-      "resolved": "c349a4731e890e6a416e0d28f4fbfa8554f8874c84de82637091618e425c09e3"
+      "unresolved": "bcbe94e5f5beba2ada7709ce3791eec1579e4e67b13d0b092ea5ab7fc428629e",
+      "resolved": "c916860ab4e580b39c2a8d26471b631ecb69252e9c82cc59b375e48e71a56e24"
     },
     {
       "name": "train",
@@ -1663,8 +1057,8 @@
         "model=fcos/dinov2_small",
         "transforms=albumentations"
       ],
-      "unresolved": "28693539a5925074bfa1a3f976a5f0a8070f2d3178c39d347f3af69b92322b13",
-      "resolved": "50cd251b39d28cef47b1e2fea15f6863de0fdcc085cdb9b3b0351c2d6b5bf767"
+      "unresolved": "0f29b979cdd18d10c2083804069ba28f57304d387caf25a8647a45e44cfea88e",
+      "resolved": "6582fb22b8f98f82f79a862bf6b619e96dd5d8f99be52aa50cb7b36b43931bcb"
     },
     {
       "name": "train",
@@ -1672,8 +1066,8 @@
         "model=fcos/dinov3_small",
         "transforms=default"
       ],
-      "unresolved": "9af19ac2c971d401892e16a48fd70235fe790622b858d63a18edd81c420e6986",
-      "resolved": "bffcbefb8017b49b1320148de0f76668d0472e6e9da93414fc0d47c4dc2d04da"
+      "unresolved": "7c447abc884c9b26d2b1457020369db6c99f58ea663ad6e6a8de98946306f897",
+      "resolved": "59352071bb3c4b48c236068bc94c8a0707ae0e0255d6d51b64c1db3c7771f0c7"
     },
     {
       "name": "train",
@@ -1681,344 +1075,344 @@
         "model=fcos/dinov3_small",
         "transforms=albumentations"
       ],
-      "unresolved": "ee60b657ce8e89db42328e403d82d137fd5d2109fc91d7262eb16ed4118311fc",
-      "resolved": "7b30ddd4144730aa86d53fe2036916ffd6264eff23c8865654d787e78fd8f960"
+      "unresolved": "be691a7655a76f4fd59e11ca11b431a4a02a8899ffc37a416390d9de8dd3a8de",
+      "resolved": "78507411b7d4f88a958e594dd97e51446e1433f5e5e1772f47a987aea5b9defa"
     },
     {
       "name": "predict",
       "overrides": [
         "model=ultralytics"
       ],
-      "unresolved": "5ce071fa0310f87c5c4897a77f27808e091a76a727a404340f131769e83fc8bc",
-      "resolved": "813797be11cfbccae248bf136a484406631a2c5391591ca101a8612194f3a5e7"
+      "unresolved": "933bf4fa63d98afddb36eedc58b2756bffddb3083d99ac161bf1f5a9cf5f8b4f",
+      "resolved": "08710498c243a62524fb29054936d997c9da7d5c8387429ec872e98ccc3172fc"
     },
     {
       "name": "predict",
       "overrides": [
         "model=deimv2/s"
       ],
-      "unresolved": "5a5d2cb28bd0dfe8521a117c334b0c36fe00a998798e1772bc3e5570c653f8b5",
-      "resolved": "67dc4f7fb5035a5e6d9999e99adc2cd3398698a9d94130a68ace12bddc848c7d"
+      "unresolved": "4e3111b8b3a74af07d80742cf8ea5f0e91024bf5eef3f2b0c190bf585bb64bdf",
+      "resolved": "4e3111b8b3a74af07d80742cf8ea5f0e91024bf5eef3f2b0c190bf585bb64bdf"
     },
     {
       "name": "predict",
       "overrides": [
         "model=deimv2/m"
       ],
-      "unresolved": "16ae62a10f7be9be4aa4cf94e9a27576f2de8b1e2d430526f65739ccc4b7b21c",
-      "resolved": "c2a040f3bccdd22f725717387a1687ed7479c200a43dff527bab2b6f4b04ca86"
+      "unresolved": "f923871d81e42ae445f758461dd026535a0030f5db4cc248ff0f7feff5f0cbeb",
+      "resolved": "f923871d81e42ae445f758461dd026535a0030f5db4cc248ff0f7feff5f0cbeb"
     },
     {
       "name": "predict",
       "overrides": [
         "model=deimv2/l"
       ],
-      "unresolved": "16172fc0bd98225e766283cad63ccf51acc5e904b5f6790d1fbfef3e736fb2ac",
-      "resolved": "fff2496380eea3047a699380be8a102d5652b051da4b5d2b09cac703e5124d7f"
+      "unresolved": "0f4e5b9d1550fd40a1fe629cd12b48d75b5210065966c5913c25d9c53408ef22",
+      "resolved": "0f4e5b9d1550fd40a1fe629cd12b48d75b5210065966c5913c25d9c53408ef22"
     },
     {
       "name": "predict",
       "overrides": [
         "model=deimv2/x"
       ],
-      "unresolved": "4dba3c547e4e0c642be9a8e336fb6638c917a3de04c4f1d1413ce94910edb32d",
-      "resolved": "9083af196d425a9fc652a6c9863940c3277d86a645968557c2c91c6e78b001e1"
+      "unresolved": "c37730f9cae300c891770c67c69e143db6e13538d6550e69614c4292fc218c33",
+      "resolved": "c37730f9cae300c891770c67c69e143db6e13538d6550e69614c4292fc218c33"
     },
     {
       "name": "predict",
       "overrides": [
         "model=rfdetr/nano"
       ],
-      "unresolved": "d2e6711a4b99c12b2177ac8b0dbdc22932396155f48744640369a1ef89b0263e",
-      "resolved": "2f307e6e52fee4e89eb50f4a237ad471ae472fd55d1920158acc52f7bd7955ae"
+      "unresolved": "98bcdfd02e933966164e68eb4007bfcf70666d32baf5ca9931fd9e283f55dd60",
+      "resolved": "98bcdfd02e933966164e68eb4007bfcf70666d32baf5ca9931fd9e283f55dd60"
     },
     {
       "name": "predict",
       "overrides": [
         "model=rfdetr/small"
       ],
-      "unresolved": "59c9f2f4cbed29d170ec2dd4502aa449ae0d19603af41fda4ab51d12e8528962",
-      "resolved": "34a663e20e5590fb40674171d89e21ee87245d119958f3fdebd581c87dc1d32a"
+      "unresolved": "5f33ddf11ea0cc0bbf1ad10bde8aae1eae6ee5d4deb9b75d7ab484c461c49417",
+      "resolved": "5f33ddf11ea0cc0bbf1ad10bde8aae1eae6ee5d4deb9b75d7ab484c461c49417"
     },
     {
       "name": "predict",
       "overrides": [
         "model=rfdetr/medium"
       ],
-      "unresolved": "fe59aa4eb49f6ed1bbfafb8d21fc3243fb4eac8ef1d356a2e706965ba32e9143",
-      "resolved": "b88be01e155828c3b0d090d74e52f8259892cdf1187cea911a5ba29f27b00ba8"
+      "unresolved": "74f1430e183648340c7cfbfdb5cb22cc664fb3865b59887f905ae64643a2e540",
+      "resolved": "74f1430e183648340c7cfbfdb5cb22cc664fb3865b59887f905ae64643a2e540"
     },
     {
       "name": "predict",
       "overrides": [
         "model=rfdetr/large"
       ],
-      "unresolved": "743893617fc6e2b7e7a87019427d9c89ab4470567ba35934fcb3e6c419866b12",
-      "resolved": "c3a89b5f331606a69ddd4126abdffbb70cc35d6e0ba401a9c9ce6558d8260b08"
+      "unresolved": "34fec1a90ca4aba1faf13f5223c7c9c6e4134c0fe8c20bce876a75829cd0147c",
+      "resolved": "34fec1a90ca4aba1faf13f5223c7c9c6e4134c0fe8c20bce876a75829cd0147c"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fasterrcnn/resnet50_fpn"
       ],
-      "unresolved": "2690e824182f10bf2ad09f127e11516d9525d2bf3ea9615aefd074f2f8fec786",
-      "resolved": "3547a5efbab8ca27f71e5e0eed840e868b317123e68efc9680d78153d231a643"
+      "unresolved": "8b7817e8c20b4c8a7a9ce8920ff6c51e56c082bb382d2ff2bc864af0021a53c9",
+      "resolved": "8b7817e8c20b4c8a7a9ce8920ff6c51e56c082bb382d2ff2bc864af0021a53c9"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fasterrcnn/resnet101_fpn"
       ],
-      "unresolved": "e574da1c04925f06c510b3a94f4073722aa83fc48e61d9d312731cf6579bd5d0",
-      "resolved": "fea26565d8bfa2455416b977fee148a37dd840d068c5b6495b9bf3758a99971e"
+      "unresolved": "7f7bd56df3f66e1987b73a3582dadfefd7453669349a9df7247c1dbf5d47975e",
+      "resolved": "7f7bd56df3f66e1987b73a3582dadfefd7453669349a9df7247c1dbf5d47975e"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fasterrcnn/convnext_tiny"
       ],
-      "unresolved": "8072d8e41f985e91ed2b572d0b3546cd1afe46cc6af3813879cf07fb9146fdfc",
-      "resolved": "f297bfba353d10dbce8c59173ca409e9e88f420b4383e8cf703db78163c7ee23"
+      "unresolved": "743acb091e7ff3aae18890bd7dd509270316a5ab616ea5a6d9eacdaa16aa89fb",
+      "resolved": "743acb091e7ff3aae18890bd7dd509270316a5ab616ea5a6d9eacdaa16aa89fb"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fasterrcnn/swin_tiny"
       ],
-      "unresolved": "249596987fa20808f971f84a858cc0f21ca18d4e4df02607b8c01edc0159691a",
-      "resolved": "3537262db71f186bfb7c87216d3340e258f5308ebf245858d662d979ad8e00ce"
+      "unresolved": "c744e8293271a81db62187dd82f5a78d574156709c9317674433ea97ff357a57",
+      "resolved": "c744e8293271a81db62187dd82f5a78d574156709c9317674433ea97ff357a57"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fasterrcnn/dinov2_small"
       ],
-      "unresolved": "bc1662240ada2d99ee47a18b11527468b6b9928fe1b444e3b4cad7634b5b8275",
-      "resolved": "92a0903d271e90a3c83a5910f958534c007ba9079988157b646ed490e6cbb3d4"
+      "unresolved": "5f9e732e31c8356ab83d8fb8936f4005c192c71633fc144f4271782ad664cf24",
+      "resolved": "5f9e732e31c8356ab83d8fb8936f4005c192c71633fc144f4271782ad664cf24"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fasterrcnn/dinov3_small"
       ],
-      "unresolved": "3ef70528abbb6385d92eca822452e83026839bd665cdc5296d007ecc6a64b7d2",
-      "resolved": "754ff03e3fd2a1bcd117f6321c831bda4dea30d1c6cab24d6c38b4a5017ef81f"
+      "unresolved": "40a3dbc2c794f09089f0b4a266fed35c3ae9a5e53eec053bf2e1d019bc878906",
+      "resolved": "40a3dbc2c794f09089f0b4a266fed35c3ae9a5e53eec053bf2e1d019bc878906"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fcos/resnet50_fpn"
       ],
-      "unresolved": "f6f4f4a79382d6d3f5857b679bedabc604dad3c3120f6282bc8fe7f656ad8057",
-      "resolved": "f0fd747ec60acd31ad0671f6cff1e352fa1249b1dcf4a7f81a29b625d51a3e2a"
+      "unresolved": "0b394ed06556a0a254761c7f3c3fe84c0a67fb711dcd45f0784c1b3d4bc540fc",
+      "resolved": "0b394ed06556a0a254761c7f3c3fe84c0a67fb711dcd45f0784c1b3d4bc540fc"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fcos/resnet101_fpn"
       ],
-      "unresolved": "207ac9c520f4cd49722dae54e53fd4f3d81ccc12f2d55c3058de8421513f1e92",
-      "resolved": "671cedfafc572f6c5cbdcc33613a07c69b0fce3aef5cd4b99e0f3966902f81ea"
+      "unresolved": "65118d13f843c00235ad99db8d692c160c83adcb554354d5b198d90f242b41b5",
+      "resolved": "65118d13f843c00235ad99db8d692c160c83adcb554354d5b198d90f242b41b5"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fcos/convnext_tiny"
       ],
-      "unresolved": "4d09513e98c6b045546b92d047befb77422a95619978afe06118c49d84a5b54d",
-      "resolved": "23c7f7685b0a4a8458a278d6e92ca7be0da55b85a425a9c3ad48a4f8ca638130"
+      "unresolved": "1e4439277803c37f62a22cd185329e8dc8f49d0b43b0641d9caecd478f9ed025",
+      "resolved": "1e4439277803c37f62a22cd185329e8dc8f49d0b43b0641d9caecd478f9ed025"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fcos/swin_tiny"
       ],
-      "unresolved": "b0f7dafaab1d6bc865a86ec22a63d435b0ed78cc572abe62dd426a8f95c5a250",
-      "resolved": "c1a6c852de59cc39d4ee627862122346adcf54e3f9aa3c365021f9f4c67425fe"
+      "unresolved": "5d4c1c0e8c2c0c1f63ff0ec6fe73d76a64393f21c551ea626d9c05705a997d88",
+      "resolved": "5d4c1c0e8c2c0c1f63ff0ec6fe73d76a64393f21c551ea626d9c05705a997d88"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fcos/dinov2_small"
       ],
-      "unresolved": "757029aebb2e3f203e66280dca5f7e47935cf885d467eb7b9400aee4da0d1959",
-      "resolved": "aae3a3113610db35b81ea43435bc87bb64c2fc00081a4a408d2a0dbfe95211c7"
+      "unresolved": "a660db0b09751ca1b3e3dda2aee2f49d549715568f9882f0e064a57029f22d0b",
+      "resolved": "a660db0b09751ca1b3e3dda2aee2f49d549715568f9882f0e064a57029f22d0b"
     },
     {
       "name": "predict",
       "overrides": [
         "model=fcos/dinov3_small"
       ],
-      "unresolved": "eff21ff6d0330b539aabfffc7e0d253aef4f6edf26e0ef0823688055ffc4c531",
-      "resolved": "ec4e08f533374c2c6f43f463b2901b0d6927f7c0ab9b29710d2ab43a965cf8ed"
+      "unresolved": "e2dabc75ba9fdde978dd550e945e27b93d8026beaedae1319bde67986b203719",
+      "resolved": "e2dabc75ba9fdde978dd550e945e27b93d8026beaedae1319bde67986b203719"
     },
     {
       "name": "val",
       "overrides": [
         "model=ultralytics"
       ],
-      "unresolved": "33c1521506f57d093f336291499b24eeede998fcc61f75317d64f7cb3b75f911",
-      "resolved": "b7d7f4ff50fc16afae538baf10fbd8ecc1d03b8ed170af33cee3c4c030a1a588"
+      "unresolved": "a131179e584d8a01c041c1bebcdf83f9edf0b8fc61709025cdb497f1c4670189",
+      "resolved": "8536bab5cd54436141c4dd733e8983699e1af2b8a25ffd580c1b122d0aa766a2"
     },
     {
       "name": "val",
       "overrides": [
         "model=deimv2/s"
       ],
-      "unresolved": "f9592fa41ec94f276649102a51c5cb02920048779d847d603d4a367d929a0af6",
-      "resolved": "906408cccdd86b6f0480b4bf557b87df25d9f414715d78b8676c46e86a47f9ff"
+      "unresolved": "e15aaa46e0f81046472e451e058f59c2d885da96539b9ba830c79625bf55ce87",
+      "resolved": "e15aaa46e0f81046472e451e058f59c2d885da96539b9ba830c79625bf55ce87"
     },
     {
       "name": "val",
       "overrides": [
         "model=deimv2/m"
       ],
-      "unresolved": "d1b5def51a9a3940395a1ad2eb1a436247282e9752bcef99bb8a2096622ffe6c",
-      "resolved": "67a11b158dd03160d3a98463914731af7ec375ffbcdecd708a020893a9ac94af"
+      "unresolved": "bbaef6d3f323f0fd307e580592f16057292f4d3c8b8b5d636e2ecd9d21eefae3",
+      "resolved": "bbaef6d3f323f0fd307e580592f16057292f4d3c8b8b5d636e2ecd9d21eefae3"
     },
     {
       "name": "val",
       "overrides": [
         "model=deimv2/l"
       ],
-      "unresolved": "5d639fe08bece6e748c22edc019f5a9fb1321e281d42a2b9dd98e38c67668c58",
-      "resolved": "4ef64c5c62ecf09350fce8d24527511be7d42add9d7380ea749777133a65ea90"
+      "unresolved": "38299313da74ef6ba3ca1ddf4e672b9e7c068a34f44aae1ab814f829483eca2d",
+      "resolved": "38299313da74ef6ba3ca1ddf4e672b9e7c068a34f44aae1ab814f829483eca2d"
     },
     {
       "name": "val",
       "overrides": [
         "model=deimv2/x"
       ],
-      "unresolved": "fc0565e1bc5a148b7f6879679f38f28b2acb5d9c3f2833e77bc1015054c36bfe",
-      "resolved": "76b632b521bd5859802b98f63b0f53e4922be5da66f52154b8e6fef034d8bc70"
+      "unresolved": "1e3063310de01445f958b2cdd02881275f4843d42ae07731d96046d868d8f513",
+      "resolved": "1e3063310de01445f958b2cdd02881275f4843d42ae07731d96046d868d8f513"
     },
     {
       "name": "val",
       "overrides": [
         "model=rfdetr/nano"
       ],
-      "unresolved": "cc3a2fc2b79e4a3a4bc22c7d8536c3fed58d901b8f1cd216c57d700f44eb158e",
-      "resolved": "5354f37ca08db687ff2caa1d45dfe07ef0875a019846b011b321d2b170be84f6"
+      "unresolved": "e3a1578bf2b75962d07038da01ef53388ccc55664599bad9437d2b06a62587af",
+      "resolved": "e3a1578bf2b75962d07038da01ef53388ccc55664599bad9437d2b06a62587af"
     },
     {
       "name": "val",
       "overrides": [
         "model=rfdetr/small"
       ],
-      "unresolved": "275630f3700c4f611f164b70934e4d459ca3336f16bdbe8a9fbee7b5a352b342",
-      "resolved": "043b940b9044d113fb555367078c342144bd1e58a7720e2e866008b11dd13d18"
+      "unresolved": "03325b8d264857959f3eb31eaa0e05854f5519823fb62adca5d0d12847584623",
+      "resolved": "03325b8d264857959f3eb31eaa0e05854f5519823fb62adca5d0d12847584623"
     },
     {
       "name": "val",
       "overrides": [
         "model=rfdetr/medium"
       ],
-      "unresolved": "94af182b65f68933a46ebd3ba0775bd31b4370aa386c1bf45b1103948076ede1",
-      "resolved": "681d73870aab52955de59cdc3777017070025907eb2c700522f1fc79953310d5"
+      "unresolved": "f5654b608db7a48a09343516b842c065791302fcd11518e43076a60b5ecfd584",
+      "resolved": "f5654b608db7a48a09343516b842c065791302fcd11518e43076a60b5ecfd584"
     },
     {
       "name": "val",
       "overrides": [
         "model=rfdetr/large"
       ],
-      "unresolved": "0d4a3ef70df4736529f5e656b2bf811379da4a4dce679063b26e11ed7cfffd38",
-      "resolved": "28da189389f5a07d5b8b2edf5cad8b164b333873a8056cc82e97c66662e532fe"
+      "unresolved": "da2f8c4373000345d8f8f440449f50031f870b213edd29f3678f366c022bee57",
+      "resolved": "da2f8c4373000345d8f8f440449f50031f870b213edd29f3678f366c022bee57"
     },
     {
       "name": "val",
       "overrides": [
         "model=fasterrcnn/resnet50_fpn"
       ],
-      "unresolved": "994ff824ecdb5623079252c44209a706f5609a13d9c364be5d838153fc71d251",
-      "resolved": "31b9d6e89a111b9a836c80b3ec1977b82c17a39b41897318d4a1a234ea47a1bd"
+      "unresolved": "781793702f3ec13c22312e48e3b7791829b93e0272b56b7e2557790761705df0",
+      "resolved": "781793702f3ec13c22312e48e3b7791829b93e0272b56b7e2557790761705df0"
     },
     {
       "name": "val",
       "overrides": [
         "model=fasterrcnn/resnet101_fpn"
       ],
-      "unresolved": "430755c24ea6286c0dd0b8016838fca44c452974bf5256c2ca511d5a15d9634b",
-      "resolved": "c253c524fa9941d45ca94d62880cbde05020fdd0b46ef2d0abeaeebb0530d15f"
+      "unresolved": "90580e9e6f6dc3fa3f36895b43e99ae408d77b8e25c6828ebb2ba778f18f90b3",
+      "resolved": "90580e9e6f6dc3fa3f36895b43e99ae408d77b8e25c6828ebb2ba778f18f90b3"
     },
     {
       "name": "val",
       "overrides": [
         "model=fasterrcnn/convnext_tiny"
       ],
-      "unresolved": "638c86238cd8873fe5aff60928713672002ee1ae03f55c5e1da9f2c7f90de482",
-      "resolved": "44dedbdee1637d6ea202a4ca126352be25bcdfb92b8c7215ac55f1c543790532"
+      "unresolved": "32fd61e4aab1a5b5f673a6b0a43bbd91f9bb36243e0d20895c650755b95c77a9",
+      "resolved": "32fd61e4aab1a5b5f673a6b0a43bbd91f9bb36243e0d20895c650755b95c77a9"
     },
     {
       "name": "val",
       "overrides": [
         "model=fasterrcnn/swin_tiny"
       ],
-      "unresolved": "0218a5a0f3bf2de7df55ed6e1ca06d9a817ec0c2e45f9ee5179bbb3a1cf027b0",
-      "resolved": "836a4c562c4265fb9bd6bcd819c8110b7658b21ec763065b12c2307626d277d7"
+      "unresolved": "9f8aa5522fc2253d3b28f1a7ba73e02377a9ebec57ec6f574841da01fefe5671",
+      "resolved": "9f8aa5522fc2253d3b28f1a7ba73e02377a9ebec57ec6f574841da01fefe5671"
     },
     {
       "name": "val",
       "overrides": [
         "model=fasterrcnn/dinov2_small"
       ],
-      "unresolved": "844b20e3419d69cd320c17ab22b8f43da7c26dd3880c25a294cb184c95042a6a",
-      "resolved": "9707d5b0ea4aeaf22fea1e8880bee6c9702ddf238ca488710cedd75a98c24fc1"
+      "unresolved": "3c9528e707a6e4cde35e9ce4f6459e8a7bb3c5917ed1fa2084d2fcfcd037feca",
+      "resolved": "3c9528e707a6e4cde35e9ce4f6459e8a7bb3c5917ed1fa2084d2fcfcd037feca"
     },
     {
       "name": "val",
       "overrides": [
         "model=fasterrcnn/dinov3_small"
       ],
-      "unresolved": "673215639bffe2370d67769640f78a9a49fe685b51e0e24f14894cda5e4e1525",
-      "resolved": "1a42524f6fef23e9176f541b6d93c861611c865ed2d8eb32d9525d5d558d66ad"
+      "unresolved": "53f2a656ddd6d9daff065528663c741d7af93839eb1e50d0693f20ae673ea809",
+      "resolved": "53f2a656ddd6d9daff065528663c741d7af93839eb1e50d0693f20ae673ea809"
     },
     {
       "name": "val",
       "overrides": [
         "model=fcos/resnet50_fpn"
       ],
-      "unresolved": "8affa98677fb8280ba8d1305bfb6dad9bbfb4e827e64a8bb99dc9be8837a68d8",
-      "resolved": "23060766c8d576c690000b41973e4aab8010a771ccddf537fee6cf44c547f431"
+      "unresolved": "7b2a3c313a39d85676771d7c8890098d558557424c0f3e845d7dc4a35b939e61",
+      "resolved": "7b2a3c313a39d85676771d7c8890098d558557424c0f3e845d7dc4a35b939e61"
     },
     {
       "name": "val",
       "overrides": [
         "model=fcos/resnet101_fpn"
       ],
-      "unresolved": "71a14a77874c8438c9c0b15b64d1045dce2619bc5d121ce5846dd20af521981e",
-      "resolved": "92ce9c705b50419638d957a3b668f32ce8f3769ec78a194849c03ba57ee7e484"
+      "unresolved": "c01509071a8dacd4f9f1604698d76e4f1c7b0c246f953d6e3e5cdf63a3bd62de",
+      "resolved": "c01509071a8dacd4f9f1604698d76e4f1c7b0c246f953d6e3e5cdf63a3bd62de"
     },
     {
       "name": "val",
       "overrides": [
         "model=fcos/convnext_tiny"
       ],
-      "unresolved": "3b07dfe3f186fc2a9be8697f33359edcc3e3d7e39459cfd92646a6cae4cdf160",
-      "resolved": "f52559be15d11b9b95ccea58325c2bd95e1a35d18b7f628209e0eb238a59e447"
+      "unresolved": "1e081a1bc51119053319835b59c202c2011276d9c0a654283e00c79073ce5909",
+      "resolved": "1e081a1bc51119053319835b59c202c2011276d9c0a654283e00c79073ce5909"
     },
     {
       "name": "val",
       "overrides": [
         "model=fcos/swin_tiny"
       ],
-      "unresolved": "951a5893751f0b24e819aad43e13ddb35ca4d2198b7470a026138a6789f16f9c",
-      "resolved": "3a1b263c68a4b6c993e511d5cc46a7438e28e6fba548f27dc2d62928805cbea1"
+      "unresolved": "6c06775f05cf07155173294fe4d69a3cd65548ff9887b62145c0df47bd0589ef",
+      "resolved": "6c06775f05cf07155173294fe4d69a3cd65548ff9887b62145c0df47bd0589ef"
     },
     {
       "name": "val",
       "overrides": [
         "model=fcos/dinov2_small"
       ],
-      "unresolved": "802d7f8ca4d68de6ea24dadd384b579e476c91631c5e35084eea249dcbd9729b",
-      "resolved": "a3cd8faae09973006ffe69772fa510d1299911c526771a2e139411effc80c6dd"
+      "unresolved": "6f36fe3503a0f1bbe99fb09f9b583a3a7414dcaf451d13f7dbd23f160ec1b8ac",
+      "resolved": "6f36fe3503a0f1bbe99fb09f9b583a3a7414dcaf451d13f7dbd23f160ec1b8ac"
     },
     {
       "name": "val",
       "overrides": [
         "model=fcos/dinov3_small"
       ],
-      "unresolved": "16fa5535f33717be8ea31dbd7cc7104b445803ecae0c19f9a15066dd3f1a545a",
-      "resolved": "8ce4a2b8987f8e24c5922cc9ff49dde3fccad0574916b3e933dd1b4de2c91587"
+      "unresolved": "c3171063b92e0f273a62d85de86d0888eeb46ccd86496134cf1c62d0c53d4ad6",
+      "resolved": "c3171063b92e0f273a62d85de86d0888eeb46ccd86496134cf1c62d0c53d4ad6"
     },
     {
       "name": "metrics",
@@ -2037,168 +1431,168 @@
       "overrides": [
         "model=ultralytics"
       ],
-      "unresolved": "d76a9394fb8e84715ed3ccde4bcb7611dd4dd82790f171888c2b6b273f05744a",
-      "resolved": "9dc6b4fdfdf01b6123dd7b1e0916435c46c7595b09d35c46a00fab66ed5956f9"
+      "unresolved": "af95752f9b20744a25739f39cb44d7a23a6645b99d43e44c94941bf7a9bda9c7",
+      "resolved": "673ba0af1319ceb765a1e5cda9aa1c747e135d729a703980b743bcad9725116d"
     },
     {
       "name": "compare",
       "overrides": [
         "model=deimv2/s"
       ],
-      "unresolved": "1fa12042c27e2b70f3eb0c4768df98714f904e6d2e55ff8e5acd7ac466797ba4",
-      "resolved": "9a9253e980e0b50fb91efa397769bb673bb567e80aa55ee9536c465d791f7241"
+      "unresolved": "c850c524919a7b226082a50a170a0020f5cd24ea015444e329f7ade94d1627da",
+      "resolved": "c850c524919a7b226082a50a170a0020f5cd24ea015444e329f7ade94d1627da"
     },
     {
       "name": "compare",
       "overrides": [
         "model=deimv2/m"
       ],
-      "unresolved": "c2ed1450f5cd523c61b288157aa0d0728f1ea6c516fccc3de31b010be0cea6e8",
-      "resolved": "bd45b8ab46d2dc94c25c00770bd0cb9109d130f08606c23c07c8f39455229e49"
+      "unresolved": "ae296209c66efad4e3fcf68f6b5d11566b336a42a65e54982b28350dd84331b8",
+      "resolved": "ae296209c66efad4e3fcf68f6b5d11566b336a42a65e54982b28350dd84331b8"
     },
     {
       "name": "compare",
       "overrides": [
         "model=deimv2/l"
       ],
-      "unresolved": "d954e54ed63fe95f3f6615d076a1e2db8fcfbe50dbdf32d9ef7d748ade16409e",
-      "resolved": "ad5ddb749b714365fee97b775db5c1394e567971ec71dd70a74266d90a40af1e"
+      "unresolved": "39fe7ac3b48dd51caa18086a28033fe605f844f2c6e7715964ab5b00821a823e",
+      "resolved": "39fe7ac3b48dd51caa18086a28033fe605f844f2c6e7715964ab5b00821a823e"
     },
     {
       "name": "compare",
       "overrides": [
         "model=deimv2/x"
       ],
-      "unresolved": "4c945faf1fa58cd01c6cfeb5ebc372f825b6f0fa5b418cc766d491d5b87d7d59",
-      "resolved": "fd06b8ce69cd49f67df02fce72491dfd03522b83c5da0f4a8a621b081f30e80a"
+      "unresolved": "f8d4cdbec0408c8fc7d69b00cda0aa3977087df8618eb3d73222e42f44dec80e",
+      "resolved": "f8d4cdbec0408c8fc7d69b00cda0aa3977087df8618eb3d73222e42f44dec80e"
     },
     {
       "name": "compare",
       "overrides": [
         "model=rfdetr/nano"
       ],
-      "unresolved": "6c23b23d24a67fbd61b997a1aa636191667452679c5ec9e7ed66abc673545e73",
-      "resolved": "5005daec36a9c66424e81e09b8a23e37eab234f54db911b0e2d502c75838178d"
+      "unresolved": "72fa7567c8f08fb188940814a64716446bad15d9bc232f3895324c69783e5d02",
+      "resolved": "72fa7567c8f08fb188940814a64716446bad15d9bc232f3895324c69783e5d02"
     },
     {
       "name": "compare",
       "overrides": [
         "model=rfdetr/small"
       ],
-      "unresolved": "d3c08838a07534a46f2dac24c82227202f4a61a5e616ff655b886bcfb7f28e83",
-      "resolved": "6733e43aafb91e61201cc785fe7502d700f1b603a9f0cb461e8ab0f19da3dcb5"
+      "unresolved": "04c0c9e9ae6333fe496200da8557de0799a867c4d2fe40ef564547ef7ac6dc8d",
+      "resolved": "04c0c9e9ae6333fe496200da8557de0799a867c4d2fe40ef564547ef7ac6dc8d"
     },
     {
       "name": "compare",
       "overrides": [
         "model=rfdetr/medium"
       ],
-      "unresolved": "868ea49f0a848b63d9d568e2e76074ef9794f2d1afbe45082b8bacb6a1c0264c",
-      "resolved": "58ca770d1a53da0f019b88ac2614e3d3cac99676d7d117507bb42962f3488116"
+      "unresolved": "ad96c212e7f8a19e2f981379867f101de7b745b1c97512d389b8434fd0b63613",
+      "resolved": "ad96c212e7f8a19e2f981379867f101de7b745b1c97512d389b8434fd0b63613"
     },
     {
       "name": "compare",
       "overrides": [
         "model=rfdetr/large"
       ],
-      "unresolved": "b85b606f499c6ce9bc011598793bc20d5b0a6b22298c6620c27b16fb6f3d0be5",
-      "resolved": "25c4aeab2b022c8c77c11620e0168403e49e46067d91c95ae184e94e34f54b5e"
+      "unresolved": "d65d85f4ce962b4deab737969384e38fd134007a378321f8f203122d308f11c5",
+      "resolved": "d65d85f4ce962b4deab737969384e38fd134007a378321f8f203122d308f11c5"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fasterrcnn/resnet50_fpn"
       ],
-      "unresolved": "ef087eb4652b9509110a48680bc16c955e54407395170df92f08b2eb926a21df",
-      "resolved": "98efc1740376ab87692d2a4ecc4c27ff7bf8498cb181dec7a5ea20fe518d5e36"
+      "unresolved": "c8e313efe135e1adf7861f59601b500bde8b8485b88ed0d5e55852cdff135351",
+      "resolved": "c8e313efe135e1adf7861f59601b500bde8b8485b88ed0d5e55852cdff135351"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fasterrcnn/resnet101_fpn"
       ],
-      "unresolved": "633bb251f8a7897666b7cb0feeb1d42bcdd3018b7937271f3a113fde6a61ae45",
-      "resolved": "31e0b371447fa73ccba84a16d5869892a769cc2a00121e2d58e0216764ff0502"
+      "unresolved": "69f37088debf8f368541daaa5547598ebd7c207b21d40eafed9e9cd18b1f37a3",
+      "resolved": "69f37088debf8f368541daaa5547598ebd7c207b21d40eafed9e9cd18b1f37a3"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fasterrcnn/convnext_tiny"
       ],
-      "unresolved": "b97a7d15b1f40da2ca87e80a7962ab29ab788a9044678115e6af3194737bb7a5",
-      "resolved": "07899d0200aaed77b892616b9468a9a8544c6d68de1fb882b026dae48abd3024"
+      "unresolved": "5e5ad85762b3bfa83a33b90c0cce884eb8043274c4de1cad7e9f0963bf967bf4",
+      "resolved": "5e5ad85762b3bfa83a33b90c0cce884eb8043274c4de1cad7e9f0963bf967bf4"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fasterrcnn/swin_tiny"
       ],
-      "unresolved": "6c1ce7a5044b73d8b127667d3268ff50a0069978b716ceccd641f1061d8f8dbb",
-      "resolved": "45224877be9ffa4e01a57ae05641c594cf267b14cb6bddce24d025db250c485e"
+      "unresolved": "6533dd64efce59ffb3e2c7b9ad7db8e38b5d751150333e798c38bc38bacbcdd1",
+      "resolved": "6533dd64efce59ffb3e2c7b9ad7db8e38b5d751150333e798c38bc38bacbcdd1"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fasterrcnn/dinov2_small"
       ],
-      "unresolved": "8a5b33f63b30f86007116ea6a094daf16090f12fb9cc321032e605777119258b",
-      "resolved": "71f1c3f9e29fa5828b05e0ddae2b3fd2401f1d1da2b1523469b74dcd5fea9c3f"
+      "unresolved": "2781948afd671c7565c3f13aa4057b049e00691e379d34c859e882603b35d66f",
+      "resolved": "2781948afd671c7565c3f13aa4057b049e00691e379d34c859e882603b35d66f"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fasterrcnn/dinov3_small"
       ],
-      "unresolved": "4bb3c3e993bf3ccae2b754f48638c09f28356645c42db1732cdd4c370e2a5428",
-      "resolved": "d8b93d744e9b9355f3c715848a0217192ab9c488ed7e7015fc7810dcf986b5bd"
+      "unresolved": "1b6b656bfabbb17748e7bcbec401324a65fc2ebeaab9373e069e4c497445a4fd",
+      "resolved": "1b6b656bfabbb17748e7bcbec401324a65fc2ebeaab9373e069e4c497445a4fd"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fcos/resnet50_fpn"
       ],
-      "unresolved": "188d650d7e087321ea836f5acb3707797c4d810f48519b5c5aef311bca08276b",
-      "resolved": "550b63b40bb0fe0dc89ad9d3a63586bbf0113dcd055eaa2206a0729ec57d0360"
+      "unresolved": "b2081bb38bb8eb233127c229ded96c66d61b5dfdcb70d8fe26ca7a689bc01431",
+      "resolved": "b2081bb38bb8eb233127c229ded96c66d61b5dfdcb70d8fe26ca7a689bc01431"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fcos/resnet101_fpn"
       ],
-      "unresolved": "2bc7eaaef654bf96693d16fb1162c9c88d98eea89fb2bb0c9c4fbd59507ec75c",
-      "resolved": "ebb18e1e0f2ac03cc23674bbc8c02a0112fd9ebae63783543c2583f468326b35"
+      "unresolved": "fb64efc533763e6786b754bd34ff2ad92452fdd8d572c5b17049d55f554f3944",
+      "resolved": "fb64efc533763e6786b754bd34ff2ad92452fdd8d572c5b17049d55f554f3944"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fcos/convnext_tiny"
       ],
-      "unresolved": "234767c43ac35fab8971a9c63bd85d2dc7381128a8d9b8830eb32e61725a52aa",
-      "resolved": "fc665d2a32707b75eb4813e33c71e8658b79eb203086cd87ef6eed378d5e32ac"
+      "unresolved": "5e011dec546fdd1d3848b515dff49ece989638c09ef828f644036a511f837142",
+      "resolved": "5e011dec546fdd1d3848b515dff49ece989638c09ef828f644036a511f837142"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fcos/swin_tiny"
       ],
-      "unresolved": "74ebff770ec92e1bb3e82cc95f3a10a276d15b67e7060ce94970f4f4a6d1217f",
-      "resolved": "729953d94cb08a422b18889a96507333f59b52d54d3dfeca9e3d61f44f648837"
+      "unresolved": "41cdca2ced3d3b1f6048660cb566206c94d540bce526110fbc84135f0732c818",
+      "resolved": "41cdca2ced3d3b1f6048660cb566206c94d540bce526110fbc84135f0732c818"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fcos/dinov2_small"
       ],
-      "unresolved": "cd1b7cfdac68dd229022345a337981f637db941a71cad17006f9a564d4e8fd4e",
-      "resolved": "397109636cf0c29a9bb848da4186e5ec3de769eacbe3dfbc5508d72f08eed367"
+      "unresolved": "a61ee8c4e57ec351c88a4642067199b50d8477e09d37acbe4e10ec5ab09e12ba",
+      "resolved": "a61ee8c4e57ec351c88a4642067199b50d8477e09d37acbe4e10ec5ab09e12ba"
     },
     {
       "name": "compare",
       "overrides": [
         "model=fcos/dinov3_small"
       ],
-      "unresolved": "b1055c2c95f6a7bafff9cfbe90fc3423936aa17a4a64f7f37ba02b7c455266d4",
-      "resolved": "607d2ff867f98b6d4a8e736a16f78a18c78ff4c842fc4b9d9fed6f9d8fc3d8e1"
+      "unresolved": "3e003a0522c8eced134c6fc361b01f1427d804a4c4d75b21dc53264b76df42d7",
+      "resolved": "3e003a0522c8eced134c6fc361b01f1427d804a4c4d75b21dc53264b76df42d7"
     },
     {
       "name": "ground_truth",
@@ -2211,48 +1605,48 @@
       "overrides": [
         "model=fasterrcnn/resnet50_fpn"
       ],
-      "unresolved": "2a6a75a66914210b8f17bdb6d70898079464ef7529c0f9f7b000d9efb8b7aecb",
-      "resolved": "2a6a75a66914210b8f17bdb6d70898079464ef7529c0f9f7b000d9efb8b7aecb"
+      "unresolved": "91dd054001b2b54ca3f5f21bc7846286682f17c3b41a899264354bfd3ce01083",
+      "resolved": "91dd054001b2b54ca3f5f21bc7846286682f17c3b41a899264354bfd3ce01083"
     },
     {
       "name": "export",
       "overrides": [
         "model=fasterrcnn/resnet101_fpn"
       ],
-      "unresolved": "4e12644249b93a39bc8a864bb71c19cf9c4cf051731e1f37f432839d82d16e40",
-      "resolved": "4e12644249b93a39bc8a864bb71c19cf9c4cf051731e1f37f432839d82d16e40"
+      "unresolved": "0e54fa399988eab6f8e7c0d1ee80aea9ce11b8ecf0482b67594521bf2e3ecbf7",
+      "resolved": "0e54fa399988eab6f8e7c0d1ee80aea9ce11b8ecf0482b67594521bf2e3ecbf7"
     },
     {
       "name": "export",
       "overrides": [
         "model=fasterrcnn/convnext_tiny"
       ],
-      "unresolved": "ba986e6fd2c36eac40b36ecdb683134798da86c5923699306ea86b9f76ae3c7c",
-      "resolved": "ba986e6fd2c36eac40b36ecdb683134798da86c5923699306ea86b9f76ae3c7c"
+      "unresolved": "2fcefec63f1a05d568e0eb92949d2cf38b082aa6b082f4a994c61cc3c628d8ce",
+      "resolved": "2fcefec63f1a05d568e0eb92949d2cf38b082aa6b082f4a994c61cc3c628d8ce"
     },
     {
       "name": "export",
       "overrides": [
         "model=fasterrcnn/swin_tiny"
       ],
-      "unresolved": "8aa0333d4ef435793f7b311a71ead2e3d54da249e257dc9a6c8ab5f85c221158",
-      "resolved": "8aa0333d4ef435793f7b311a71ead2e3d54da249e257dc9a6c8ab5f85c221158"
+      "unresolved": "bbca20baeec05b22db1467fd62f58a176e02e333c47d18742ae027eaece8fbff",
+      "resolved": "bbca20baeec05b22db1467fd62f58a176e02e333c47d18742ae027eaece8fbff"
     },
     {
       "name": "export",
       "overrides": [
         "model=fasterrcnn/dinov2_small"
       ],
-      "unresolved": "cebe6c2f9e5b02e9120e2881386706618cde39fe4c720cde0fa702291331638d",
-      "resolved": "cebe6c2f9e5b02e9120e2881386706618cde39fe4c720cde0fa702291331638d"
+      "unresolved": "02dc6e094f0bd847a7d84827685d2c5152a5de216608d1c025c941b971399ecb",
+      "resolved": "02dc6e094f0bd847a7d84827685d2c5152a5de216608d1c025c941b971399ecb"
     },
     {
       "name": "export",
       "overrides": [
         "model=fasterrcnn/dinov3_small"
       ],
-      "unresolved": "e6136774364f6684f21c6a95c558afc45e18d796a92a0b8d27b8e374aa2d6815",
-      "resolved": "e6136774364f6684f21c6a95c558afc45e18d796a92a0b8d27b8e374aa2d6815"
+      "unresolved": "236b6c801b1bdb40892eee4850209e92f70801c37d56e9a292662ccdad465c54",
+      "resolved": "236b6c801b1bdb40892eee4850209e92f70801c37d56e9a292662ccdad465c54"
     }
   ],
   "representatives": [
@@ -2264,36 +1658,89 @@
         "clearml.tags=3"
       ],
       "values": {
+        "transforms": {
+          "mode": "native",
+          "pipeline_file": null,
+          "snapshot": null
+        },
+        "metrics": {
+          "evaluation": {
+            "_target_": "clearml_yolo.core.evaluation.models.EvaluationConfig",
+            "iou_threshold": 0.5,
+            "matching_strategy": "iou_prior",
+            "ap_method": "interp",
+            "confidence_optimization": "per_class",
+            "skip_cohen_kappa": true,
+            "preprocess": false,
+            "preprocess_preds_conf_threshold": null,
+            "preprocess_preds_nms_containment_threshold": null,
+            "preprocess_preds_nms_iou_threshold": null,
+            "backend": null
+          },
+          "calibration_split": "val"
+        },
+        "compare": {
+          "baseline_model": {
+            "_target_": "clearml_yolo.application.contracts.ModelRef",
+            "source": "clearml",
+            "task_id": null,
+            "project_name": null,
+            "task_name": null,
+            "tags": [
+              "prod"
+            ],
+            "weights": null,
+            "thresholds": null,
+            "label": null,
+            "backend": null,
+            "preset": null,
+            "source_dir": null,
+            "class_names": null,
+            "preprocessing": null
+          },
+          "q": 0.05,
+          "bootstrap_iterations": 10000,
+          "seed": 0
+        },
+        "report": {
+          "report_config_path": null
+        },
+        "clearml": {
+          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
+          "project_name": "clearml-yolo",
+          "task_name": "yolo-run",
+          "task_type": "training",
+          "tags": 3,
+          "output_uri": true
+        },
+        "ground_truth": "truth.csv",
+        "splits": [
+          "train",
+          "val",
+          "test"
+        ],
+        "dataset_format": "${cy_dataset_format:${model.backend}}",
+        "dataset_cache_dir": null,
+        "weights": null,
+        "model_label": null,
+        "run_id": null,
+        "run_dir": null,
+        "skip_train": "perhaps",
+        "skip_predict": false,
+        "skip_metrics": false,
+        "skip_report": false,
+        "skip_compare": false,
+        "fiftyone": {
+          "_target_": "clearml_yolo.core.publication.FiftyOneConfig",
+          "enabled": true,
+          "preflight_timeout_seconds": 60.0,
+          "publish_timeout_seconds": 900.0,
+          "lock_timeout_seconds": 30.0,
+          "dataset_prefix": "clearml-yolo"
+        },
         "model": {
           "backend": "ultralytics",
-          "preset": "default",
-          "source_dir": null,
-          "train": {
-            "device": null,
-            "epochs": 100,
-            "batch": 4,
-            "imgsz": 640,
-            "workers": 4,
-            "lr": 0.0001,
-            "weight_decay": 0.0001,
-            "seed": 0,
-            "pretrained": true,
-            "weights": null,
-            "backbone_weights": null,
-            "amp": true,
-            "grad_accum_steps": 1,
-            "use_ema": true,
-            "augmentation": null
-          },
-          "predict": {
-            "device": null,
-            "batch": 1,
-            "imgsz": null,
-            "conf": 0.001,
-            "iou": 0.7,
-            "max_det": 300,
-            "half": false
-          }
+          "preset": "default"
         },
         "ultralytics": {
           "task": "detect",
@@ -2414,86 +1861,6 @@
           "show_conf": "${ultralytics.show_conf}",
           "show_boxes": true,
           "line_width": null
-        },
-        "transforms": {
-          "mode": "native",
-          "pipeline_file": null,
-          "snapshot": null
-        },
-        "metrics": {
-          "evaluation": {
-            "_target_": "clearml_yolo.core.evaluation.models.EvaluationConfig",
-            "iou_threshold": 0.5,
-            "matching_strategy": "iou_prior",
-            "ap_method": "interp",
-            "confidence_optimization": "per_class",
-            "skip_cohen_kappa": true,
-            "preprocess": false,
-            "preprocess_preds_conf_threshold": null,
-            "preprocess_preds_nms_containment_threshold": null,
-            "preprocess_preds_nms_iou_threshold": null,
-            "backend": null
-          },
-          "calibration_split": "val"
-        },
-        "compare": {
-          "baseline_model": {
-            "_target_": "clearml_yolo.application.contracts.ModelRef",
-            "source": "clearml",
-            "task_id": null,
-            "project_name": null,
-            "task_name": null,
-            "tags": [
-              "prod"
-            ],
-            "weights": null,
-            "thresholds": null,
-            "label": null,
-            "backend": null,
-            "preset": null,
-            "source_dir": null,
-            "class_names": null,
-            "preprocessing": null
-          },
-          "q": 0.05,
-          "bootstrap_iterations": 10000,
-          "seed": 0
-        },
-        "report": {
-          "report_config_path": null
-        },
-        "clearml": {
-          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
-          "project_name": "clearml-yolo",
-          "task_name": "yolo-run",
-          "task_type": "training",
-          "tags": 3,
-          "output_uri": true
-        },
-        "ground_truth": "truth.csv",
-        "splits": [
-          "train",
-          "val",
-          "test"
-        ],
-        "dataset_format": "ndjson",
-        "dataset_cache_dir": null,
-        "weights": null,
-        "model_label": null,
-        "run_id": null,
-        "run_dir": null,
-        "skip_train": "perhaps",
-        "skip_predict": false,
-        "skip_metrics": false,
-        "skip_report": false,
-        "skip_compare": false,
-        "fiftyone": {
-          "_target_": "clearml_yolo.core.publication.FiftyOneConfig",
-          "enabled": true,
-          "preflight_timeout_seconds": 60.0,
-          "publish_timeout_seconds": 900.0,
-          "lock_timeout_seconds": 30.0,
-          "dataset_prefix": "clearml-yolo"
         }
       }
     },
@@ -2505,36 +1872,33 @@
         "ultralytics_predict.imgsz=[640,960]"
       ],
       "values": {
+        "weights": null,
+        "model_label": null,
+        "ground_truth": {
+          "dataset_id": "demo"
+        },
+        "output": null,
+        "splits": null,
+        "image_name": "name",
+        "clearml": {
+          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
+          "project_name": "clearml-yolo",
+          "task_name": "yolo-run",
+          "task_type": "training",
+          "tags": [],
+          "output_uri": true
+        },
+        "fiftyone": {
+          "_target_": "clearml_yolo.core.publication.FiftyOneConfig",
+          "enabled": true,
+          "preflight_timeout_seconds": 60.0,
+          "publish_timeout_seconds": 900.0,
+          "lock_timeout_seconds": 30.0,
+          "dataset_prefix": "clearml-yolo"
+        },
         "model": {
           "backend": "ultralytics",
-          "preset": "default",
-          "source_dir": null,
-          "train": {
-            "device": null,
-            "epochs": 100,
-            "batch": 4,
-            "imgsz": 640,
-            "workers": 4,
-            "lr": 0.0001,
-            "weight_decay": 0.0001,
-            "seed": 0,
-            "pretrained": true,
-            "weights": null,
-            "backbone_weights": null,
-            "amp": true,
-            "grad_accum_steps": 1,
-            "use_ema": true,
-            "augmentation": null
-          },
-          "predict": {
-            "device": null,
-            "batch": 1,
-            "imgsz": null,
-            "conf": 0.001,
-            "iou": 0.7,
-            "max_det": 300,
-            "half": false
-          }
+          "preset": "default"
         },
         "ultralytics": {
           "task": "detect",
@@ -2658,30 +2022,6 @@
           "show_conf": "${ultralytics.show_conf}",
           "show_boxes": true,
           "line_width": null
-        },
-        "weights": null,
-        "model_label": null,
-        "ground_truth": {
-          "dataset_id": "demo"
-        },
-        "output": null,
-        "splits": null,
-        "image_name": "name",
-        "clearml": {
-          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
-          "project_name": "clearml-yolo",
-          "task_name": "yolo-run",
-          "task_type": "training",
-          "tags": [],
-          "output_uri": true
-        },
-        "fiftyone": {
-          "_target_": "clearml_yolo.core.publication.FiftyOneConfig",
-          "enabled": true,
-          "preflight_timeout_seconds": 60.0,
-          "publish_timeout_seconds": 900.0,
-          "lock_timeout_seconds": 30.0,
-          "dataset_prefix": "clearml-yolo"
         }
       }
     },
@@ -2735,36 +2075,37 @@
         "ground_truth": "???",
         "output_dir": null,
         "split": "test",
+        "inference": {
+          "reuse_existing": false,
+          "image_name": "name"
+        },
+        "q": 0.05,
+        "bootstrap_iterations": 10000,
+        "seed": 0,
+        "evaluation": {
+          "_target_": "clearml_yolo.core.evaluation.models.EvaluationConfig",
+          "iou_threshold": 0.5,
+          "matching_strategy": "iou_prior",
+          "ap_method": "interp",
+          "confidence_optimization": "per_class",
+          "skip_cohen_kappa": true,
+          "preprocess": false,
+          "preprocess_preds_conf_threshold": null,
+          "preprocess_preds_nms_containment_threshold": null,
+          "preprocess_preds_nms_iou_threshold": null,
+          "backend": null
+        },
+        "clearml": {
+          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
+          "project_name": "clearml-yolo",
+          "task_name": "yolo-run",
+          "task_type": "training",
+          "tags": [],
+          "output_uri": true
+        },
         "model": {
           "backend": "ultralytics",
-          "preset": "default",
-          "source_dir": null,
-          "train": {
-            "device": null,
-            "epochs": 100,
-            "batch": 4,
-            "imgsz": 640,
-            "workers": 4,
-            "lr": 0.0001,
-            "weight_decay": 0.0001,
-            "seed": 0,
-            "pretrained": true,
-            "weights": null,
-            "backbone_weights": null,
-            "amp": true,
-            "grad_accum_steps": 1,
-            "use_ema": true,
-            "augmentation": null
-          },
-          "predict": {
-            "device": null,
-            "batch": 1,
-            "imgsz": null,
-            "conf": 0.001,
-            "iou": 0.7,
-            "max_det": 300,
-            "half": false
-          }
+          "preset": "default"
         },
         "ultralytics": {
           "task": "detect",
@@ -2885,34 +2226,6 @@
           "show_conf": "${ultralytics.show_conf}",
           "show_boxes": true,
           "line_width": null
-        },
-        "inference": {
-          "reuse_existing": false,
-          "image_name": "name"
-        },
-        "q": 0.05,
-        "bootstrap_iterations": 10000,
-        "seed": 0,
-        "evaluation": {
-          "_target_": "clearml_yolo.core.evaluation.models.EvaluationConfig",
-          "iou_threshold": 0.5,
-          "matching_strategy": "iou_prior",
-          "ap_method": "interp",
-          "confidence_optimization": "per_class",
-          "skip_cohen_kappa": true,
-          "preprocess": false,
-          "preprocess_preds_conf_threshold": null,
-          "preprocess_preds_nms_containment_threshold": null,
-          "preprocess_preds_nms_iou_threshold": null,
-          "backend": null
-        },
-        "clearml": {
-          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
-          "project_name": "clearml-yolo",
-          "task_name": "yolo-run",
-          "task_type": "training",
-          "tags": [],
-          "output_uri": true
         }
       }
     },
@@ -2924,36 +2237,28 @@
         "ultralytics.batch=null"
       ],
       "values": {
+        "transforms": {
+          "mode": "native",
+          "pipeline_file": null,
+          "snapshot": null
+        },
+        "clearml": {
+          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
+          "project_name": "clearml-yolo",
+          "task_name": "yolo-run",
+          "task_type": "training",
+          "tags": [],
+          "output_uri": true
+        },
+        "ground_truth": "truth.csv",
+        "dataset_format": "${cy_dataset_format:${model.backend}}",
+        "dataset_cache_dir": null,
+        "required_splits": null,
         "model": {
           "backend": "ultralytics",
           "preset": "default",
-          "source_dir": null,
           "train": {
-            "device": null,
-            "epochs": 100,
-            "batch": 4,
-            "imgsz": 640,
-            "workers": 4,
-            "lr": 0.0001,
-            "weight_decay": 0.0001,
-            "seed": 0,
-            "pretrained": true,
-            "weights": null,
-            "backbone_weights": null,
-            "amp": true,
-            "grad_accum_steps": 1,
-            "use_ema": true,
-            "augmentation": null,
             "extra_setting": true
-          },
-          "predict": {
-            "device": null,
-            "batch": 1,
-            "imgsz": null,
-            "conf": 0.001,
-            "iou": 0.7,
-            "max_det": 300,
-            "half": false
           }
         },
         "ultralytics": {
@@ -3075,24 +2380,7 @@
           "show_conf": "${ultralytics.show_conf}",
           "show_boxes": true,
           "line_width": null
-        },
-        "transforms": {
-          "mode": "native",
-          "pipeline_file": null,
-          "snapshot": null
-        },
-        "clearml": {
-          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
-          "project_name": "clearml-yolo",
-          "task_name": "yolo-run",
-          "task_type": "training",
-          "tags": [],
-          "output_uri": true
-        },
-        "ground_truth": "truth.csv",
-        "dataset_format": "ndjson",
-        "dataset_cache_dir": null,
-        "required_splits": null
+        }
       }
     },
     {
@@ -3104,10 +2392,26 @@
         "transforms.pipeline_file=custom.yaml"
       ],
       "values": {
+        "transforms": {
+          "mode": "albumentations",
+          "pipeline_file": "custom.yaml",
+          "snapshot": null
+        },
+        "clearml": {
+          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
+          "project_name": "clearml-yolo",
+          "task_name": "yolo-run",
+          "task_type": "training",
+          "tags": [],
+          "output_uri": true
+        },
+        "ground_truth": "???",
+        "dataset_format": "${cy_dataset_format:${model.backend}}",
+        "dataset_cache_dir": null,
+        "required_splits": null,
         "model": {
           "backend": "rfdetr",
           "preset": "small",
-          "source_dir": null,
           "train": {
             "device": null,
             "epochs": 100,
@@ -3119,7 +2423,6 @@
             "seed": 0,
             "pretrained": true,
             "weights": null,
-            "backbone_weights": null,
             "amp": true,
             "grad_accum_steps": 1,
             "use_ema": true,
@@ -3135,148 +2438,9 @@
             "batch": 1,
             "imgsz": null,
             "conf": 0.001,
-            "iou": 0.7,
-            "max_det": 300,
-            "half": false
+            "max_det": 300
           }
-        },
-        "ultralytics": {
-          "task": "detect",
-          "mode": "train",
-          "model": "yolo11n.pt",
-          "data": null,
-          "epochs": 100,
-          "time": null,
-          "patience": 100,
-          "batch": 16,
-          "imgsz": 960,
-          "save": true,
-          "save_period": -1,
-          "cache": false,
-          "device": null,
-          "workers": 8,
-          "project": null,
-          "name": null,
-          "exist_ok": false,
-          "pretrained": true,
-          "cls_remap": true,
-          "optimizer": "auto",
-          "verbose": true,
-          "seed": 0,
-          "deterministic": true,
-          "single_cls": false,
-          "rect": false,
-          "cos_lr": false,
-          "close_mosaic": 10,
-          "resume": false,
-          "amp": true,
-          "fraction": 1.0,
-          "profile": false,
-          "freeze": null,
-          "multi_scale": 0.0,
-          "compile": true,
-          "channels_last": null,
-          "val": true,
-          "split": "val",
-          "save_json": false,
-          "conf": null,
-          "iou": 0.7,
-          "max_det": 300,
-          "quantize": null,
-          "plots": true,
-          "nms": true,
-          "visualize": false,
-          "augment": false,
-          "agnostic_nms": false,
-          "classes": null,
-          "save_txt": false,
-          "save_conf": false,
-          "show_labels": true,
-          "show_conf": true,
-          "lr0": 0.01,
-          "lrf": 0.01,
-          "momentum": 0.937,
-          "weight_decay": 0.0005,
-          "warmup_epochs": 3.0,
-          "warmup_momentum": 0.8,
-          "warmup_bias_lr": 0.1,
-          "distill_model": null,
-          "dis": 6.0,
-          "box": 7.5,
-          "cls": 0.5,
-          "cls_pw": 0.0,
-          "dfl": 1.5,
-          "nbs": 64,
-          "hsv_h": 0.015,
-          "hsv_s": 0.7,
-          "hsv_v": 0.4,
-          "degrees": 0.0,
-          "translate": 0.1,
-          "scale": 0.5,
-          "shear": 0.0,
-          "perspective": 0.0,
-          "flipud": 0.0,
-          "fliplr": 0.5,
-          "bgr": 0.0,
-          "mosaic": 1.0,
-          "mixup": 0.0,
-          "cutmix": 0.0
-        },
-        "ultralytics_predict": {
-          "task": "${ultralytics.task}",
-          "mode": "predict",
-          "model": null,
-          "data": "${ultralytics.data}",
-          "batch": 1,
-          "imgsz": "${ultralytics.imgsz}",
-          "save": false,
-          "device": [
-            -1
-          ],
-          "project": null,
-          "name": null,
-          "exist_ok": "${ultralytics.exist_ok}",
-          "verbose": false,
-          "rect": true,
-          "compile": "${ultralytics.compile}",
-          "channels_last": "${ultralytics.channels_last}",
-          "conf": 0.001,
-          "iou": "${ultralytics.iou}",
-          "max_det": "${ultralytics.max_det}",
-          "quantize": "${ultralytics.quantize}",
-          "dnn": false,
-          "nms": "${ultralytics.nms}",
-          "source": null,
-          "visualize": "${ultralytics.visualize}",
-          "augment": "${ultralytics.augment}",
-          "agnostic_nms": "${ultralytics.agnostic_nms}",
-          "classes": "${ultralytics.classes}",
-          "show": false,
-          "save_txt": "${ultralytics.save_txt}",
-          "save_conf": "${ultralytics.save_conf}",
-          "save_crop": false,
-          "show_labels": "${ultralytics.show_labels}",
-          "show_conf": "${ultralytics.show_conf}",
-          "show_boxes": true,
-          "line_width": null
-        },
-        "transforms": {
-          "mode": "albumentations",
-          "pipeline_file": "custom.yaml",
-          "snapshot": null
-        },
-        "clearml": {
-          "_target_": "clearml_yolo.application.contracts.ClearMLConfig",
-          "project_name": "clearml-yolo",
-          "task_name": "yolo-run",
-          "task_type": "training",
-          "tags": [],
-          "output_uri": true
-        },
-        "ground_truth": "???",
-        "dataset_format": "ndjson",
-        "dataset_cache_dir": null,
-        "required_splits": null
+        }
       }
     }
   ],

@@ -477,8 +477,8 @@ class ModelConfig(BaseModel):
     train: TrainSettings = Field(
         default_factory=TrainSettings,
         description=(
-            "Параметры обучения не-YOLO детекторов. Для Ultralytics оставьте "
-            "значения по умолчанию и настройте ultralytics."
+            "Параметры обучения нативных детекторов. Для Ultralytics укажите "
+            "настройки в группе ultralytics и удалите model.train."
         ),
         examples=[{"epochs": 10}],
         json_schema_extra={
@@ -499,6 +499,17 @@ class ModelConfig(BaseModel):
             "classification": "input",
         },
     )
+
+    def public_recipe(self) -> dict[str, Any]:
+        """Serialize only the controls that the selected backend exposes to users."""
+        values = self.model_dump(mode="json")
+        for path in inactive_model_paths(self.backend):
+            group, _, field = path.partition(".")
+            if field:
+                del values[group][field]
+            else:
+                del values[group]
+        return values
 
     @model_validator(mode="before")
     @classmethod
@@ -534,6 +545,17 @@ class ModelConfig(BaseModel):
         if self.source_dir is not None and self.backend != "deimv2":
             raise ValueError("source_dir is only supported for DEIMv2")
         return self
+
+
+def inactive_model_paths(backend: str) -> tuple[str, ...]:
+    """Paths owned by the internal runtime record but absent from this public recipe."""
+    if backend == "ultralytics":
+        return ("source_dir", "train", "predict")
+    if backend == "deimv2":
+        return ("train.grad_accum_steps", "predict.iou", "predict.half")
+    if backend == "rfdetr":
+        return ("source_dir", "train.backbone_weights", "predict.iou", "predict.half")
+    return ("source_dir",)
 
 
 def model_preset(selection: str) -> ModelConfig:

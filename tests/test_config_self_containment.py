@@ -1,5 +1,6 @@
 """Exported trees carry application defaults without implicit schema matching."""
 
+import re
 import subprocess
 import sys
 import warnings
@@ -61,6 +62,10 @@ def test_every_export_composes_with_packaged_application_defaults_disabled(
             assert "clearml" in exported
             assert "enabled" not in exported.clearml
             if name in NATIVE_COMMANDS:
+                assert ("ultralytics" in exported) == (selection == "ultralytics")
+                assert ("ultralytics_predict" in exported) == (selection == "ultralytics")
+                assert (tmp_path / "ultralytics").exists() == (selection == "ultralytics")
+                assert (tmp_path / "ultralytics_predict").exists() == (selection == "ultralytics")
                 assert exported.model.backend == selection.split("/", maxsplit=1)[0]
             if profile is not None:
                 assert exported.transforms.mode == ("native" if profile == "default" else "albumentations")
@@ -70,11 +75,10 @@ def test_every_export_composes_with_packaged_application_defaults_disabled(
 @pytest.mark.parametrize("selection", ["ultralytics", "rfdetr/small"])
 def test_legacy_generated_tree_uses_packaged_base_without_rewriting(tmp_path: Path, selection: str) -> None:
     dump_config_tree(tmp_path, command="cy-train", model=selection)
-    # These files were absent from the preceding exporter. Its wrapper and full
-    # group documents are unchanged, so removing only the additions gives its tree.
+    # A saved wrapper can inherit a packaged command base and override its model.
     (tmp_path / "train.yaml").unlink()
-    (tmp_path / "ultralytics/_defaults.yaml").unlink()
-    (tmp_path / "ultralytics_predict/_defaults.yaml").unlink()
+    wrapper = tmp_path / "cy-train.yaml"
+    wrapper.write_text(f"defaults: [train, {{override /model: {selection}}}, _self_]\n", encoding="utf-8")
     if selection == "ultralytics":
         (tmp_path / "model/ultralytics.yaml").unlink()
         group = tmp_path / "ultralytics/default.yaml"
@@ -95,6 +99,8 @@ def test_legacy_generated_tree_uses_packaged_base_without_rewriting(tmp_path: Pa
         config = compose(config_name="cy-train", overrides=["ground_truth=truth.csv"])
     assert config.ground_truth == "truth.csv"
     assert (config.ultralytics if selection == "ultralytics" else config.model.train).epochs == 17
+    if selection == "ultralytics":
+        assert config.ultralytics.task == config.ultralytics_predict.task == "detect"
     assert {path: path.read_bytes() for path in tmp_path.rglob("*.yaml")} == original
 
 
@@ -172,4 +178,21 @@ def test_pipeline_validation_rejects_invalid_fiftyone_field(tmp_path: Path) -> N
     with initialize_config_dir(config_dir=str(tmp_path), version_base="1.3"):
         config = compose(config_name="cy", overrides=["ground_truth=truth.csv", "fiftyone.enabled=perhaps"])
     with pytest.raises(ValueError, match="enabled"):
+        validate_pipeline_configuration(config)
+
+
+@pytest.mark.parametrize(
+    ("selection", "override", "path"),
+    [
+        ("rfdetr/nano", "+ultralytics={epochs:100}", "ultralytics.epochs"),
+        ("ultralytics", "+ultralytics.tile=false", "ultralytics.tile"),
+    ],
+)
+def test_pipeline_admission_checks_raw_recipe_before_projection(
+    tmp_path: Path, selection: str, override: str, path: str
+) -> None:
+    dump_config_tree(tmp_path, model=selection)
+    with initialize_config_dir(config_dir=str(tmp_path), version_base="1.3"):
+        config = compose(config_name="cy", overrides=["ground_truth=truth.csv", override])
+    with pytest.raises(ValueError, match=re.escape(path)):
         validate_pipeline_configuration(config)

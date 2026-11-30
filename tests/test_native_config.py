@@ -278,7 +278,8 @@ def test_generated_examples_pin_nms_iou_under_tiling_template(monkeypatch: pytes
     assert training["iou"] == 0.7
     assert prediction["iou"] == "${ultralytics.iou}"
     assert {"tile", "tile_overlap"}.isdisjoint(training.keys() | prediction.keys())
-    assert "# tile: False #" in training_text
+    inactive = training_text.split("# Inactive settings for this group", 1)[1]
+    assert "# tile: False #" in inactive
     with initialize_config_dir(config_dir=str(tmp_path), version_base="1.3"):
         config = compose(config_name="cy")
     resolved = OmegaConf.to_container(config.ultralytics_predict, resolve=True)
@@ -289,12 +290,12 @@ def test_generated_examples_pin_nms_iou_under_tiling_template(monkeypatch: pytes
 
 
 @pytest.mark.parametrize(("saved", "installed"), [("old", "new"), ("new", "old")])
-def test_detector_preflight_accepts_unchanged_yolo_groups_across_template_change(
+def test_detector_preflight_rejects_saved_yolo_groups_across_template_change(
     monkeypatch: pytest.MonkeyPatch, saved: _Layout, installed: _Layout
 ) -> None:
     from hydra import compose, initialize_config_module
     from hydra_zen import store
-    from omegaconf import OmegaConf
+    from omegaconf import open_dict
 
     import clearml_yolo.entrypoints.hydra.configs  # noqa: F401 - registers the Hydra configurations
     from clearml_yolo.adapters.yolo.config import prediction_defaults
@@ -305,10 +306,12 @@ def test_detector_preflight_accepts_unchanged_yolo_groups_across_template_change
     with initialize_config_module(config_module="hydra_zen.wrapper", version_base="1.3"):
         config = compose(config_name="train", overrides=["model=deimv2/s", "ground_truth=truth.csv"])
     training, _ = _saved_groups(monkeypatch, saved)
-    config.ultralytics = OmegaConf.create(training)
-    config.ultralytics_predict = OmegaConf.create(prediction_defaults())
+    with open_dict(config):
+        config.ultralytics = training
+        config.ultralytics_predict = prediction_defaults()
     _install_template(monkeypatch, installed)
-    validate_wrapper_keys(config, train)
+    with pytest.raises(ValueError, match=r"ultralytics.*deimv2/s|deimv2/s.*ultralytics"):
+        validate_wrapper_keys(config, train)
 
 
 def test_real_native_prediction_records_renderable_arguments_with_the_pinned_nms_iou(tmp_path: Path) -> None:
@@ -342,3 +345,49 @@ def test_an_unclassified_upstream_key_is_refused(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(native_config, "native_template", lambda: template)
     with pytest.raises(ValueError, match=r"^Unclassified Ultralytics parameters: \['brand_new_key'\]$"):
         native_config.native_defaults()
+
+
+@pytest.mark.parametrize(
+    ("override", "path"),
+    [
+        ("+ultralytics.tile=false", "ultralytics.tile"),
+        ("++ultralytics_predict.epochs=100", "ultralytics_predict.epochs"),
+        ("+ultralytics_predict.unknown=null", "ultralytics_predict.unknown"),
+    ],
+)
+def test_prediction_rejects_keys_outside_the_owning_group(override: str, path: str) -> None:
+    from hydra import compose, initialize_config_module
+    from hydra_zen import store
+
+    import clearml_yolo.entrypoints.hydra.configs  # noqa: F401 - registers the Hydra configurations
+    from clearml_yolo.application.use_cases.predict import predict
+    from clearml_yolo.entrypoints.hydra.validation import validate_wrapper_keys
+
+    store.add_to_hydra_store(overwrite_ok=True)
+    with initialize_config_module(config_module="hydra_zen.wrapper", version_base="1.3"):
+        config = compose(config_name="predict", overrides=[override])
+    with pytest.raises(ValueError, match="ultralytics") as error:
+        validate_wrapper_keys(config, predict)
+    assert path in str(error.value)
+
+
+def test_prediction_loads_training_recipe_and_inherits_shared_settings(tmp_path: Path) -> None:
+    from hydra import compose, initialize_config_dir
+
+    from clearml_yolo.application.use_cases.predict import predict
+    from clearml_yolo.entrypoints.hydra.config_tree import dump_config_tree
+    from clearml_yolo.entrypoints.hydra.validation import validate_wrapper_keys
+
+    group_file = tmp_path / "ultralytics_predict/default.yaml"
+    dump_config_tree(tmp_path, command="cy-predict")
+    with initialize_config_dir(config_dir=str(tmp_path), version_base="1.3"):
+        config = compose(config_name="cy-predict", overrides=["ultralytics.epochs=100", "ultralytics.imgsz=640"])
+    validate_wrapper_keys(config, predict)
+    assert config.ultralytics_predict.imgsz == 640
+    text = group_file.read_text()
+    assert "epochs" not in yaml.safe_load(text)
+    group_file.write_text(text.replace("# epochs:", "epochs:", 1))
+    with initialize_config_dir(config_dir=str(tmp_path), version_base="1.3"):
+        config = compose(config_name="cy-predict")
+    with pytest.raises(ValueError, match=r"ultralytics_predict\.epochs"):
+        validate_wrapper_keys(config, predict)

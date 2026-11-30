@@ -30,7 +30,7 @@ cy-train --cfg job model=rfdetr/nano
 | --- | --- | --- |
 | `backend` | `ultralytics` | Семейство: `ultralytics`, `deimv2`, `rfdetr`, `fasterrcnn`, `fcos`. Задаётся выбором `model=...`. |
 | `preset` | `default` | Архитектура внутри семейства, из таблицы ниже. Определяет `model.train.imgsz` по умолчанию. Для `ultralytics` единственный preset — `default`. |
-| `source_dir` | `null` | Только DEIMv2: каталог с исходниками DEIMv2 нужной ревизии. `null` — CY сам скачивает и распаковывает утверждённую ревизию. Для других семейств любое значение отклоняется: `source_dir is only supported for DEIMv2`. |
+| `source_dir` | `null` | Только DEIMv2: каталог с исходниками DEIMv2 нужной ревизии. `null` — CY сам скачивает и распаковывает утверждённую ревизию. Для других семейств удалите ключ целиком, даже если он равен `null`. |
 | `train` | см. ниже | Параметры обучения, таблица `model.train`. |
 | `predict` | см. ниже | Параметры предсказания, таблица `model.predict`. |
 
@@ -69,19 +69,19 @@ cy-train --cfg job model=rfdetr/nano
 
 ## Ultralytics YOLO: настройки в других группах
 
-При `model=ultralytics` ключи `model.train` и `model.predict` не действуют. Обучение настраивается в группе [`ultralytics`](ultralytics.md), предсказание — в [`ultralytics_predict`](ultralytics-predict.md). Изменённый ключ не в той группе останавливает команду до запуска:
+При `model=ultralytics` ключи `model.train` и `model.predict` не действуют. Обучение настраивается в группе [`ultralytics`](ultralytics.md), предсказание — в [`ultralytics_predict`](ultralytics-predict.md). Даже значение по умолчанию в чужой группе останавливает команду до создания задачи. Например, при загрузке YAML с `model.train.epochs: 100` для YOLO:
 
 ```text
-ValueError: Changed model.train settings ['epochs'] are inactive for ultralytics; use ultralytics instead
+ValueError: model.train.epochs is inactive for ultralytics
 ```
 
-И наоборот, для других семейств изменения в группах `ultralytics` и `ultralytics_predict` отклоняются:
+Для других семейств обе группы YOLO должны отсутствовать. Пустая группа (`{}` или `null`) также вызовет ошибку. Например, для FCOS с настройкой `ultralytics.epochs`:
 
 ```text
-ValueError: Changed ultralytics settings ['epochs'] are inactive for fcos/swin_tiny; use model.train instead
+ValueError: ultralytics.epochs is inactive for fcos/swin_tiny; use model.train instead
 ```
 
-Аналогичное сообщение с `model.predict` / `ultralytics_predict` выдаётся для параметров предсказания.
+Конфигурацию выбранного семейства можно использовать в разных командах. Например, файл FCOS с `model.train.epochs=100` подходит и для `cy-predict`: команда использует настройки `model.predict`.
 
 ## `model.train`
 
@@ -99,9 +99,9 @@ ValueError: Changed ultralytics settings ['epochs'] are inactive for fcos/swin_t
 | `seed` | `0` | Целочисленный seed обучения и аугментации. |
 | `pretrained` | `true` | Начинать с предобученных весов (см. «Как выбираются веса»). При `false` CY не скачивает предобученные веса. Явно заданные веса используются. |
 | `weights` | `null` | Локальный checkpoint для дообучения. Если задан, автоматическая подготовка весов не выполняется. Файл должен существовать. |
-| `backbone_weights` | `null` | Локальные веса backbone для DEIMv2, Faster R-CNN и FCOS. RF-DETR их не принимает: `RF-DETR backbone_weights is unsupported; use model.train.weights`. |
+| `backbone_weights` | `null` | Локальные веса backbone для DEIMv2, Faster R-CNN и FCOS. Для RF-DETR используйте `weights` и опустите `backbone_weights`, в том числе при `null`. |
 | `amp` | `true` | Смешанная точность. У DEIMv2, Faster R-CNN и FCOS включается только на CUDA. |
-| `grad_accum_steps` | `1` | Число шагов накопления градиента, больше 0. DEIMv2 принимает только `1`: `DEIMv2 native grad_accum_steps other than 1 is unsupported`. |
+| `grad_accum_steps` | `1` | Число шагов накопления градиента, больше 0. Для DEIMv2 шаг фиксирован, поэтому ключ должен отсутствовать. |
 | `use_ema` | `true` | Экспоненциальное усреднение весов (EMA). |
 | `augmentation` | `null` | Отключаемые встроенные аугментации семейства. Заполняется автоматически при `transforms=albumentations`, см. [группу `transforms`](transforms.md). При профиле ([transforms profile](../../GLOSSARY.md#transforms-profile)) `default` должно быть `null`, иначе: `model.train.augmentation requires transforms=albumentations`. |
 
@@ -115,11 +115,11 @@ ValueError: Changed ultralytics settings ['epochs'] are inactive for fcos/swin_t
 | `batch` | `1` | Число изображений в batch, целое больше 0. |
 | `imgsz` | `null` | Размер входа; `null` — размер, записанный в checkpoint при обучении. RF-DETR: целое, кратное 32. DEIMv2: стороны кратны 32 и не меньше 128. |
 | `conf` | `0.001` | Порог уверенности (confidence threshold) сохраняемых детекций, от 0 до 1. Низкий порог оставляет запас для последующего выбора порога по метрикам. |
-| `iou` | `0.7` | Порог IoU подавления пересекающихся рамок (bounding box), больше 0 и не больше 1. Faster R-CNN и FCOS используют его для NMS. DEIMv2 и RF-DETR принимают только `0.7`. |
+| `iou` | `0.7` | Порог IoU подавления пересекающихся рамок (bounding box), больше 0 и не больше 1. Faster R-CNN и FCOS используют его для NMS. Для DEIMv2 и RF-DETR ключ должен отсутствовать. |
 | `max_det` | `300` | Максимум детекций на изображение, целое больше 0. |
-| `half` | `false` | FP16 при предсказании. Faster R-CNN и FCOS: только на CUDA (`Torchvision half inference requires CUDA`). DEIMv2 и RF-DETR принимают только `false`. |
+| `half` | `false` | FP16 при предсказании. Faster R-CNN и FCOS: только на CUDA (`Torchvision half inference requires CUDA`). Для DEIMv2 и RF-DETR ключ должен отсутствовать. |
 
-Для DEIMv2 и RF-DETR другие значения `iou` и `half` останавливают предсказание: `DEIMv2 nondefault iou and half controls are unsupported` (для RF-DETR — `RF-DETR nondefault iou and half controls are unsupported`).
+Значение `model.predict.iou=0.7` допустимо для Faster R-CNN и FCOS. В конфигурации RF-DETR тот же ключ вызовет ошибку, например `model.predict.iou is inactive for rfdetr/small`. Уберите его из YAML или командной строки.
 
 Файл весов для предсказания задаётся не в группе `model`, а ключом `weights` команды, например [`cy-predict`](../commands/cy-predict.md). Checkpoint семейств DEIMv2, RF-DETR, Faster R-CNN и FCOS хранит описание модели ([checkpoint descriptor](../../GLOSSARY.md#checkpoint-descriptor)) с семейством и preset, с которыми он обучен. Выбор `model=` должен им соответствовать, иначе команда останавливается: `Explicit model selection disagrees with the checkpoint descriptor`.
 

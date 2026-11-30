@@ -23,15 +23,18 @@ def _launches(tmp_path: Path, arguments: list[str], *, command: str = "pipeline"
 import json
 import sys
 from clearml_yolo.entrypoints.hydra import common
+from clearml_yolo.application.use_cases.pipeline import run_pipeline
+from clearml_yolo.application.use_cases.train import train
+workflow = train if COMMAND == "train" else run_pipeline
 def record(name, config, function):
     print('TASK_TAGS:' + json.dumps(list(config.clearml.tags)), flush=True)
 common.execute_owned = record
 arguments = sys.argv[1:]
 for _ in range(2):
     sys.argv = ['test-launch', *arguments]
-    common.launch(COMMAND, lambda: None)
+    common.launch(COMMAND, workflow)
 sys.argv = ['test-launch', 'ground_truth=input.csv', 'clearml.tags=[single]']
-common.launch(COMMAND, lambda: None)
+common.launch(COMMAND, workflow)
 """.replace("COMMAND", repr(command))
     result = subprocess.run(  # noqa: S603 - real Hydra with a recording execution boundary
         [sys.executable, "-c", script, *arguments],

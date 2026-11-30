@@ -33,7 +33,7 @@ cy-val [--config-dir configs] [ключ=значение ...]
 | Ключ | По умолчанию | Описание |
 | --- | --- | --- |
 | `model` | `ultralytics` | Семейство моделей ([detector family](../../GLOSSARY.md#detector-family)), preset и `model.predict`. См. [группа `model`](../configuration/model.md). |
-| `ultralytics` | см. страницу группы | Источник значений, которые наследует `ultralytics_predict`. См. [группа `ultralytics`](../configuration/ultralytics.md). |
+| `ultralytics` | см. страницу группы | В конфигурации YOLO можно оставить настройки обучения. Предсказание наследует общие значения через `ultralytics_predict`. См. [группа `ultralytics`](../configuration/ultralytics.md). |
 | `ultralytics_predict` | см. страницу группы | Параметры предсказания Ultralytics YOLO. См. [группа `ultralytics_predict`](../configuration/ultralytics-predict.md). |
 | `weights` | `null` | Веса: путь, ID задачи ClearML или `clearml://<ID модели>`. Выбираются так же, как в [`cy-predict`](cy-predict.md#как-выбираются-веса). |
 | `model_label` | `null` | Подпись модели ([model identity](../../GLOSSARY.md#model-identity)), если происхождение модели ([model provenance](../../GLOSSARY.md#model-provenance)) неизвестно, см. [`cy-predict`](cy-predict.md#model_label). |

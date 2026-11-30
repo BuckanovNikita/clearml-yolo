@@ -25,6 +25,7 @@ Use the Russian forms in user-facing prose. Keep checkpoint, batch size, split, 
 | <a id="clearml-dataset-reference"></a>ClearML dataset reference | ссылка на ClearML Dataset | Selector for a finalized remote dataset. |
 | <a id="prepared-dataset-copy"></a>Prepared dataset copy | рабочая копия датасета | Cached representation for a native trainer. |
 | <a id="detector-family"></a>Detector family | семейство моделей | Detectors sharing a backend and configuration schema. |
+| <a id="model-recipe"></a>Model recipe | конфигурация модели | The detector family, preset and configurable settings that can be reused across commands for that model. |
 | <a id="model-provenance"></a>Model provenance | происхождение модели | Evidence connecting the checkpoint to its training source. |
 | <a id="checkpoint-descriptor"></a>Checkpoint descriptor | описание модели | Detector family, preset, classes and preprocessing bound to a checkpoint. |
 | <a id="model-identity"></a>Model identity | подпись модели | Model label and source preserved in workbook metadata and footer. |

@@ -122,3 +122,23 @@ def test_worker_resolves_the_allocated_gpu_count_without_replacing_requested_nul
     assert [entry["resolved_per_gpu_batch"] for entry in entries] == [32, 8]
     assert all(entry["fallback"] is False for entry in entries)
     assert all(entry["entry"]["origin"] == "manual" for entry in entries)
+
+
+def test_worker_rejects_mixed_frozen_recipe_and_executes_clean_replacement(tmp_path: Path) -> None:
+    clean = compose_snapshots(
+        ["model=rfdetr/nano", "ground_truth=inputs.csv", "model.train.epochs=100"],
+        ResourceRequest(gpus=1),
+        project_root=tmp_path,
+        command="train",
+    )[0]
+    historical = json.loads(clean.config_json) | {"ultralytics": {"epochs": 100}}
+    mixed = clean.model_copy(update={"config_json": json.dumps(historical)})
+    original = mixed.model_dump_json()
+    with pytest.raises(ValueError, match=r"(?is)(?=.*rfdetr)(?=.*ultralytics)(?=.*resubmit)"):
+        write_execution_config(mixed, 1, tmp_path)
+    assert mixed.model_dump_json() == original
+    emitted = OmegaConf.load(write_execution_config(clean, 1, tmp_path))
+    assert "ultralytics" not in emitted
+    assert "ultralytics_predict" not in emitted
+    assert "source_dir" not in emitted.model
+    assert emitted.model.train.epochs == 100

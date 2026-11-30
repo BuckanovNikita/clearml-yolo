@@ -155,16 +155,18 @@ def test_force_rejects_nonregular_destinations_before_writing(tmp_path: Path, de
         assert not external.exists()
 
 
-def test_upstream_can_be_pasted_unchanged_into_group(tmp_path: Path) -> None:
+def test_full_upstream_template_fails_public_admission(tmp_path: Path) -> None:
     from clearml_yolo.adapters.yolo.config import native_template
+    from clearml_yolo.application.use_cases.pipeline import run_pipeline
     from clearml_yolo.entrypoints.hydra.config_tree import dump_config_tree
+    from clearml_yolo.entrypoints.hydra.validation import validate_wrapper_keys
 
     dump_config_tree(tmp_path)
     (tmp_path / "ultralytics/default.yaml").write_text(native_template())
     with initialize_config_dir(config_dir=str(tmp_path), version_base="1.3"):
         config = compose(config_name="cy", overrides=["ultralytics.imgsz=1280"])
-    assert config.ultralytics_predict.imgsz == 1280
-    assert config.ultralytics_predict.conf == 0.001
+    with pytest.raises(ValueError, match=r"ultralytics\.dropout"):
+        validate_wrapper_keys(config, run_pipeline)
 
 
 def test_group_directory_symlink_is_rejected(tmp_path: Path) -> None:
@@ -310,8 +312,6 @@ def test_selection_writes_only_required_outputs(tmp_path: Path, command: str) ->
     if command in {"cy", "cy-train", "cy-predict", "cy-val", "cy-compare"}:
         expected |= {
             "model/ultralytics.yaml",
-            "ultralytics/_defaults.yaml",
-            "ultralytics_predict/_defaults.yaml",
             "ultralytics/default.yaml",
             "ultralytics_predict/default.yaml",
         }

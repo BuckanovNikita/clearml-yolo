@@ -166,3 +166,40 @@ def test_replay_and_general_use_same_snapshot_without_refetch() -> None:
     replayed["ultralytics"]["device"] = 7
     assert snapshot.canonical == canonical
     assert canonical["ultralytics"]["device"] == 0
+
+
+def test_detector_agent_replay_replaces_local_yolo_recipe_without_editing_record(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from hydra import compose, initialize
+    from hydra_zen import store
+
+    from clearml_yolo.application.use_cases.train import train
+
+    store.add_to_hydra_store(overwrite_ok=True)
+    with initialize(version_base="1.3"):
+        base = compose(config_name="train")
+    model = {"backend": "rfdetr", "preset": "nano", "train": {"epochs": 100}}
+    canonical = {"model": model, "dataset_format": "coco", "ground_truth": "saved.csv", "prepared_dataset": {}}
+    snapshot = session.RemoteReplay("agent-task", deepcopy(canonical), {})
+    monkeypatch.setattr(common, "fetch_remote_replay", lambda: snapshot)
+    common._restore_agent_inputs(base, train)
+    assert "ultralytics" not in base
+    assert "ultralytics_predict" not in base
+    assert "prepared_dataset" not in base
+    assert base.model == model
+    assert snapshot.canonical == canonical
+
+
+def test_mixed_historical_agent_record_rejected_before_task(monkeypatch: pytest.MonkeyPatch) -> None:
+    from clearml_yolo.application.use_cases.train import train
+
+    canonical = {"model": {"backend": "rfdetr", "preset": "nano", "source_dir": None}}
+    snapshot = session.RemoteReplay("agent-task", deepcopy(canonical), {})
+    monkeypatch.setattr(common, "fetch_remote_replay", lambda: snapshot)
+    monkeypatch.setattr(common, "initialize_filesystem", lambda: None)
+    monkeypatch.setattr(common, "invocation", lambda *a, **kw: pytest.fail("mixed replay opened a task"))
+    config = OmegaConf.create({"model": {}, "clearml": {}, "ground_truth": "data.csv"})
+    with pytest.raises(ValueError, match=r"(?is)(?=.*model.source_dir)(?=.*rfdetr)(?=.*clean run)"):
+        common.execute_owned("train", config, train)
+    assert snapshot.canonical == canonical

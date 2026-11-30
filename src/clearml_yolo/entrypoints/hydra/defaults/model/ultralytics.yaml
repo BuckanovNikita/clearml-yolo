@@ -1,4 +1,8 @@
 # @package model
 defaults:
 - /_cy_schemas/model/ultralytics@_here_
+- /_cy_schemas/ultralytics/default@_global_.ultralytics
+- /_cy_schemas/ultralytics_predict/default@_global_.ultralytics_predict
+- /ultralytics@_global_.ultralytics: default
+- /ultralytics_predict@_global_.ultralytics_predict: default
 - _self_

@@ -38,7 +38,7 @@ cy-train [--config-dir configs] [--cfg job] [-m] key=value ...
 | `ultralytics_predict` | группа | Группа [`ultralytics_predict`](../configuration/ultralytics-predict.md). `cy-train` только проверяет её ключи и не предсказывает |
 | `transforms` | `default` | Аугментация (augmentation), группа [`transforms`](../configuration/transforms.md) |
 | `clearml` | группа | Проект, имя, тип и теги задачи ClearML, группа [`clearml`](../configuration/clearml.md) |
-| `dataset_format` | `ndjson` | Формат рабочей копии ([prepared dataset copy](../../GLOSSARY.md#prepared-dataset-copy)) датасета, см. [Датасеты](../formats/datasets.md#dataset_format) |
+| `dataset_format` | YOLO — `ndjson`, остальные — `coco` | Формат рабочей копии ([prepared dataset copy](../../GLOSSARY.md#prepared-dataset-copy)) датасета, см. [Датасеты](../formats/datasets.md#dataset_format) |
 | `dataset_cache_dir` | `null` | Каталог кэша рабочих копий датасета, см. [Датасеты](../formats/datasets.md#dataset_cache_dir). Должен лежать вне `ultralytics.project` |
 | `required_splits` | `null` | Split, в которых должны быть изображения. `train` и `val` требуются всегда; `null` — только они |
 
@@ -88,11 +88,11 @@ cy-train [--config-dir configs] [--cfg job] [-m] key=value ...
 | --- | --- |
 | `Missing mandatory value: ground_truth` | Не задан `ground_truth` |
 | `FileNotFoundError: [Errno 2] No such file or directory: '/workspace/project/data/ground_truth.csv'` | Файла разметки по указанному пути нет. Ошибка появляется после создания задачи ClearML (task), задача получает статус `failed` |
-| `Changed ultralytics settings ['epochs'] are inactive for deimv2/s; use model.train instead` | Для семейства, отличного от Ultralytics, изменён ключ `ultralytics`; задайте его в `model.train` |
+| `ultralytics.epochs is inactive for deimv2/s; use model.train instead` | В конфигурации DEIMv2 есть группа `ultralytics`. Перенесите число эпох в `model.train.epochs` и удалите группу `ultralytics` |
 | `Legacy queue/autogpu controls are removed from direct cy commands. ...` | Заданы `queue`, `autogpu` или `auto_gpu`. Уберите их; постановка в очередь описана в [Очереди](../queue.md) |
 | `Project write destination /etc/x must be contained beneath CY_HOME=/workspace/project; ...` | `ultralytics.project`, `dataset_cache_dir` или другой путь записи вне рабочего каталога ([workspace](../../GLOSSARY.md#workspace)) |
 | `dataset_cache_dir must be outside the run-owned training project` | `dataset_cache_dir` внутри каталога обучения |
-| `Changed model.train settings ['epochs'] are inactive for ultralytics; use ultralytics instead` | Для семейства Ultralytics изменён ключ `model.train`; задайте его в группе `ultralytics` |
+| `model.train.epochs is inactive for ultralytics` | В конфигурации YOLO есть группа `model.train`. Перенесите число эпох в `ultralytics.epochs` и удалите группу `model.train` |
 | `Global training batch must be positive and divisible by GPU count` | Для семейства, отличного от Ultralytics, batch size в `model.train.batch` не делится на число GPU в `model.train.device` |
 | `Unsupported required split(s): foo; expected train, val, or test` | В `required_splits` указан неизвестный split |
 | `Set ultralytics.model explicitly; no training model fallback is provided` | `ultralytics.model` пустой |

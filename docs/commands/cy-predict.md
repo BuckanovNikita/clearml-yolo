@@ -33,7 +33,7 @@ cy-predict [--config-dir configs] [ключ=значение ...]
 | Ключ | По умолчанию | Описание |
 | --- | --- | --- |
 | `model` | `ultralytics` | Семейство моделей ([detector family](../../GLOSSARY.md#detector-family)) и preset, а для семейств, кроме Ultralytics YOLO, — параметры предсказания `model.predict`. См. [группа `model`](../configuration/model.md). |
-| `ultralytics` | см. страницу группы | Параметры обучения Ultralytics. В `cy-predict` нужны только как источник значений, которые `ultralytics_predict` наследует через `${ultralytics.…}`, например `imgsz`. См. [группа `ultralytics`](../configuration/ultralytics.md). |
+| `ultralytics` | см. страницу группы | Можно загрузить ту же конфигурацию YOLO, что и для обучения. `cy-predict` проверяет ключи группы и наследует из неё общие настройки (например `imgsz`) через `${ultralytics.…}`. См. [группа `ultralytics`](../configuration/ultralytics.md). |
 | `ultralytics_predict` | см. страницу группы | Параметры предсказания Ultralytics YOLO. См. [группа `ultralytics_predict`](../configuration/ultralytics-predict.md). |
 | `weights` | `null` | Веса для предсказания: путь к файлу, ID задачи ClearML или ссылка `clearml://<ID модели>`. См. [Как выбираются веса](#как-выбираются-веса). |
 | `model_label` | `null` | Подпись модели ([model identity](../../GLOSSARY.md#model-identity)) в результатах, если происхождение модели ([model provenance](../../GLOSSARY.md#model-provenance)) неизвестно. См. [`model_label`](#model_label). |
@@ -121,13 +121,13 @@ omegaconf.errors.MissingMandatoryValue: Missing mandatory value: ground_truth
 Не задан `ground_truth`. Добавьте `ground_truth=data/ground_truth.csv`.
 
 ```text
-ValueError: Changed model.predict settings ['conf'] are inactive for ultralytics; use ultralytics_predict instead
+ValueError: model.predict.conf is inactive for ultralytics
 ```
 
 Для YOLO параметры предсказания задаются в `ultralytics_predict`, например `ultralytics_predict.conf=0.5`.
 
 ```text
-ValueError: Changed ultralytics_predict settings ['conf'] are inactive for rfdetr/small; use model.predict instead
+ValueError: ultralytics_predict.conf is inactive for rfdetr/small; use model.predict instead
 ```
 
 Для других семейств — наоборот: `model.predict.conf=0.5`.

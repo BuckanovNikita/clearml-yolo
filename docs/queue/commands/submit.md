@@ -117,6 +117,8 @@ Submitted Job 17 · my-run
 
 `Use -m or hydra.mode=MULTIRUN to expand a Hydra sweep` — в переопределении несколько значений через запятую, а sweep не запрошен. Добавьте `-m` после `--`.
 
+`model=fcos/resnet50_fpn: Could not override 'model.source_dir'.` — в sweep по DEIMv2 и FCOS поле `model.source_dir` попало в конфигурацию FCOS. Очередь отклоняет всю постановку даже при значении `null`. Уберите поле из общих параметров или поставьте DEIMv2 отдельно. [Multirun](../../configuration/README.md#multirun)
+
 `--gpus must be a positive integer` — `--gpus 0` или отрицательное число.
 
 `--gpus N exceeds the M GPU(s) on this host` — `--gpus` просит больше GPU, чем есть на хосте: такое задание никогда бы не запустилось. Уменьшите `N` до `M` или меньше.

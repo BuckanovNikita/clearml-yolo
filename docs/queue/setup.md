@@ -157,6 +157,7 @@ Worker выполняет только задания своего пользо�
 
 | Сообщение | Что изменилось |
 | --- | --- |
+| `Incompatible queued configuration` | в снимке сохранились настройки другого семейства, например группа `ultralytics` у RF-DETR. Создайте [конфигурацию выбранной модели](../commands/cy-init-config.md) в новом каталоге, перенесите её активные настройки и поставьте новое задание через `cy-queue submit`. Сохраните старый снимок как историю запуска |
 | `Queued snapshot belongs to a separate CY and cy-queue installation; drain it using the original installation or cancel and resubmit` | снимок создан старой парой пакетов. Завершите работу в прежнем окружении или отмените ожидающее задание и поставьте его заново |
 | `Queued package version changed; resubmit with the current installation` | версия CY |
 | `Queued package identity changed; resubmit with the current installation` | любой установленный пакет, версия Python или файлы CY и `cy-queue` (в том числе правки в editable-установке) |

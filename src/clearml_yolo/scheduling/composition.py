@@ -20,7 +20,6 @@ from pydantic import TypeAdapter, ValidationError
 
 import clearml_yolo.entrypoints.hydra.configs  # noqa: F401 - register shared ConfigStore once
 from clearml_yolo.adapters.storage.filesystem import write_path
-from clearml_yolo.adapters.yolo.config import execution_settings
 from clearml_yolo.application.contracts import ClearMLConfig
 from clearml_yolo.application.use_cases.pipeline import run_pipeline
 from clearml_yolo.application.use_cases.train import train
@@ -32,9 +31,11 @@ from clearml_yolo.entrypoints.hydra.sweeps import (
 )
 from clearml_yolo.entrypoints.hydra.validation import (
     reject_saved_legacy_controls,
+    validate_command_configuration,
     validate_hydra_destinations,
     validate_pipeline_configuration,
     validate_project_destinations,
+    validate_recipe_shape,
     validate_wrapper_keys,
 )
 
@@ -74,6 +75,7 @@ def bind_devices(config: DictConfig, count: int) -> DictConfig:
     """Bind every enabled GPU phase while preserving explicit CPU and native settings."""
     if count < 1:
         raise ValueError("A queue allocation must contain at least one GPU")
+    validate_recipe_shape(config)
     result = deepcopy(config)
     backend = OmegaConf.select(result, "model.backend", default="ultralytics")
     paths = (
@@ -126,8 +128,11 @@ def _validate_train_configuration(config: DictConfig) -> None:
     values = OmegaConf.to_container(config, resolve=True, throw_on_missing=True)
     if not isinstance(values, dict):
         raise TypeError("Train settings must be a mapping")
+    detector = OmegaConf.select(config, "model.backend", default="ultralytics") != "ultralytics"
     for name, parameter in inspect.signature(train).parameters.items():
-        if name == "deps":
+        # Detector settings were validated as model.train/model.predict. Their
+        # translation into workflow argument names belongs to the CY worker.
+        if name == "deps" or (detector and name in {"ultralytics", "ultralytics_predict"}):
             continue
         if name not in values and parameter.default is inspect.Parameter.empty:
             raise ValueError(f"Missing required train setting {name}")
@@ -146,8 +151,6 @@ def _validate_train_configuration(config: DictConfig) -> None:
     if tracking.pop("_target_", target) != target:
         raise ValueError(f"Submission requires the supported configuration target {target}")
     ClearMLConfig.model_validate(tracking)
-    if OmegaConf.select(config, "model.backend", default="ultralytics") == "ultralytics":
-        execution_settings(dict(config.ultralytics), "train")
 
 
 def _resolved(
@@ -172,6 +175,8 @@ def _resolved(
                 config.hydra.run.dir = str(Path(config.hydra.sweep.dir) / config.hydra.sweep.subdir)
             config.hydra.runtime.output_dir = config.hydra.run.dir
         HydraConfig.instance().set_config(config)
+        validate_recipe_shape(config)
+        _validate_devices(config, task_overrides(config))
         if multirun_tag is not None:
             # Explicit tags may reference hydra:job.num or another job-local value.
             tag_multirun_job(config, multirun_tag)
@@ -206,6 +211,7 @@ def _resolved(
             validate_pipeline_configuration(application)
         else:
             _validate_train_configuration(application)
+        validate_command_configuration(application, run_pipeline if command == "pipeline" else train)
         values = OmegaConf.to_container(application, resolve=True, throw_on_missing=True)
         if not isinstance(values, dict):
             raise TypeError("Command configuration must be a mapping")
@@ -244,10 +250,10 @@ def compose_launches(
     )
     launches: list[LaunchDescription] = []
     with context, _mandatory_settings():
-        multirun, jobs = compose_jobs(options.config_name, overrides, multirun=options.multirun)
+        sweep, jobs = compose_jobs(options.config_name, overrides, multirun=options.multirun)
+        multirun = sweep is not None
         multirun_tag = new_multirun_tag() if multirun else None
         for index, config in enumerate(jobs):
-            _validate_devices(config, task_overrides(config))
             values = _resolved(
                 config,
                 index,
