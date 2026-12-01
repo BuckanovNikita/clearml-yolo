@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.storage.file_io import resolved_image_path
+from clearml_yolo.adapters.storage.filesystem import file_sha256
 from clearml_yolo.core.validation import ValidationStage, validate_dataframe
 
 BOX_COLUMNS = ("bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br")
@@ -41,8 +42,7 @@ class DatasetSnapshot(BaseModel):
 
 @trace_operation("storage.publication.hash")
 def file_hash(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+    return file_sha256(path)
 
 
 @trace_operation("storage.publication.csv.read")

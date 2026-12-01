@@ -15,6 +15,7 @@ from clearml_yolo.adapters.assets.validation import validate_asset
 from clearml_yolo.adapters.deim.assets import backbone_asset, huggingface_backbone_asset
 from clearml_yolo.adapters.deim.source import load_source
 from clearml_yolo.adapters.storage.filesystem import cy_home, write_path
+from clearml_yolo.adapters.storage.filesystem import file_sha256 as _sha256
 from clearml_yolo.core.assets import DEIM_REVISION, AssetDerivation, ResolvedAsset
 
 if TYPE_CHECKING:
@@ -107,11 +108,6 @@ def _validate_mapping(
     for name, value in result.items():
         if value.shape != expected[name].shape or value.dtype != expected[name].dtype:
             raise ValueError(f"Converted DINOv3 tensor shape/dtype mismatch: {name}")
-
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _reload(path: Path, expected: Mapping[str, "Tensor"], native: "nn.Module") -> None:

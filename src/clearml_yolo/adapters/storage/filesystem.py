@@ -1,5 +1,6 @@
 """Contained project writes with unchanged external input and library paths."""
 
+import hashlib
 import os
 import tempfile
 from pathlib import Path
@@ -10,6 +11,12 @@ from clearml_yolo.adapters.runtime.bootstrap import (
     invocation_temporary_root,
     project_write_path,
 )
+
+
+def file_sha256(path: Path) -> str:
+    """Hash file contents with bounded memory."""
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def write_path(value: str | Path) -> Path:

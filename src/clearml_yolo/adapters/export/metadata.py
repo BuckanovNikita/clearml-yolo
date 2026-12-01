@@ -1,15 +1,11 @@
 """Portable export provenance and TensorRT optimization profiles."""
 
-import hashlib
 from pathlib import Path
 
-from clearml_yolo.adapters.storage.filesystem import write_path
+from clearml_yolo.adapters.storage.filesystem import file_sha256, write_path
 from clearml_yolo.core.export import ExportMetadata
 
-
-def sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+sha256 = file_sha256
 
 
 def write_metadata(metadata: ExportMetadata, destination: Path) -> None:

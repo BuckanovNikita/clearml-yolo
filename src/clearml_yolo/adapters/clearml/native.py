@@ -1,6 +1,5 @@
 """Verify and enrich the one model registered by Ultralytics' ClearML callback."""
 
-import hashlib
 import json
 import math
 from collections.abc import Callable, Mapping
@@ -20,8 +19,11 @@ from clearml_yolo.adapters.clearml.session import (
     sanitize_configuration,
 )
 from clearml_yolo.adapters.observability.tracing import trace_operation
+from clearml_yolo.adapters.storage.filesystem import file_sha256
 from clearml_yolo.adapters.storage.identity import write_checkpoint_identity
 from clearml_yolo.core.identity import ModelIdentity
+
+_sha256 = file_sha256
 
 
 class NativeModelError(ArtifactUploadError):
@@ -64,11 +66,6 @@ def _package_version(distribution: str) -> str | None:
         return version(distribution)
     except PackageNotFoundError:
         return None
-
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _metadata_value(model: Any, key: str) -> str | None:
