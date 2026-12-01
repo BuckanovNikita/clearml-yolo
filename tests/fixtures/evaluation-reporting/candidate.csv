@@ -1,0 +1,12 @@
+image_name,instance_label,bbox_x_tl,bbox_y_tl,bbox_x_br,bbox_y_br,confidence
+val.png,001,0,0,10,10,0.65
+val.png,=part,20,0,30,10,0.6
+a.png,001,0,0,10,10,0.875
+a.png,001,0,0,10,10,0.875
+b.png,001,0,0,10,10,0.85
+c.png,001,0,0,10,10,0.79
+d.png,001,0,0,10,10,0.55
+a.png,=part,20,0,30,10,0.8123456789012345
+b.png,new,60,0,70,10,0.9
+empty.png,unused,20,0,30,10,0.88
+empty.png,001,0,0,10,10,0.4

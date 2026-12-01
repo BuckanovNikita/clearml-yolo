@@ -542,20 +542,7 @@ def compute_evaluation(
         metrics = cast(dict[str, _BackendMetrics], fixed.metrics)
     confusion_matrix = ConfusionMatrixPayload(labels=fixed.class_labels, counts=fixed.cm.tolist())
     with trace_operation("evaluation.pr", context={"split": split, "classes": len(classes)}):
-        pr_curves = [
-            PRCurve(
-                class_name=curve.class_name,
-                recall=curve.recall,
-                precision=curve.precision,
-                confidence=curve.confidence,
-                tp=curve.tp,
-                fp=curve.fp,
-                gt_count=curve.gt_count,
-                ap50=curve.ap50,
-                integration_method=curve.integration_method,
-            )
-            for curve in fixed.pr_curves
-        ]
+        pr_curves = [PRCurve.model_validate(curve, from_attributes=True) for curve in fixed.pr_curves]
     _verify_pr_ap50(pr_curves, metrics)
     evaluation_payload.report = EvaluationReport(
         classes=list(classes),
@@ -581,7 +568,12 @@ def compute_evaluation(
             matches_pre_threshold=_match_values(matches),
             matches_post_threshold=_match_values(sliced),
         )
-    outcome = _outcome_from_matches(gt_df, predictions, classes, sliced)
+    # The upstream frames preserve input order. CY exposes surviving predictions in source-index order.
+    outcome = SplitOutcome(
+        counts={name: ClassCounts.model_validate(metric, from_attributes=True) for name, metric in metrics.items()},
+        gt_status=fixed.gt_status.astype({"gt_index": int}),
+        pred_status=fixed.pred_status.astype({"pred_index": int}).sort_values("pred_index", ignore_index=True),
+    )
 
     gt_matches, pred_matches = _visualization_frames(gt_df, predictions, outcome)
     return ComputedEvaluation(

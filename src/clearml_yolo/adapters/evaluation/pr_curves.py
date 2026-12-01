@@ -19,17 +19,7 @@ def build_pr_curves(
 ) -> list[PRCurve]:
     """Return AP-population curves, without a fixed-threshold operating point."""
     return [
-        PRCurve(
-            class_name=curve.class_name,
-            recall=curve.recall,
-            precision=curve.precision,
-            confidence=curve.confidence,
-            tp=curve.tp,
-            fp=curve.fp,
-            gt_count=curve.gt_count,
-            ap50=curve.ap50,
-            integration_method=curve.integration_method,
-        )
+        PRCurve.model_validate(curve, from_attributes=True)
         for curve in build_pr_observations(
             ground_truth,
             predictions,

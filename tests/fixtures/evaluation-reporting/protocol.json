@@ -1,0 +1,32 @@
+{
+  "seed": 93,
+  "bootstrap_iterations": 127,
+  "q": 0.1,
+  "split": "test",
+  "calibration_split": "val",
+  "evaluation": {
+    "iou_threshold": 0.5,
+    "matching_strategy": "iou_prior",
+    "ap_method": "interp",
+    "preprocess": true,
+    "preprocess_preds_nms_containment_threshold": 0.9
+  },
+  "models": {
+    "baseline": {
+      "label": "Fixture baseline",
+      "model_id": "baseline",
+      "checkpoint_text": "baseline",
+      "model_url": "https://example.test/models/baseline",
+      "thresholds": {"001": 0.5, "=part": 0.7, "old": 0.5, "silent": 0.5, "unused": 0.5},
+      "population_counts": {"train": {"001": 40, "=part": 0, "old": 32, "silent": 30}, "val": {"001": 1}}
+    },
+    "candidate": {
+      "label": "Fixture candidate",
+      "model_id": "candidate",
+      "checkpoint_text": "candidate",
+      "model_url": "https://example.test/models/candidate",
+      "thresholds": {"001": 0.65, "=part": 0.6, "new": 0.5, "silent": 0.5, "unused": 0.5},
+      "population_counts": null
+    }
+  }
+}

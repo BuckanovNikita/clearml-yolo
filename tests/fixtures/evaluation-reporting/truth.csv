@@ -1,0 +1,13 @@
+image_name,image_path,instance_label,bbox_x_tl,bbox_y_tl,bbox_x_br,bbox_y_br,split
+val.png,val.png,001,0,0,10,10,val
+val.png,val.png,=part,20,0,30,10,val
+a.png,a.png,001,0,0,10,10,test
+b.png,b.png,001,0,0,10,10,test
+c.png,c.png,001,0,0,10,10,test
+d.png,d.png,001,0,0,10,10,test
+a.png,a.png,=part,20,0,30,10,test
+b.png,b.png,silent,20,0,30,10,test
+b.png,b.png,neither,40,0,50,10,test
+b.png,b.png,new,60,0,70,10,test
+b.png,b.png,old,80,0,90,10,test
+empty.png,empty.png,,,,,,test
