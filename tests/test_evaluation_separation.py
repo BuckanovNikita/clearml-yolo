@@ -1,5 +1,6 @@
 """Evaluation computation returns neutral values without producing artifacts."""
 
+import math
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -183,7 +184,7 @@ def test_summary_matrix_keeps_na_like_labels_and_integer_counts(tmp_path: Path) 
     write_evaluation_workbook(output, evaluated, methodology={})
     expected = evaluated.confusion_matrix
     assert set(labels[:3]) <= set(expected.labels)
-    assert pd.isna(computed.metrics["absent"].ap50)
+    assert math.isnan(computed.metrics["absent"].ap50)
     for data_only in (False, True):
         workbook = load_workbook(output, data_only=data_only)
         try:
