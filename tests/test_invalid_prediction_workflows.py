@@ -19,7 +19,6 @@ from clearml_yolo.core.evaluation.payload import EvaluationPayload
 from clearml_yolo.core.publication import FiftyOneConfig
 from native_config_helpers import prediction_config
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 BOX_COLUMNS = ["bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
 PRED_COLUMNS = ["image_name", "instance_label", *BOX_COLUMNS, "confidence"]

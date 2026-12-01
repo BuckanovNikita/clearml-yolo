@@ -20,9 +20,6 @@ from clearml_yolo.core.identity import ModelIdentity
 from test_clearml_session import FakeTask
 from test_clearml_session import fake_clearml as owner_fixture
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 owner = owner_fixture
 

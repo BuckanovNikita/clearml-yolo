@@ -30,9 +30,6 @@ from test_predict import published as published  # noqa: PLC0414 - fixture expor
 from test_report import _comparison_dir
 from test_report import report_generator as report_generator  # noqa: PLC0414 - fixture export
 from workflow_dependencies import background_csv, patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @pytest.mark.parametrize("label", [None, "", "  "])

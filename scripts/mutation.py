@@ -66,9 +66,12 @@ import tempfile
 import threading
 import tomllib
 from collections import deque
-from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SOURCE_ROOT = "src"
@@ -97,6 +100,8 @@ TESTMON_DATABASE = ".testmondata"
 TESTS_DIR = "tests"
 LIVE_TESTS_DIR = "tests/integration"
 PROC_ROOT = Path("/proc")
+# Linux proc_pid_stat field 22, counted after the parenthesized second field.
+PROC_START_TIME_INDEX = 19
 
 
 class MutationError(Exception):
@@ -156,12 +161,23 @@ def changed_lines(base: str) -> dict[str, set[int]]:
     options are pinned so that user git configuration cannot change the format.
     """
     diff = git(
-        "-c", "core.quotePath=false",
-        "diff", "--cached", "--merge-base", "--unified=0", "--no-color",
-        "--no-renames", "--no-ext-diff", "--no-textconv",
-        "--src-prefix=a/", "--dst-prefix=b/",
-        "--diff-filter=AM", base, "--", *(f"{directory}/*.py" for directory in PACKAGE_DIRS),
-    )  # fmt: skip
+        "-c",
+        "core.quotePath=false",
+        "diff",
+        "--cached",
+        "--merge-base",
+        "--unified=0",
+        "--no-color",
+        "--no-renames",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+        "--diff-filter=AM",
+        base,
+        "--",
+        *(f"{directory}/*.py" for directory in PACKAGE_DIRS),
+    )
     files: dict[str, set[int]] = {}
     current: str | None = None
     for line in diff.splitlines():
@@ -467,9 +483,9 @@ def _proc_stat(proc: Path, pid: int) -> tuple[int, str] | None:
         return None
     # The command name is parenthesized and may itself contain spaces and parentheses.
     fields = stat.rpartition(")")[2].split()
-    if len(fields) < 20:  # noqa: PLR2004 - field 22 (starttime) is index 19 after the name
+    if len(fields) <= PROC_START_TIME_INDEX:
         return None
-    return int(fields[1]), fields[19]
+    return int(fields[1]), fields[PROC_START_TIME_INDEX]
 
 
 def proc_descendants(pid: int, proc: Path = PROC_ROOT) -> dict[int, str]:
@@ -494,7 +510,7 @@ def proc_descendants(pid: int, proc: Path = PROC_ROOT) -> dict[int, str]:
 
 def psutil_descendants(pid: int) -> dict[int, str]:
     """Return every live descendant of *pid* from psutil, with its start-time identity."""
-    import psutil  # type: ignore[import-untyped]
+    import psutil  # type: ignore[import-untyped]  # deptry: ignore[DEP004]
 
     found: dict[int, str] = {}
     for child in psutil.Process(pid).children(recursive=True):
@@ -521,7 +537,7 @@ def _start_identity(pid: int, source: str, proc: Path) -> str | None:
     """Re-read *pid*'s start-time identity from *source*; None when it cannot be read."""
     try:
         if source == "psutil":
-            import psutil
+            import psutil  # deptry: ignore[DEP004]
 
             return f"psutil:{psutil.Process(pid).create_time()!r}"
         stat = _proc_stat(proc, pid)
@@ -680,9 +696,11 @@ def report(statuses: dict[str, str], functions: Sequence[str], show: ShowFn) -> 
     killed = sum(1 for status in selected.values() if status == "killed")
     unrun = sum(1 for status in selected.values() if status in UNRUN_STATUSES)
     unreached = sum(1 for status in selected.values() if status in UNREACHED_STATUSES)
-    print(f"Mutants in changed functions: {len(selected)}, killed: {killed}, "
-          f"survived: {len(escaped)}, not reached by tests: {unreached}, "
-          f"not run (budget): {unrun}")  # fmt: skip
+    print(
+        f"Mutants in changed functions: {len(selected)}, killed: {killed}, "
+        f"survived: {len(escaped)}, not reached by tests: {unreached}, "
+        f"not run (budget): {unrun}"
+    )
     if not escaped:
         print("No judged mutant of the changed functions survived.")
     for name in escaped[:MAX_DIFFS]:
@@ -753,8 +771,10 @@ def mutate(workspace: Path, targets: Sequence[Target], options: Options) -> int:
         binary, workspace, env, [*children, *(target.glob for target in targets)], options.budget_seconds
     )
     if status is None:
-        print(f"Budget: mutmut stopped after {options.budget_seconds} s (--budget-seconds); "
-              "unjudged mutants count as not run.")  # fmt: skip
+        print(
+            f"Budget: mutmut stopped after {options.budget_seconds} s (--budget-seconds); "
+            "unjudged mutants count as not run."
+        )
     elif status != 0:
         if NOTHING_MATCHES in tail:
             print("The changed functions produce no mutants; nothing to do.")

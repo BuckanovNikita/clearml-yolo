@@ -192,7 +192,8 @@ def _upstream_template(layout: _Layout) -> str:
         if line.startswith(("tile:", "tile_overlap:")):
             continue
         if line.startswith("iou:"):
-            line = _OLD_IOU if layout == "old" else _NEW_IOU  # noqa: PLW2901 - substitute the upstream entry
+            lines.append(_OLD_IOU if layout == "old" else _NEW_IOU)
+            continue
         lines.append(line)
         if layout == "new" and line.startswith("nms:"):
             lines.extend(_TILE_LINES)

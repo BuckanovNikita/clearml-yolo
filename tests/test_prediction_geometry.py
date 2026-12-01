@@ -7,7 +7,6 @@ from loguru import logger
 from clearml_yolo.adapters.evaluation.scoring import calibrate_thresholds
 from clearml_yolo.application.ports import WorkflowDependencies
 from clearml_yolo.application.use_cases.metrics import EvaluationConfig, _prepare
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 COLUMNS = [
     "image_name",

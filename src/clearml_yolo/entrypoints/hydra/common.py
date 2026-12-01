@@ -31,8 +31,6 @@ from hydra.types import RunMode
 from hydra_zen import instantiate, store, zen
 from omegaconf import DictConfig, OmegaConf, open_dict
 
-# Populate the shared ConfigStore in fresh CLI processes before Hydra composes examples.
-import clearml_yolo.entrypoints.hydra.configs  # noqa: F401
 from clearml_yolo.adapters.assets.execution import prepare_model_assets
 from clearml_yolo.adapters.assets.preparation import prepare_catalogue
 from clearml_yolo.adapters.clearml.naming import initialize_naming

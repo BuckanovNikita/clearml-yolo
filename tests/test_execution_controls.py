@@ -9,7 +9,6 @@ from hydra import compose, initialize_config_module
 from hydra_zen import store
 from omegaconf import OmegaConf
 
-import clearml_yolo.entrypoints.hydra.configs  # noqa: F401 - register Hydra configs
 from clearml_yolo.application.use_cases.metrics import compute_metrics
 from clearml_yolo.application.use_cases.predict import predict
 from clearml_yolo.entrypoints.hydra import common

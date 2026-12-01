@@ -13,7 +13,7 @@
 
 ## Static analysis
 
-- Review changed diagnostics and exclusion reasons when upgrading Ruff.
+- Review changed diagnostics and exclusion reasons when upgrading Ruff. Keep type-only imports under `TYPE_CHECKING` when their annotations are unevaluated. Pydantic model fields and Hydra structured configurations need their types at runtime.
 - A package-wide mypy missing-import exemption also masks missing submodules.
 - Vulture's 80% gate and 60% advisory audit do not establish reachability for framework members.
 - import-linter checks layers including function-local and type-only imports; standalone pytest module names are listed by hand.

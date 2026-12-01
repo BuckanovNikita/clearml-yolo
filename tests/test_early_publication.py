@@ -2,17 +2,19 @@
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 import pytest
 
 from clearml_yolo.adapters.clearml import results, session
-from clearml_yolo.application.ports import ResultProducer
 from clearml_yolo.application.use_cases.compare import NoBaselineModelError
 from test_clearml_results import _inputs
 from test_clearml_session import FakeTask
 from test_clearml_session import fake_clearml as owner_fixture
+
+if TYPE_CHECKING:
+    from clearml_yolo.application.ports import ResultProducer
 
 owner = owner_fixture
 

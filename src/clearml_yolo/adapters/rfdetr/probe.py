@@ -7,7 +7,7 @@ synthetic input source, spatial envelope and stopping counters differ from fit.
 
 import math
 import os
-from typing import Any, override
+from typing import TYPE_CHECKING, Any, override
 
 import torch
 from torch import Tensor
@@ -18,8 +18,10 @@ from clearml_yolo.adapters.rfdetr.backend import trainer_devices, training_confi
 from clearml_yolo.adapters.runtime.distributed import global_batch_per_rank
 from clearml_yolo.adapters.runtime.gpu_memory import GPUMemory
 from clearml_yolo.application.training_workers import BatchProbeRequest, ProbeRankResult
-from clearml_yolo.core.batch_estimation import TrialStatus
 from clearml_yolo.core.models import ModelConfig
+
+if TYPE_CHECKING:
+    from clearml_yolo.core.batch_estimation import TrialStatus
 
 
 class SyntheticDataset(Dataset[tuple[Tensor, dict[str, Tensor]]]):

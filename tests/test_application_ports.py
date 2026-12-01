@@ -16,7 +16,6 @@ from clearml_yolo.application.use_cases.ground_truth import ground_truth
 from clearml_yolo.application.use_cases.pipeline import _as_dict
 from clearml_yolo.core.evaluation.models import EvaluationConfig
 from workflow_dependencies import background_csv
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 
 def test_conversion_uses_supplied_dataset_and_tracking_ports(

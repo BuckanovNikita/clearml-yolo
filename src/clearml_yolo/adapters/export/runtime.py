@@ -90,7 +90,7 @@ class TensorRTRunner:
             raise ValueError("Engine SHA256 does not match export metadata")
         self.metadata = metadata
         self.device = device
-        import tensorrt
+        import tensorrt  # deptry: ignore[DEP001]  # Provided by the NVIDIA runtime.
 
         self.trt: Any = tensorrt
         expected_version = metadata.runtime_versions.get("tensorrt")
