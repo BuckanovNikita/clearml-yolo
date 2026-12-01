@@ -156,12 +156,23 @@ def changed_lines(base: str) -> dict[str, set[int]]:
     options are pinned so that user git configuration cannot change the format.
     """
     diff = git(
-        "-c", "core.quotePath=false",
-        "diff", "--cached", "--merge-base", "--unified=0", "--no-color",
-        "--no-renames", "--no-ext-diff", "--no-textconv",
-        "--src-prefix=a/", "--dst-prefix=b/",
-        "--diff-filter=AM", base, "--", *(f"{directory}/*.py" for directory in PACKAGE_DIRS),
-    )  # fmt: skip
+        "-c",
+        "core.quotePath=false",
+        "diff",
+        "--cached",
+        "--merge-base",
+        "--unified=0",
+        "--no-color",
+        "--no-renames",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+        "--diff-filter=AM",
+        base,
+        "--",
+        *(f"{directory}/*.py" for directory in PACKAGE_DIRS),
+    )
     files: dict[str, set[int]] = {}
     current: str | None = None
     for line in diff.splitlines():
@@ -680,9 +691,11 @@ def report(statuses: dict[str, str], functions: Sequence[str], show: ShowFn) -> 
     killed = sum(1 for status in selected.values() if status == "killed")
     unrun = sum(1 for status in selected.values() if status in UNRUN_STATUSES)
     unreached = sum(1 for status in selected.values() if status in UNREACHED_STATUSES)
-    print(f"Mutants in changed functions: {len(selected)}, killed: {killed}, "
-          f"survived: {len(escaped)}, not reached by tests: {unreached}, "
-          f"not run (budget): {unrun}")  # fmt: skip
+    print(
+        f"Mutants in changed functions: {len(selected)}, killed: {killed}, "
+        f"survived: {len(escaped)}, not reached by tests: {unreached}, "
+        f"not run (budget): {unrun}"
+    )
     if not escaped:
         print("No judged mutant of the changed functions survived.")
     for name in escaped[:MAX_DIFFS]:
@@ -753,8 +766,10 @@ def mutate(workspace: Path, targets: Sequence[Target], options: Options) -> int:
         binary, workspace, env, [*children, *(target.glob for target in targets)], options.budget_seconds
     )
     if status is None:
-        print(f"Budget: mutmut stopped after {options.budget_seconds} s (--budget-seconds); "
-              "unjudged mutants count as not run.")  # fmt: skip
+        print(
+            f"Budget: mutmut stopped after {options.budget_seconds} s (--budget-seconds); "
+            "unjudged mutants count as not run."
+        )
     elif status != 0:
         if NOTHING_MATCHES in tail:
             print("The changed functions produce no mutants; nothing to do.")
