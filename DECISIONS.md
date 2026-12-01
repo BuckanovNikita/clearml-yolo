@@ -26,7 +26,7 @@ Operating-point counts describe detections after filtering. AP and PR curves use
 
 Re-infer both checkpoints on the same split with common inference settings and each model's own thresholds. Pair observations by image for precision and by labelled object for recall. Adjust for multiple testing across the class and metric hypotheses of the split. The pooled row summarizes those observations and stays outside the correction family.
 
-Report eligibility uses each checkpoint's original training counts. An unknown count cannot establish eligibility. Exclude it from aggregates, retain its reason and show unavailable values as NA. Compute paired differences only where both models have evidence. Identity metadata lets the renderer use readable class aliases while preserving scientific class keys.
+Report eligibility uses each checkpoint's original training counts. An unknown count cannot establish eligibility. Exclude it from aggregates, retain its reason and show unavailable values as NA. Compute paired differences only where both models have evidence. Identity metadata lets the renderer use readable class aliases while preserving scientific class keys. Write these keys as literal worksheet text so data-only readers can recover names beginning with an equals sign.
 
 ## ADR-0001 · Give each experiment one owner
 

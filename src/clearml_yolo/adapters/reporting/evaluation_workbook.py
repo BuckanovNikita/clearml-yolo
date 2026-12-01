@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from report_generator.v2 import write_literal_table
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.reporting.evaluation import summarize_evaluation as summarize_metrics
@@ -35,8 +36,8 @@ def write_candidate_workbook(path: Path, per_class: pd.DataFrame, summary: dict[
     """Retain candidate diagnostics when no automatic baseline is available."""
     path = write_path(path)
     with pd.ExcelWriter(path, engine="openpyxl") as writer:
-        per_class.to_excel(writer, sheet_name="Classes")
-        pd.DataFrame([summary]).to_excel(writer, sheet_name="Summary", index=False)
+        write_literal_table(writer, "Classes", per_class, index=True)
+        write_literal_table(writer, "Summary", pd.DataFrame([summary]), index=False)
     humanize_workbook(path)
 
 
@@ -74,9 +75,9 @@ def write_evaluation_workbook(
     per_class_frame = per_class.rename_axis("class_name").reset_index()
     path.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(path, engine="openpyxl") as writer:
-        summary_frame.to_excel(writer, sheet_name="summary", index=False)
-        per_class_frame.to_excel(writer, sheet_name="per_class", index=False)
-        confusion.to_excel(writer, sheet_name="confusion_matrix")
+        write_literal_table(writer, "summary", summary_frame, index=False)
+        write_literal_table(writer, "per_class", per_class_frame, index=False)
+        write_literal_table(writer, "confusion_matrix", confusion, index=True)
     annotate_population_counts(path, {"model": (evaluated.model_identity, evaluated.population_counts)})
     if evaluated.model_identity is not None:
         annotate_workbook(path, {"model": evaluated.model_identity}, links=None if links is None else {"model": links})
