@@ -1,6 +1,33 @@
 # CHANGELOG
 
 
+## v0.53.1 (2026-12-01)
+
+### Bug Fixes
+
+- Preserve literal class labels in evaluation workbooks
+  ([#222](https://github.com/BuckanovNikita/clearml-yolo/pull/222),
+  [`293c818`](https://github.com/BuckanovNikita/clearml-yolo/commit/293c8181cfec999460e5a6553d03eb0f4e0caaac))
+
+### Refactoring
+
+- Consolidate file hashing and redundant preflight tests
+  ([#216](https://github.com/BuckanovNikita/clearml-yolo/pull/216),
+  [`9dac0c9`](https://github.com/BuckanovNikita/clearml-yolo/commit/9dac0c9e3cdcfc10c88b3af9ff997fb40724c7bb))
+
+- Reuse file hashing in asset and tracking adapters
+  ([#216](https://github.com/BuckanovNikita/clearml-yolo/pull/216),
+  [`9dac0c9`](https://github.com/BuckanovNikita/clearml-yolo/commit/9dac0c9e3cdcfc10c88b3af9ff997fb40724c7bb))
+
+- Reuse fixed evaluation status and capture reporting parity
+  ([#219](https://github.com/BuckanovNikita/clearml-yolo/pull/219),
+  [`6b32585`](https://github.com/BuckanovNikita/clearml-yolo/commit/6b325853659a0c2aa1f525077569a1c5f017b45b))
+
+- Share file hashing and consolidate preflight coverage
+  ([#216](https://github.com/BuckanovNikita/clearml-yolo/pull/216),
+  [`9dac0c9`](https://github.com/BuckanovNikita/clearml-yolo/commit/9dac0c9e3cdcfc10c88b3af9ff997fb40724c7bb))
+
+
 ## v0.53.0 (2026-11-30)
 
 ### Documentation
