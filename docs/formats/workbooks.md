@@ -73,7 +73,7 @@ CY выбирает модели и split, получает исходные с�
 
 ## Отчёт: `cy-report`
 
-[`cy-report`](../commands/cy-report.md) читает `comparison_manifest.json` из каталога `comparison_dir` и две книги `full_dashboard_...`, на которые он ссылается. Без манифеста команда останавливается: `Comparison directory <каталог> has no comparison_manifest.json; run cy-compare first`. Если книги из манифеста нет в каталоге: `Comparison candidate dashboard does not exist: <путь>` (или `baseline dashboard`). Вместо дашбордов нельзя подать `compare_workbook_<split>.xlsx`: `The candidate input is not a per-model metrics dashboard: ... Use the candidate and baseline dashboards, not the statistical comparison workbook.`
+[`cy-report`](../commands/cy-report.md) читает `comparison_manifest.json` из каталога `comparison_dir` и две книги `full_dashboard_...`, на которые он ссылается. Без манифеста команда останавливается: `Comparison directory <каталог> has no comparison_manifest.json; run cy-compare first`. Если книги из манифеста нет в каталоге: `Comparison candidate dashboard does not exist: <путь>` (или `baseline dashboard`). Если вместо дашборда кандидата указан `compare_workbook_<split>.xlsx`, команда сообщает `The candidate input is not a per-model metrics dashboard: <имя файла>`. Укажите в манифесте полные дашборды кандидата и baseline.
 
 Команда пишет две книги:
 
