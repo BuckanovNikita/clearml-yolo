@@ -365,3 +365,46 @@ def test_report_encodes_split_without_changing_logical_identity(
     assert result.business_reports[split].parent == destination
     assert result.dev_reports[split].is_file()
     assert report_generator == [(candidate, baseline)]
+
+
+@pytest.mark.parametrize("custom_staging", [False, True])
+def test_embedded_renderer_can_supply_staging_or_use_the_historical_default(
+    tmp_path: Path,
+    report_generator: list[tuple[Path, Path]],
+    workflow_dependencies: WorkflowDependencies,
+    custom_staging: bool,
+) -> None:
+    from collections.abc import Sequence
+    from contextlib import AbstractContextManager
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    comparison, candidate, baseline = _comparison_dir(tmp_path)
+    real = workflow_dependencies.renderer
+    embedded = SimpleNamespace(
+        build_reports=real.build_reports,
+        workbook_identities=real.workbook_identities,
+        annotate_workbook=real.annotate_workbook,
+    )
+    protected: list[Path] = []
+
+    def stage(dev: Path, business: Path, inputs: Sequence[Path]) -> AbstractContextManager[tuple[Path, Path]]:
+        protected.extend(inputs)
+        return workflow_dependencies.stage_reports(dev, business, inputs)
+
+    if custom_staging:
+        embedded.stage_reports = stage
+    result = report(
+        comparison,
+        tmp_path / "embedded-reports",
+        ClearMLConfig(),
+        baseline_label="old",
+        candidate_label="new",
+        deps=replace(workflow_dependencies, renderer=embedded),
+    )
+    assert protected == ([candidate, baseline, comparison / MANIFEST_NAME] if custom_staging else [])
+    for path in (result.dev_reports["test"], result.business_reports["test"]):
+        assert real.workbook_identities(path) == {
+            "baseline": ModelIdentity(model_name="old"),
+            "candidate": ModelIdentity(model_name="new"),
+        }

@@ -155,6 +155,7 @@ class _EvaluationWriter:
 
 
 class _ReportRenderer:
+    stage_reports = staticmethod(report_transaction.staged_reports)
     annotate_population_counts = staticmethod(population_reporting.annotate_population_counts)
     write_candidate_workbook = staticmethod(evaluation_workbook.write_candidate_workbook)
     annotate_workbook = staticmethod(workbook_identity.annotate_workbook)
@@ -253,7 +254,6 @@ def build_dependencies(
         evaluation=_EvaluationEngine(),
         evaluation_writer=_EvaluationWriter(),
         renderer=_ReportRenderer(),
-        stage_reports=report_transaction.staged_reports,
         storage=_RunStorage(),
         resources=_ExecutionResources(),
         tracking=_TrackingSession(),

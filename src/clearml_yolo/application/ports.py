@@ -267,6 +267,13 @@ class DashboardRenderer(Protocol):
     ) -> tuple[TrainingCountIssue, ...]: ...
 
 
+@runtime_checkable
+class ReportPairStager(Protocol):
+    def stage_reports(
+        self, dev: Path, business: Path, inputs: Sequence[Path]
+    ) -> AbstractContextManager[tuple[Path, Path]]: ...
+
+
 class ReportRenderer(Protocol):
     def annotate_population_counts(
         self,
@@ -539,6 +546,11 @@ class WorkflowDependencies:
     validate_published_csv: Callable[[Path], None] | None = None
     capture_dashboards: Callable[[PairedDashboards], None] | None = field(default=None, kw_only=True)
     default_comparison: PairedComparisonEngine = field(default_factory=default_comparison, kw_only=True)
-    stage_reports: Callable[[Path, Path, Sequence[Path]], AbstractContextManager[tuple[Path, Path]]] = field(
-        default=stage_report_pair, kw_only=True
-    )
+
+    def stage_reports(
+        self, dev: Path, business: Path, inputs: Sequence[Path]
+    ) -> AbstractContextManager[tuple[Path, Path]]:
+        """Use an injected renderer transaction or the default for historical renderers."""
+        if isinstance(self.renderer, ReportPairStager):
+            return self.renderer.stage_reports(dev, business, inputs)
+        return stage_report_pair(dev, business, inputs)
