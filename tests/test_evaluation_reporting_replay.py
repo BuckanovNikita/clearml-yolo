@@ -121,7 +121,7 @@ def test_metrics_calibration_lineage_and_pr(
         model_label=PROTOCOL["models"]["candidate"]["label"],
         deps=workflow_dependencies,
     )
-    _assert_workbook(result.output_dir / "metrics_evaluation_test.xlsx", "evaluation")
+    _assert_evaluation_workbook(result.output_dir / "metrics_evaluation_test.xlsx")
     payload = json.loads(result.evaluations["test"].read_text())
     assert payload["schema_version"] == 1
     assert payload["image_names"] == ["a.png", "b.png", "c.png", "d.png", "empty.png"]
@@ -195,14 +195,25 @@ def _workbook_digest(path: Path) -> str:
     return hashlib.sha256(json.dumps(observed, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def _assert_workbook(path: Path, route: str) -> None:
-    expected = json.loads((FIXTURE / "workbooks.json").read_text())
-    assert _workbook_digest(path) == expected[route][path.name]
+def _assert_evaluation_workbook(path: Path) -> None:
+    """Only these five cells across the historical workbooks changed from formulas to literal labels."""
+    expected = json.loads((FIXTURE / "workbooks-literal-labels.json").read_text(encoding="utf-8"))[path.name]
+    for data_only in (False, True):
+        workbook = load_workbook(path, data_only=data_only)
+        try:
+            for sheet, coordinates in expected["literal_cells"].items():
+                for coordinate in coordinates:
+                    cell = workbook[sheet][coordinate]
+                    assert (cell.value, cell.data_type) == ("=part", "s"), (path.name, sheet, coordinate, data_only)
+        finally:
+            workbook.close()
+    assert _workbook_digest(path) == expected["sha256"]
 
 
 def _assert_reports(memory: Path, replay: Path) -> None:
+    expected = json.loads((FIXTURE / "workbooks.json").read_text(encoding="utf-8"))
     for route, path in [("memory", memory), ("replay", replay)]:
-        _assert_workbook(path, route)
+        assert _workbook_digest(path) == expected[route][path.name]
         workbook = load_workbook(path)
         try:
             assert {"Report issues", "Unknown training count"} <= set(workbook.sheetnames)
@@ -255,7 +266,7 @@ def test_pipeline_and_manifest_report_share_the_scientific_evidence(
         deps=deps,
     )
     paired = result["comparison"]
-    _assert_workbook(paired.workbook, "evaluation")
+    _assert_evaluation_workbook(paired.workbook)
     replay = report(paired.manifest.parent, tmp_path / "replay", ClearMLConfig(), deps=deps)
     for reports in ("dev_reports", "business_reports"):
         _assert_reports(getattr(result["reports"], reports)["test"], getattr(replay, reports)["test"])
@@ -392,7 +403,7 @@ def test_missing_baseline_preserves_candidate_evidence(
     )
     assert result is None
     path = destination / "compare_evaluation_candidate_test.xlsx"
-    _assert_workbook(path, "evaluation")
+    _assert_evaluation_workbook(path)
     workbook = load_workbook(path)
     try:
         assert workbook.sheetnames == ["Classes", "Summary", "Dataset counts"]

@@ -197,6 +197,7 @@ ignore_imports =
     clearml_yolo.adapters.evaluation.scoring -> digital_metrics
     clearml_yolo.adapters.reporting.evaluation -> digital_metrics
     clearml_yolo.adapters.reporting.comparison_workbook -> report_generator
+    clearml_yolo.adapters.reporting.evaluation_workbook -> report_generator
     clearml_yolo.adapters.reporting.metrics_reader -> report_generator
     clearml_yolo.adapters.reporting.reports -> report_generator
     clearml_yolo.adapters.reporting.count_issues -> report_generator

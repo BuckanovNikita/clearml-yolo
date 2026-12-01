@@ -1,0 +1,21 @@
+{
+  "compare_evaluation_candidate_test.xlsx": {
+    "sha256": "c0610b112520376bcaacfcbdcb6002463b06e87924d7374a00fdd65b1a920c1d",
+    "literal_cells": {
+      "Classes": ["A3"]
+    }
+  },
+  "compare_workbook_test.xlsx": {
+    "sha256": "7722ed5a7cebc433870164200df55ab5b88b85621a2197b8b1145734cd87057a",
+    "literal_cells": {
+      "Сравнение": ["A3"]
+    }
+  },
+  "metrics_evaluation_test.xlsx": {
+    "sha256": "347f7bcae6939e1d3d5f935f9125805d601c444e0b2d9d9cc2bda4ee121d364b",
+    "literal_cells": {
+      "per_class": ["A3"],
+      "confusion_matrix": ["A3", "C1"]
+    }
+  }
+}
