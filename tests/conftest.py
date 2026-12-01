@@ -14,6 +14,7 @@ from hypothesis import HealthCheck, settings
 from clearml_yolo.adapters.runtime import bootstrap
 
 if TYPE_CHECKING:
+    from clearml_yolo.application.ports import WorkflowDependencies
     from severstal_harness import SeverstalOptions
 
 # Property tests use the deterministic project profile.
@@ -41,6 +42,13 @@ SERIAL_MODULES = frozenset(
     }
 )
 SERIAL_MARKERS = ("ddp_cpu", "process_capabilities")
+
+
+@pytest.fixture
+def workflow_dependencies() -> "WorkflowDependencies":
+    from workflow_dependencies import make_workflow_dependencies
+
+    return make_workflow_dependencies()
 
 
 @pytest.fixture(autouse=True)

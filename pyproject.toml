@@ -136,20 +136,60 @@ exclude = ["^external/", "^(outputs|runs|multirun|build|dist|mutants)/"]
 
 [[tool.mypy.overrides]]
 # These dependencies have no installed typing coverage at the imported boundaries.
-# Keep this list narrow; missing project imports must remain errors.
+# List exact modules so missing sibling imports still raise errors.
 module = [
     "albumentations",
     "albumentations.core",
-    "torchvision.*",
-    "pycocotools",
-    "pycocotools.cocoeval",
+    "digital_metrics",
+    "digital_metrics.comparison",
+    "digital_metrics.engines",
+    "digital_metrics.fixed",
+    "digital_metrics.matching",
+    "digital_metrics.preprocess",
+    "digital_metrics.reporting",
+    "digital_metrics.reporting.dashboard",
+    "digital_metrics.scoring",
+    "digital_metrics.scoring.ap",
+    "digital_metrics.types",
+    "digital_metrics.validation",
     "faster_coco_eval",
     "faster_coco_eval.core",
     "faster_coco_eval.core.faster_eval_api",
+    "fiftyone",
+    "fiftyone.core.collections",
+    "fiftyone.core.odm",
+    "fiftyone.core.view",
+    "fiftyone.operators",
+    "fiftyone.operators.executor",
+    "fiftyone.operators.panel",
+    "fiftyone.plugins.context",
+    "fiftyone.plugins.definitions",
+    "fiftyone.utils",
+    "fiftyone.utils.eval",
+    "fiftyone.utils.eval.base",
+    "fiftyone.utils.eval.detection",
+    "pycocotools",
+    "pycocotools.cocoeval",
+    "report_generator",
+    "report_generator.config",
+    "report_generator.core.reader",
+    "report_generator.reports.business.builder",
+    "report_generator.reports.dev.builder",
+    "report_generator.v2",
+    "report_generator.v2.comparison",
     "tensorrt",
-    "digital_metrics.*",
-    "report_generator.*",
-    "fiftyone.*",
+    "torchvision",
+    "torchvision.models",
+    "torchvision.models.detection",
+    "torchvision.models.detection._utils",
+    "torchvision.models.detection.anchor_utils",
+    "torchvision.models.detection.backbone_utils",
+    "torchvision.models.detection.image_list",
+    "torchvision.ops",
+    "torchvision.ops.feature_pyramid_network",
+    "torchvision.ops.poolers",
+    "torchvision.transforms.v2",
+    "torchvision.tv_tensors",
 ]
 ignore_missing_imports = true
 
@@ -189,21 +229,14 @@ fail_under = 84.12
 
 [tool.deptry]
 known_first_party = ["cy_queue", "clearml_yolo", "tests", "scripts"]
-extend_exclude = ["external", "outputs", "runs", "multirun", "mutants", "weights", "examples"]
+extend_exclude = ["external", "outputs", "runs", "multirun", "mutants", "weights"]
 
 [tool.deptry.per_rule_ignores]
-# TensorRT is provisioned externally for the target NVIDIA runtime.
-DEP001 = ["tensorrt"]
 # Runtime packages loaded by model families, exporters and third-party trainers rather
 # than imported by clearml_yolo itself; removing them breaks native execution.
 DEP002 = [
     "aiohttp", "calflops", "cloudpickle", "graphql-core", "onnxruntime", "tensorboard",
 ]
-# FiftyOne's plotting backends, imported only on FiftyOne's plotting path and provided
-# by the declared fiftyone dependency.
-DEP003 = ["plotly", "matplotlib"]
-# Development tooling under scripts/ uses dev-group packages.
-DEP004 = ["psutil", "pytest"]
 
 [tool.mutmut]
 # scripts/mutation.py derives only_mutate and the test selection from each change and

@@ -66,9 +66,12 @@ import tempfile
 import threading
 import tomllib
 from collections import deque
-from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SOURCE_ROOT = "src"
@@ -97,6 +100,8 @@ TESTMON_DATABASE = ".testmondata"
 TESTS_DIR = "tests"
 LIVE_TESTS_DIR = "tests/integration"
 PROC_ROOT = Path("/proc")
+# Linux proc_pid_stat field 22, counted after the parenthesized second field.
+PROC_START_TIME_INDEX = 19
 
 
 class MutationError(Exception):
@@ -478,9 +483,9 @@ def _proc_stat(proc: Path, pid: int) -> tuple[int, str] | None:
         return None
     # The command name is parenthesized and may itself contain spaces and parentheses.
     fields = stat.rpartition(")")[2].split()
-    if len(fields) < 20:  # noqa: PLR2004 - field 22 (starttime) is index 19 after the name
+    if len(fields) <= PROC_START_TIME_INDEX:
         return None
-    return int(fields[1]), fields[19]
+    return int(fields[1]), fields[PROC_START_TIME_INDEX]
 
 
 def proc_descendants(pid: int, proc: Path = PROC_ROOT) -> dict[int, str]:
@@ -505,7 +510,7 @@ def proc_descendants(pid: int, proc: Path = PROC_ROOT) -> dict[int, str]:
 
 def psutil_descendants(pid: int) -> dict[int, str]:
     """Return every live descendant of *pid* from psutil, with its start-time identity."""
-    import psutil  # type: ignore[import-untyped]
+    import psutil  # type: ignore[import-untyped]  # deptry: ignore[DEP004]
 
     found: dict[int, str] = {}
     for child in psutil.Process(pid).children(recursive=True):
@@ -532,7 +537,7 @@ def _start_identity(pid: int, source: str, proc: Path) -> str | None:
     """Re-read *pid*'s start-time identity from *source*; None when it cannot be read."""
     try:
         if source == "psutil":
-            import psutil
+            import psutil  # deptry: ignore[DEP004]
 
             return f"psutil:{psutil.Process(pid).create_time()!r}"
         stat = _proc_stat(proc, pid)

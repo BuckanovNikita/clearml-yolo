@@ -12,7 +12,6 @@ from hydra_zen import store
 from omegaconf import DictConfig, OmegaConf
 from omegaconf.errors import MissingMandatoryValue
 
-import clearml_yolo.entrypoints.hydra.configs  # noqa: F401 - register Hydra configs
 from clearml_yolo.adapters.clearml.session import RemoteReplay, _plain_config_document, sanitize_configuration
 from clearml_yolo.application.use_cases.compare import compare
 from clearml_yolo.application.use_cases.export import export_model
@@ -43,7 +42,7 @@ COMMANDS: dict[str, Callable[..., Any]] = {
 _NULL_FIFTYONE = "fiftyone=null is not supported; use fiftyone.enabled=false to turn FiftyOne publication off"
 
 
-class TaskCreated(Exception):  # noqa: N818 - a sentinel, not an error condition
+class StopAfterTaskCreationError(Exception):
     """Raised by the fake invocation: reaching it means a ClearML task would exist."""
 
 
@@ -63,7 +62,7 @@ def owner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
 
     def invocation(*_args: Any, **_kwargs: Any) -> AbstractContextManager[Any]:
         entered.append("invocation")
-        raise TaskCreated
+        raise StopAfterTaskCreationError
 
     monkeypatch.setenv("CY_HOME", str(tmp_path))
     monkeypatch.setattr(common, "native_runtime", runtime)
@@ -412,7 +411,7 @@ VALID = [
 ]
 
 
-class Published(Exception):  # noqa: N818 - a sentinel, not an error condition
+class StopAfterPublicationError(Exception):
     """Raised by the fake publication: the replayed configuration passed the preflight."""
 
 
@@ -426,14 +425,14 @@ def test_valid_replayed_configuration_reaches_publication(
         yield type("Task", (), {"running_locally": staticmethod(lambda: True)})()
 
     def publish(*_args: Any) -> None:
-        raise Published
+        raise StopAfterPublicationError
 
     monkeypatch.setattr(common, "invocation", invocation)
     monkeypatch.setattr(common, "replay_configuration", lambda _task, values, **_kwargs: values)
     monkeypatch.setattr(common, "publish_run_configuration", publish)
     monkeypatch.setattr(common, "release_training_memory", lambda: None)
     config = _compose(name, overrides)
-    with pytest.raises(Published):
+    with pytest.raises(StopAfterPublicationError):
         common.execute_owned(name, config, COMMANDS[name])
     assert owner[-1] == "invocation"
 
@@ -652,7 +651,7 @@ LOOSE_FORMS = [
 def test_direct_preflight_accepts_loose_but_valid_forms(
     owner: list[str], overrides: list[str], removed: tuple[str, ...]
 ) -> None:
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned("pipeline", _pipeline(overrides, removed=removed), run_pipeline)
     assert owner[-1] == "invocation"
 
@@ -781,7 +780,7 @@ STANDALONE_LOOSE_FORMS = [
 
 @pytest.mark.parametrize(("name", "overrides"), STANDALONE_LOOSE_FORMS)
 def test_standalone_records_accept_loose_but_valid_forms(owner: list[str], name: str, overrides: list[str]) -> None:
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned(name, _compose(name, overrides), COMMANDS[name])
     assert owner[-1] == "invocation"
 
@@ -801,7 +800,7 @@ def test_standalone_detector_accepts_its_own_groups(owner: list[str], name: str,
     assert isinstance(config, DictConfig)
     assert "ultralytics" not in config
     assert "ultralytics_predict" not in config
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned(name, config, COMMANDS[name])
     assert owner[-1] == "invocation"
 
@@ -859,7 +858,7 @@ LEFT_TO_THE_RUN = [
 
 @pytest.mark.parametrize(("name", "overrides"), LEFT_TO_THE_RUN)
 def test_checks_left_to_the_run_reach_the_task(owner: list[str], name: str, overrides: list[str]) -> None:
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned(name, _compose(name, overrides), COMMANDS[name])
     assert owner[-1] == "invocation"
 
@@ -897,7 +896,7 @@ def test_direct_preflight_checks_the_routed_prediction_group(owner: list[str], o
     config = _compose("pipeline", ["ground_truth=truth.csv", *overrides])
     with pytest.raises(ValueError, match=r"run_dir|task must be detect"):
         validate_pipeline_configuration(config)
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned("pipeline", config, run_pipeline)
     assert owner[-1] == "invocation"
 
@@ -927,7 +926,7 @@ def test_direct_pipeline_preflight_calls_the_public_validator(
         public(config, direct=direct)
 
     monkeypatch.setattr(validation, "validate_pipeline_configuration", spy)
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned("pipeline", _compose("pipeline", ["ground_truth=truth.csv"]), run_pipeline)
     assert calls == [True]
     assert owner[-1] == "invocation"
@@ -942,7 +941,7 @@ def test_dataset_cache_dir_expands_the_home_directory_like_the_run(
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.chdir(work)
     config = _compose("pipeline", ["ground_truth=truth.csv", f"run_dir={work}", "dataset_cache_dir='~/cache'"])
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned("pipeline", config, run_pipeline)
     assert owner[-1] == "invocation"
 
@@ -955,7 +954,7 @@ def test_relative_run_dir_is_resolved_like_the_use_case(
     config = _compose("pipeline", ["ground_truth=truth.csv", "run_dir=runs/x", f"ultralytics.project={project}"])
     with pytest.raises(ValueError, match="conflicts with pipeline run_dir"):
         validate_pipeline_configuration(config)
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned("pipeline", config, run_pipeline)
     assert owner[-1] == "invocation"
     # The preflight resolves paths only; the run directory is created after the task exists.
@@ -980,7 +979,7 @@ def test_valid_agent_snapshot_reaches_the_task(
     _replay(monkeypatch, _published_run(name, overrides))
     # An Agent composes the bare entrypoint; the snapshot supplies every input.
     config = _compose(name, [])
-    with pytest.raises(TaskCreated):
+    with pytest.raises(StopAfterTaskCreationError):
         common.execute_owned(name, config, COMMANDS[name])
     assert owner[-1] == "invocation"
 

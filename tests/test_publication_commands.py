@@ -16,9 +16,6 @@ from clearml_yolo.application.ports import WorkflowDependencies
 from clearml_yolo.application.use_cases.metrics import EvaluationConfig, MetricsResult
 from clearml_yolo.core.publication import FiftyOneConfig
 from workflow_dependencies import background_csv, patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @pytest.fixture(autouse=True)

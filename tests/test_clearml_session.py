@@ -36,7 +36,6 @@ from clearml_yolo.adapters.clearml.session import (
 )
 from clearml_yolo.application.ports import WorkflowDependencies
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 
 def test_harness_environment_does_not_rewrite_tracking_configuration(

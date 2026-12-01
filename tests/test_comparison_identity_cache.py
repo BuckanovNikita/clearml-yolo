@@ -19,9 +19,6 @@ from clearml_yolo.core.identity import ModelIdentity
 from test_comparison_assemble import _settled
 from test_comparison_reinfer import RecordingPredictor
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @pytest.mark.parametrize("change", ["csv", "identity", "checkpoint", "regenerate", "legacy"])

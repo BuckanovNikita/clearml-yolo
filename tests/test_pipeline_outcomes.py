@@ -15,7 +15,6 @@ from clearml_yolo.core.pipeline_outcome import PipelineOutcome, StageOutcome
 from clearml_yolo.core.publication import FiftyOneConfig
 from native_config_helpers import prediction_config, training_settings
 from workflow_dependencies import background_csv
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 
 @pytest.fixture

@@ -17,7 +17,6 @@ from clearml_yolo.application.use_cases.compare import MANIFEST_NAME, Comparison
 from clearml_yolo.application.use_cases.report import report
 from clearml_yolo.core.identity import ModelIdentity
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 HEADERS = [
     "Класс",

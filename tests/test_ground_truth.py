@@ -10,7 +10,6 @@ from PIL import Image
 
 from clearml_yolo.adapters.yolo.ground_truth import GROUND_TRUTH_COLUMNS, build_ground_truth
 from clearml_yolo.application.ports import WorkflowDependencies
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 TRAIN_IMAGE_SIZE = (100, 50)
 VAL_IMAGE_SIZE = (200, 100)

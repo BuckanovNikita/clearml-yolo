@@ -19,9 +19,6 @@ from clearml_yolo.core import artifact_names
 from clearml_yolo.core.comparison.significance import adjust_benjamini_hochberg
 from clearml_yolo.core.comparison.tables import _verdict
 from clearml_yolo.core.evaluation.models import EvaluationConfig
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @pytest.mark.parametrize("name", ["alpha-junk", "junk-beta", "alpha\n"])

@@ -14,9 +14,6 @@ import clearml_yolo.entrypoints.hydra.configs  # noqa: F401 - register Hydra con
 from clearml_yolo.application.ports import WorkflowDependencies
 from test_clearml_report import warnings_log as warnings_log  # noqa: PLC0414 - fixture export
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 def test_disabled_publisher_does_not_import_fiftyone(tmp_path: Path) -> None:

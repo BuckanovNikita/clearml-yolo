@@ -34,9 +34,6 @@ from clearml_yolo.core.evaluation.models import EvaluatedSplit, EvaluationConfig
 from clearml_yolo.core.identity import IdentityLinks, ModelIdentity
 from clearml_yolo.core.publication import FiftyOneConfig
 from test_shared_extraction_compatibility import _workbook_observation
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "evaluation-reporting"
 PROTOCOL = json.loads((FIXTURE / "protocol.json").read_text(encoding="utf-8"))

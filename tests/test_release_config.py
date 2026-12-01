@@ -6,7 +6,6 @@ import pytest
 from omegaconf import OmegaConf
 
 from clearml_yolo.application.ports import WorkflowDependencies
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 
 @pytest.mark.parametrize("key", ["unknown_option", "iou_threshold", "matching_strategy"])

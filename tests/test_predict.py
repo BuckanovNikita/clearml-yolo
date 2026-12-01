@@ -20,9 +20,6 @@ from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt
 from native_config_helpers import prediction_config
 from test_clearml_session import fake_clearml as fake_clearml  # noqa: PLC0414 - fixture export
 from workflow_dependencies import background_csv, patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @pytest.fixture

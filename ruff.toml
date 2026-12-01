@@ -10,7 +10,7 @@ select = ["ALL"]
 preview = true
 ignore = [
     # Hydra, public ports and SDK overrides expose independent named/positional inputs.
-    "PLR0913", "PLR0917", "FBT001", "FBT002", "FBT003",
+    "PLR0913", "PLR0917", "FBT001", "FBT003",
     # Keep short guard diagnostics at the raise site.
     "EM101", "EM102", "TRY003",
     # Copyright headers are optional. TODO/FIXME notes need no author or issue link.
@@ -23,8 +23,8 @@ ignore = [
     "D203", "D213",
     # The formatter owns trailing commas.
     "COM812", "COM819",
-    # Pydantic/Hydra inspect runtime annotations; keep available cast types unquoted.
-    "TC001", "TC002", "TC003", "TC006",
+    # Casts use types that are already available at runtime.
+    "TC006",
     # Explicit empty-string checks distinguish lexical values from other falsey inputs.
     "PLC1901",
     # Workflow state needs named locals; nested try blocks distinguish lifecycle owners.
@@ -43,37 +43,32 @@ ignore = [
 [lint.per-file-ignores]
 # The harness writes JUnit XML with ElementTree.
 "tests/scheduler_tests/ddp_gpu_harness.py" = ["S405"]
-# Processes may vanish during any part of a /proc inspection.
-"tests/scheduler_tests/ddp_gpu_worker.py" = ["PLW0717"]
 
-# Queue adapters supervise subprocesses and keep stateless operations on their adapter interfaces.
-"src/cy_queue/adapters/**" = ["PLR6301", "S404"]
+# Queue supervision starts processes. The runtime, storage and inventory classes expose instance methods.
+"src/cy_queue/adapters/queue/guardian.py" = ["S404"]
+"src/cy_queue/adapters/queue/runtime.py" = ["PLR6301", "S404"]
+"src/cy_queue/adapters/queue/storage.py" = ["PLR6301"]
+# NVML returns opaque handles and memory records. The inventory also starts CUDA probes.
+"src/cy_queue/adapters/runtime/gpu_resources.py" = ["ANN401", "PLR6301", "S404"]
 # Bindings and namespace records validate their complete identity before reuse.
 "src/cy_queue/adapters/queue/coordination.py" = ["PLR0916"]
-# socket.setblocking() takes its flag positionally.
-"src/cy_queue/adapters/queue/guardian.py" = ["FBT003"]
-# Worker construction accepts independent launch, coordination and memory settings.
-"src/cy_queue/adapters/queue/runtime.py" = ["PLR0913"]
-# Storage reads translate malformed committed records throughout the read operation.
-# Its archive flag implements the positional storage port.
-"src/cy_queue/adapters/queue/storage.py" = ["FBT001", "PLW0717"]
-# The NVML binding returns opaque device handles and memory records.
-"src/cy_queue/adapters/runtime/gpu_resources.py" = ["ANN401"]
 # Keep hardware and command dependencies lazy for help, monitoring and CPU-only clients.
 "src/cy_queue/adapters/runtime/gpu_probe.py" = ["PLC0415"]
 "src/cy_queue/entrypoints/{queue,queue_run}.py" = ["PLC0415"]
-# Preserve the positional archive/restore flag on the storage port.
-"src/cy_queue/application/queue.py" = ["FBT001", "FBT003"]
 # Frozen ResourceRequest validation sets the default with object.__setattr__.
 "src/cy_queue/core/queue.py" = ["PLC2801"]
-
 
 # Test doubles mirror SDK signatures and use local imports to install fakes.
 # Assertions inspect private state, exact fixture values, and subprocess outcomes.
 "tests/**" = [
-    "ANN401", "ARG001", "ARG002", "ARG005", "PLC0415", "PLC2701", "PLR2004",
+    "ANN401", "ARG001", "ARG005", "PLC0415", "PLC2701", "PLR2004",
     "PLR6301", "RUF069", "S101", "S404", "SLF001",
 ]
+# These double methods accept unused SDK, renderer or injected callback parameters.
+"tests/test_{batch_estimate_workflow,batch_probe,clearml_report,detector_workflows,native_runtime}.py" = ["ARG002"]
+"tests/scheduler_tests/test_{gpu_resources,queue_presentation,queue_refresh_rendering}.py" = ["ARG002"]
+# The fake task mirrors ClearML's positional mark_completed flags.
+"tests/test_clearml_session.py" = ["FBT002"]
 # Integration suites use pytest's directory layout.
 "tests/integration/**" = ["INP001"]
 # Pytest prepends the scheduler suite directory for its standalone process fixtures.
@@ -92,18 +87,33 @@ ignore = [
 # Workbook fixtures parse XML generated in the test.
 "tests/test_shared_extraction_compatibility.py" = ["S405"]
 # Command-line tools print results. Only process-launching scripts need PATH-based git/uv.
-"scripts/**" = ["T201"]
+"scripts/{hygiene,mutation,release,release_lock_guard,severstal,testmon_environment,verification}.py" = ["T201"]
 "scripts/{hygiene,mutation,release,release_lock_guard,verification}.py" = ["S404", "S603"]
 "scripts/{hygiene,mutation,release_lock_guard,release_metadata,testmon_environment,verification}.py" = ["S607"]
 "scripts/{release_metadata,testmon_environment}.py" = ["S404"]
 # Optional psutil and pytest collection are loaded only by the tools that need them.
 "scripts/{mutation,verification}.py" = ["PLC0415"]
-# Adapters own opaque SDK calls and overrides, platform imports, and subprocesses.
-"src/clearml_yolo/adapters/**" = ["ANN401", "PLC0415", "PLR6301", "S404"]
-# CLI composition defers SDK imports. Hydra and pipeline boundaries accept composed values.
+# Load optional SDKs and platform dependencies at the adapter and CLI composition boundaries.
+"src/clearml_yolo/adapters/**" = ["PLC0415"]
 "src/clearml_yolo/entrypoints/**" = ["PLC0415"]
+# These SDKs return opaque model, transform, tracking and export objects.
+"src/clearml_yolo/adapters/{augmentation,clearml,export,fiftyone,integrations}/**" = ["ANN401"]
+"src/clearml_yolo/adapters/{deim,rfdetr,torchvision,yolo}/**" = ["ANN401"]
+"src/clearml_yolo/adapters/{assets/hub,fasterrcnn/model,fcos/model}.py" = ["ANN401"]
+"src/clearml_yolo/adapters/reporting/{count_issues,workbook_identity}.py" = ["ANN401"]
+# Application ports, the pipeline and Hydra consume composed values.
 "src/clearml_yolo/entrypoints/hydra/{common,config_resolution,configs}.py" = ["ANN401"]
-"src/clearml_yolo/application/{ports,use_cases/pipeline}.py" = ["ANN401"]
+"src/clearml_yolo/application/ports.py" = ["ANN401"]
+# Keep the public pipeline flags and the ClearML logger wrapper positionally compatible.
+"src/clearml_yolo/application/use_cases/pipeline.py" = ["ANN401", "FBT002"]
+"src/clearml_yolo/adapters/clearml/session.py" = ["FBT002"]
+# Port implementations, plugin handlers and trainer callbacks accept an instance.
+"src/clearml_yolo/adapters/{clearml/datasets,evaluation/comparison,fiftyone/noop,fiftyone/panel}.py" = ["PLR6301"]
+"src/clearml_yolo/adapters/{integrations/native_ddp,rfdetr/probe}.py" = ["PLR6301"]
+# Subprocess imports belong to the adapters that launch or supervise commands.
+"src/clearml_yolo/adapters/{clearml/console,clearml/script,deim/source,fiftyone/bounded}.py" = ["S404"]
+"src/clearml_yolo/adapters/{integrations/batch_probe,observability/capture}.py" = ["S404"]
+"src/clearml_yolo/adapters/runtime/{git_workspace,gpu_inventory,process_tree,worker_pool,workers}.py" = ["S404"]
 # Native dict mutation bypasses persistent SDK setters.
 "src/clearml_yolo/adapters/integrations/native_runtime.py" = ["PLC2801"]
 # Hydra exposes sweep/parser functionality through private modules, with regression tests.
@@ -120,6 +130,11 @@ ignore = [
 [lint.pylint]
 # Asset receipts and native replay journals verify several independent fields in one guard.
 max-bool-expr = 7
+
+# Pydantic model fields and Hydra structured dataclasses need resolvable annotations.
+[lint.flake8-type-checking]
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+runtime-evaluated-decorators = ["dataclasses.dataclass"]
 
 [lint.flake8-tidy-imports]
 ban-relative-imports = "all"
