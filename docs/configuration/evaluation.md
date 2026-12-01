@@ -50,6 +50,8 @@ cy-metrics predictions=runs/my-run/predict.csv ground_truth=data/ground_truth.cs
 
 В `cy` те же ключи задаются с префиксом `metrics.`, например `metrics.evaluation.matching_strategy=greedy`.
 
+Числовые строки в `confidence` сравниваются по числовому значению. Например, предсказание с `0.95` занимает более высокую позицию на PR-кривой, чем предсказание с `8e-1`. При фильтрации и NMS CY сохраняет исходные значения в строках результатов.
+
 ## См. также
 
 - [`cy-metrics`](../commands/cy-metrics.md), [`cy-val`](../commands/cy-val.md), [`cy-compare`](../commands/cy-compare.md), [`cy`](../commands/cy.md)
