@@ -139,3 +139,38 @@ def test_generated_unknown_dashboard_roundtrips_without_synthetic_classes(tmp_pa
     assert len(issues) == 2
     assert {issue.class_name for issue in issues} == {"cat"}
     assert pd.read_excel(source).iloc[:, 0].tolist() == ["cat"]
+
+
+def test_direct_count_adapter_preserves_cy_records_and_annotates_supplied_partitions(tmp_path: Path) -> None:
+    from clearml_yolo.adapters.reporting.count_issues import CountPartition, annotate_count_issues
+    from clearml_yolo.core.report_counts import TrainingCountIssue
+
+    frame = pd.DataFrame({"Класс": ["known", "unknown"], TRAIN_COLUMN: [30, "NA"], "ap50": [0.8, 0.1]})
+    partition = partition_counts(MetricsTable(frame, "source.xlsx"), "baseline")
+    historical = TrainingCountIssue("baseline", "unknown", TRAIN_COLUMN, "Unavailable or invalid training count")
+    assert type(partition) is CountPartition
+    assert type(partition.issues[0]) is TrainingCountIssue
+    assert partition.issues == (historical,)
+
+    path = tmp_path / "existing.xlsx"
+    eligible_only = CountPartition(partition.table, partition.unknown.iloc[:0], ())
+    annotate_count_issues(path, (eligible_only,))
+    assert not path.exists()
+    frame.to_excel(path, sheet_name="Existing", index=False)
+    custom_issue = TrainingCountIssue("baseline", "unknown", TRAIN_COLUMN, "Recorded checkpoint count is unavailable")
+    custom_partition = CountPartition(partition.table, partition.unknown, (custom_issue,))
+    annotate_count_issues(path, (eligible_only, custom_partition))
+    workbook = load_workbook(path)
+    try:
+        assert workbook.sheetnames == ["Existing", "Unknown training count", "Report issues"]
+        assert workbook["Existing"]["A2"].value == "known"
+        assert workbook["Existing"]["A1"].comment is not None
+        row = tuple(cell.value for cell in workbook["Report issues"][2])
+        assert row[:4] == ("baseline", "unknown", TRAIN_COLUMN, custom_issue.reason)
+        assert tuple(cell.value for cell in workbook["Unknown training count"][2])[:2] == ("baseline", "unknown")
+    finally:
+        workbook.close()
+    previous = path.read_bytes()
+    with pytest.raises(ValueError, match="Reserved count diagnostics"):
+        annotate_count_issues(path, (custom_partition,))
+    assert path.read_bytes() == previous

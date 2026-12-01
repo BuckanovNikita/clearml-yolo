@@ -2,13 +2,15 @@
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Protocol
 
-import pandas as pd
 from loguru import logger
 from report_generator.v2 import MetricsTable, build_report_pair
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
+from clearml_yolo.adapters.reporting.count_issues import (
+    ReportTable as ReportTable,  # noqa: PLC0414 - public type re-export
+)
+from clearml_yolo.adapters.reporting.count_issues import training_count_issues
 from clearml_yolo.adapters.reporting.report_transaction import staged_reports
 from clearml_yolo.adapters.reporting.workbook_identity import (
     METADATA_LAYERS,
@@ -29,19 +31,6 @@ def build_reports(
     config_path: str | Path | None,
 ) -> tuple[TrainingCountIssue, ...]:
     return _render_pair(candidate, baseline, dev_path, business_path, config_path)
-
-
-class ReportTable(Protocol):
-    """A per-model report-generator metrics table."""
-
-    @property
-    def frame(self) -> pd.DataFrame: ...
-
-    @property
-    def source_name(self) -> str: ...
-
-    @property
-    def source_path(self) -> Path | None: ...
 
 
 def build_reports_from_tables(
@@ -114,4 +103,4 @@ def _render_pair(
             "from training-count-filtered aggregates. See Report issues worksheets.",
             len(issues),
         )
-    return tuple(TrainingCountIssue(issue.model, issue.class_name, issue.field, issue.reason) for issue in issues)
+    return training_count_issues(issues)
