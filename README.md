@@ -58,3 +58,4 @@ cy --config-dir configs --config-name cy ground_truth=data/ground_truth.csv clea
 
 - [Указатель документации](docs/README.md)
 - [Глоссарий](GLOSSARY.md)
+- [План переноса расчётов и формирования отчётов в библиотеки](docs/superpowers/plans/2026-12-01-metrics-and-reporting.md)
