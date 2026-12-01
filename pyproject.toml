@@ -37,7 +37,7 @@ dependencies = [
     "openpyxl>=3.1.5",
     "tqdm>=4.66.0",
     "digital-metrics @ git+ssh://git@github.com/Wasilkas/digital-metrics.git@v0.7.0",
-    "report-generator @ git+ssh://git@github.com/Wasilkas/report-generator.git@v0.3.2",
+    "report-generator @ git+ssh://git@github.com/Wasilkas/report-generator.git@v0.4.0",
     "ruamel-yaml>=0.18.0,<0.19",
     # Every supported runtime capability is part of the standard installation.
     "calflops>=0.3.2",
@@ -196,8 +196,9 @@ extend_exclude = ["external", "outputs", "runs", "multirun", "mutants", "weights
 DEP001 = ["tensorrt"]
 # Runtime packages loaded by model families, exporters and third-party trainers rather
 # than imported by clearml_yolo itself; removing them breaks native execution.
+# pandas also loads openpyxl dynamically to read XLSX dashboards.
 DEP002 = [
-    "aiohttp", "calflops", "cloudpickle", "graphql-core", "onnxruntime", "tensorboard",
+    "aiohttp", "calflops", "cloudpickle", "graphql-core", "onnxruntime", "openpyxl", "tensorboard",
 ]
 # FiftyOne's plotting backends, imported only on FiftyOne's plotting path and provided
 # by the declared fiftyone dependency.

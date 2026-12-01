@@ -6,6 +6,8 @@ from typing import cast
 import pandas as pd
 from report_generator.v2 import read_metrics_table
 
+from clearml_yolo.adapters.reporting.workbook_identity import METADATA_LAYERS
+
 
 class DashboardReader:
     """Read exact lexical class labels with historical constructor semantics."""
@@ -15,4 +17,4 @@ class DashboardReader:
         self.sheet_name = sheet_name
 
     def read(self) -> pd.DataFrame:
-        return cast(pd.DataFrame, read_metrics_table(self.file_path, self.sheet_name).frame)
+        return cast(pd.DataFrame, read_metrics_table(self.file_path, self.sheet_name, layers=METADATA_LAYERS).frame)

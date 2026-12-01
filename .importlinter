@@ -201,6 +201,7 @@ ignore_imports =
     clearml_yolo.adapters.reporting.metrics_reader -> report_generator
     clearml_yolo.adapters.reporting.reports -> report_generator
     clearml_yolo.adapters.reporting.count_issues -> report_generator
+    clearml_yolo.adapters.reporting.population_counts -> report_generator
     clearml_yolo.adapters.reporting.workbook_identity -> report_generator
     clearml_yolo.adapters.fiftyone.evaluation -> fiftyone
     clearml_yolo.adapters.fiftyone.panel -> fiftyone
@@ -222,8 +223,6 @@ ignore_imports =
     clearml_yolo.entrypoints.hydra.validation -> omegaconf
     clearml_yolo.entrypoints.hydra.transforms -> omegaconf
     clearml_yolo.entrypoints.hydra.declarations -> omegaconf
-    clearml_yolo.adapters.reporting.count_issues -> openpyxl
-    clearml_yolo.adapters.reporting.population_counts -> openpyxl
     clearml_yolo.adapters.assets.validation -> safetensors
     clearml_yolo.adapters.deim.hf_weights -> safetensors
 

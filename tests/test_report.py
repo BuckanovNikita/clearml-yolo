@@ -1,14 +1,10 @@
 """Developer/business reports consume paired current-test comparison dashboards."""
 
-import sys
-import types
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 import pytest
-from report_generator.config import Config
 
 from clearml_yolo.adapters.clearml.session import ClearMLConfig
 from clearml_yolo.application.ports import WorkflowDependencies
@@ -27,30 +23,13 @@ def report_generator(
 ) -> list[tuple[Path, Path]]:
     pairs: list[tuple[Path, Path]] = []
 
-    class FakeBuilder:
-        def __init__(self, candidate: Any, baseline: Any, *_: object, **_options: object) -> None:
-            self.candidate = candidate
-            self.baseline = baseline
-
-        def build(self, path: str | Path) -> None:
-            assert self.candidate.source_path is not None
-            assert self.baseline.source_path is not None
-            pairs.append((self.candidate.source_path, self.baseline.source_path))
+    def record_pair(candidate: Path, baseline: Path, dev: Path, business: Path, **_options: object) -> tuple[()]:
+        pairs.append((candidate, baseline))
+        for path in (dev, business):
             pd.DataFrame({"metric": ["f1"]}).to_excel(path, index=False)
+        return ()
 
-    class FakeConfig:
-        @staticmethod
-        def load(*_: object) -> object:
-            return Config.load()
-
-    def install(name: str, attribute: str, value: object) -> None:
-        module = types.ModuleType(name)
-        setattr(module, attribute, value)
-        monkeypatch.setitem(sys.modules, name, module)
-
-    install("report_generator.config", "Config", FakeConfig)
-    monkeypatch.setattr("report_generator.v2.DevReportBuilder", FakeBuilder)
-    monkeypatch.setattr("report_generator.v2.BusinessReportBuilder", FakeBuilder)
+    monkeypatch.setattr("clearml_yolo.adapters.reporting.reports.build_report_pair", record_pair)
     patch_workflow(
         monkeypatch,
         workflow_dependencies,
@@ -97,7 +76,7 @@ def test_report_builds_both_formats_from_manifest_pair(
     )
     assert result.dev_reports["test"].is_file()
     assert result.business_reports["test"].is_file()
-    assert report_generator == [(candidate, baseline), (candidate, baseline)]
+    assert report_generator == [(candidate, baseline)]
 
 
 def test_missing_comparison_manifest_fails_explicitly(
@@ -148,7 +127,7 @@ def test_build_reports_preserves_candidate_minus_baseline_order(
         candidate_label="fixture candidate",
         deps=workflow_dependencies,
     )
-    assert report_generator == [(candidate, baseline), (candidate, baseline)]
+    assert report_generator == [(candidate, baseline)]
 
 
 def test_standalone_report_publishes_only_final_workbooks_and_report_configuration(
@@ -243,4 +222,4 @@ def test_report_encodes_split_without_changing_logical_identity(
     assert result.dev_reports[split].parent == destination
     assert result.business_reports[split].parent == destination
     assert result.dev_reports[split].is_file()
-    assert report_generator == [(candidate, baseline), (candidate, baseline)]
+    assert report_generator == [(candidate, baseline)]

@@ -11,16 +11,16 @@ confidence-interval plots, both dashboards and the confusion matrix must already
 missing file or a different plot inventory fails the split.
 """
 
-import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
-from report_generator.v2 import write_literal_table
+from report_generator.v2 import write_candidate_workbook as write_candidate
+from report_generator.v2 import write_evaluation_workbook as write_evaluation
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.reporting.evaluation import summarize_evaluation as summarize_metrics
-from clearml_yolo.adapters.reporting.population_counts import annotate_population_counts
+from clearml_yolo.adapters.reporting.population_counts import population_evidence
 from clearml_yolo.adapters.reporting.workbook_identity import (
     annotate_workbook,
     humanize_workbook,
@@ -35,9 +35,7 @@ from clearml_yolo.core.identity import IdentityLinks
 def write_candidate_workbook(path: Path, per_class: pd.DataFrame, summary: dict[str, float]) -> None:
     """Retain candidate diagnostics when no automatic baseline is available."""
     path = write_path(path)
-    with pd.ExcelWriter(path, engine="openpyxl") as writer:
-        write_literal_table(writer, "Classes", per_class, index=True)
-        write_literal_table(writer, "Summary", pd.DataFrame([summary]), index=False)
+    write_candidate(path, per_class, summary)
     humanize_workbook(path)
 
 
@@ -51,8 +49,6 @@ def write_evaluation_workbook(
 ) -> dict[str, Path]:
     """Write metric tables to Excel and row-level evidence/metadata to CSV."""
     path = write_path(path)
-    for title in ("ground_truth_matches", "prediction_matches", "thresholds", "methodology"):
-        write_path(path.with_name(f"{path.stem}_{title}.csv"))
     required_diagnostics = [
         evaluated.dashboard_path,
         evaluated.dtrk_dashboard_path,
@@ -71,35 +67,26 @@ def write_evaluation_workbook(
     per_class, summary = summarize_metrics(evaluated.metrics)
     confusion = read_dashboard(evaluated.confusion_matrix_path, index_col=0)
     thresholds = pd.DataFrame(sorted(evaluated.thresholds.items()), columns=["class_name", "confidence"])
-    summary_frame = pd.DataFrame([summary])
-    per_class_frame = per_class.rename_axis("class_name").reset_index()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with pd.ExcelWriter(path, engine="openpyxl") as writer:
-        write_literal_table(writer, "summary", summary_frame, index=False)
-        write_literal_table(writer, "per_class", per_class_frame, index=False)
-        write_literal_table(writer, "confusion_matrix", confusion, index=True)
-    annotate_population_counts(path, {"model": (evaluated.model_identity, evaluated.population_counts)})
+    sidecars = {
+        write_path(path.with_name(f"{path.stem}_{title}.csv")): frame
+        for title, frame in (
+            ("ground_truth_matches", evaluated.gt_matches),
+            ("prediction_matches", evaluated.pred_matches),
+            ("thresholds", thresholds),
+        )
+    }
+    tables = write_evaluation(
+        path,
+        pd.DataFrame([summary]),
+        per_class.rename_axis("class_name").reset_index(),
+        confusion,
+        sidecars=sidecars,
+        methodology=methodology,
+        methodology_path=write_path(path.with_name(f"{path.stem}_methodology.csv")),
+        populations={"model": population_evidence(evaluated.model_identity, evaluated.population_counts)},
+    )
     if evaluated.model_identity is not None:
         annotate_workbook(path, {"model": evaluated.model_identity}, links=None if links is None else {"model": links})
     else:
         humanize_workbook(path)
-    tables: dict[str, Path] = {}
-    for title, frame in {
-        "ground_truth_matches": evaluated.gt_matches,
-        "prediction_matches": evaluated.pred_matches,
-        "thresholds": thresholds,
-        "methodology": _methodology_frame(methodology),
-    }.items():
-        table_path = write_path(path.with_name(f"{path.stem}_{title}.csv"))
-        frame.to_csv(table_path, index=False, float_format="%.17g")
-        tables[table_path.stem] = table_path
-    return tables
-
-
-def _methodology_frame(values: dict[str, Any]) -> pd.DataFrame:
-    return pd.DataFrame(
-        {
-            "parameter": list(values),
-            "value": [json.dumps(value, ensure_ascii=False, sort_keys=True) for value in values.values()],
-        }
-    )
+    return cast(dict[str, Path], tables)

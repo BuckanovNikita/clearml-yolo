@@ -28,6 +28,8 @@ Re-infer both checkpoints on the same split with common inference settings and e
 
 Report eligibility uses each checkpoint's original training counts. An unknown count cannot establish eligibility. Exclude it from aggregates, retain its reason and show unavailable values as NA. Compute paired differences only where both models have evidence. Identity metadata lets the renderer use readable class aliases while preserving scientific class keys. Write these keys as literal worksheet text so data-only readers can recover names beginning with an equals sign.
 
+Keep workbook mechanics in report-generator so an installed CY workflow and a standalone reader can authenticate and render the same evidence. CY supplies validators for its stored identity and alias schemas, plus the checkpoint counts and ClearML links that only the experiment owner can resolve.
+
 ## ADR-0001 · Give each experiment one owner
 
 One invocation owns the ClearML task, local results, descendant processes and final status. Workers and distributed ranks supply results to that owner. Freeze and validate executable settings before launch and again on Agent replay. Save provenance separately so a machine-local path or a display-name change cannot silently redefine an experiment.

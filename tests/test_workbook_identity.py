@@ -14,6 +14,7 @@ from openpyxl.styles import Font  # type: ignore[import-untyped]
 from openpyxl.worksheet.pagebreak import Break  # type: ignore[import-untyped]
 from openpyxl.worksheet.table import Table  # type: ignore[import-untyped]
 
+from clearml_yolo.adapters.reporting.metrics_reader import DashboardReader
 from clearml_yolo.adapters.reporting.workbook_identity import (
     annotate_workbook,
     deannotated_workbook,
@@ -142,6 +143,17 @@ def test_identity_footer_links_sources_by_role_without_visible_identifiers(tmp_p
     assert not any(token * 32 in value for value in visible for token in "bcm")
     workbook.close()
     assert workbook_identities(path) == identities
+
+
+def test_failed_reannotation_preserves_verified_identity(tmp_path: Path) -> None:
+    path = tmp_path / "report.xlsx"
+    _complex_workbook(path)
+    identity = ModelIdentity(model_name="old")
+    annotate_workbook(path, {"model": identity})
+    previous = path.read_bytes()
+    with pytest.raises(ValueError, match="Invalid workbook model identity metadata"):
+        annotate_workbook(path, {"": identity})
+    assert path.read_bytes() == previous
 
 
 def test_model_link_requires_recorded_model_identifier(tmp_path: Path) -> None:
@@ -364,6 +376,8 @@ def test_edited_annotated_parts_are_rejected_before_reading_original(tmp_path: P
         workbook_identities(path)
     with pytest.raises(ValueError, match="changed after model identity annotation"):
         read_dashboard(path)
+    with pytest.raises(ValueError, match="changed after model identity annotation"):
+        DashboardReader(path).read()
     with (
         pytest.raises(ValueError, match="changed after model identity annotation"),
         deannotated_workbook(path),
