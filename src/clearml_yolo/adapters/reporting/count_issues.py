@@ -49,8 +49,8 @@ class ReportTable(Protocol):
 
 class _IssueFields(Protocol):
     model: str
-    class_name: str
-    field: str
+    class_name: object
+    field: object
     reason: str
 
 
@@ -64,7 +64,9 @@ class CountPartition:
 
 
 def training_count_issues(issues: Iterable[_IssueFields]) -> tuple[TrainingCountIssue, ...]:
-    return tuple(TrainingCountIssue(issue.model, issue.class_name, issue.field, issue.reason) for issue in issues)
+    return tuple(
+        TrainingCountIssue(issue.model, str(issue.class_name), str(issue.field), issue.reason) for issue in issues
+    )
 
 
 def partition_counts(table: ReportTable, model: str) -> CountPartition:

@@ -174,3 +174,19 @@ def test_direct_count_adapter_preserves_cy_records_and_annotates_supplied_partit
     with pytest.raises(ValueError, match="Reserved count diagnostics"):
         annotate_count_issues(path, (custom_partition,))
     assert path.read_bytes() == previous
+
+
+def test_direct_partition_keeps_source_values_and_serializes_issue_labels_as_text() -> None:
+    from types import SimpleNamespace
+
+    from clearml_yolo.core.report_counts import TrainingCountIssue
+
+    field = ("Количество примеров", "train")
+    frame = pd.DataFrame({"Класс": ["valid", 7, "007"], field: [30, "NA", "NA"]})
+    table = SimpleNamespace(frame=frame, source_name="legacy.xlsx", source_path=None)
+    partition = partition_counts(table, "baseline")
+    assert partition.unknown["Класс"].tolist() == [7, "007"]
+    assert partition.issues == (
+        TrainingCountIssue("baseline", "7", str(field), "Unavailable or invalid training count"),
+        TrainingCountIssue("baseline", "007", str(field), "Unavailable or invalid training count"),
+    )
