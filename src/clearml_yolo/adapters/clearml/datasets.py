@@ -1,6 +1,5 @@
 """Resolve finalized annotation datasets and retain the downloaded CSV provenance."""
 
-import hashlib
 from pathlib import Path
 
 from detection_dataset_contract import classify_inventory, validate_bundle_version
@@ -8,6 +7,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
+from clearml_yolo.adapters.storage.filesystem import file_sha256
 from clearml_yolo.application.contracts import ClearMLDatasetRef, ResolvedGroundTruth
 
 
@@ -43,8 +43,7 @@ class ClearMLGroundTruthRepository:
             path = Path(directory) / "dataset.csv"
             if not path.is_file():
                 raise FileNotFoundError(f"Downloaded ClearML dataset has no dataset.csv: {path}")
-            with path.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            digest = file_sha256(path)
             return ResolvedGroundTruth(
                 path=path,
                 dataset_id=dataset.id,

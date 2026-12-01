@@ -15,6 +15,7 @@ from pathlib import Path
 from safetensors import SafetensorError, safe_open
 
 from clearml_yolo.adapters.assets.archive import validate_archive
+from clearml_yolo.adapters.storage.filesystem import file_sha256
 from clearml_yolo.core.assets import AssetSpec
 
 
@@ -30,8 +31,7 @@ def _safetensors(path: Path) -> None:
 def validate_asset(path: Path, spec: AssetSpec) -> str:
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError("Asset is missing or empty")
-    with path.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    digest = file_sha256(path)
     if spec.checksum:
         actual = digest
         if spec.checksum_algorithm == "md5":
