@@ -147,6 +147,67 @@ def test_rendered_metrics_preserve_every_backend_value(tmp_path: Path) -> None:
     assert summary["mean_precision"] == summary["mean_recall"] == 1.0
 
 
+def test_summary_matrix_keeps_na_like_labels_and_integer_counts(tmp_path: Path) -> None:
+    from zipfile import ZipFile
+
+    from clearml_yolo.adapters.reporting.evaluation import render_evaluation
+    from clearml_yolo.adapters.reporting.evaluation_workbook import write_evaluation_workbook
+    from clearml_yolo.adapters.reporting.workbook_identity import annotate_workbook
+    from clearml_yolo.core.evaluation.models import EvaluatedSplit
+    from clearml_yolo.core.identity import ModelIdentity
+
+    labels = ["001", "NA", "NULL", "absent"]
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([(f"{label}.png", label, 0, 0, 10, 10) for label in labels[:3]], columns=columns).assign(
+        split="test"
+    )
+    predictions = truth.iloc[:1].drop(columns="split").assign(confidence=0.9)
+    computed = scoring.compute_evaluation(
+        truth,
+        predictions,
+        predictions,
+        split="test",
+        classes=labels,
+        thresholds=dict.fromkeys(labels, 0.5),
+        required_classes=labels,
+        iou_threshold=0.5,
+        matching_strategy="iou_prior",
+        ap_method="interp",
+        skip_cohen_kappa=True,
+    )
+    artifacts = render_evaluation(computed, output_dir=tmp_path, suffix="test")
+    # Exercise authenticated diagnostic recovery in the summary writer.
+    annotate_workbook(artifacts.confusion_matrix_path, {"model": ModelIdentity(model_name="test")})
+    evaluated = EvaluatedSplit.from_parts(computed, artifacts)
+    output = tmp_path / "evaluation.xlsx"
+    write_evaluation_workbook(output, evaluated, methodology={})
+    expected = evaluated.confusion_matrix
+    assert set(labels[:3]) <= set(expected.labels)
+    assert pd.isna(computed.metrics["absent"].ap50)
+    for data_only in (False, True):
+        workbook = load_workbook(output, data_only=data_only)
+        try:
+            sheet = workbook["confusion_matrix"]
+            axes = [(name, "s") for name in expected.labels]
+            assert [(cell.value, cell.data_type) for cell in sheet[1][1:]] == axes
+            assert [(cell.value, cell.data_type) for cell in sheet["A"][1:]] == axes
+            values = list(sheet.iter_rows(min_row=2, min_col=2))
+            assert [[cell.value for cell in row] for row in values] == expected.counts
+            assert all(cell.data_type == "n" and type(cell.value) is int for row in values for cell in row)
+            per_class = workbook["per_class"].iter_rows(values_only=True)
+            header = next(per_class)
+            absent = next(row for row in per_class if row[header.index("class_name")] == "absent")
+            assert absent[header.index("ap50")] is None
+        finally:
+            workbook.close()
+    with ZipFile(artifacts.confusion_matrix_path, "a") as archive:
+        archive.writestr("review-note.txt", "Changed after annotation")
+    second = tmp_path / "second.xlsx"
+    with pytest.raises(ValueError, match="changed after model identity annotation"):
+        write_evaluation_workbook(second, evaluated, methodology={})
+    assert not list(tmp_path.glob("second*"))
+
+
 def test_source_row_assembly_receives_project_owned_match_values(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
