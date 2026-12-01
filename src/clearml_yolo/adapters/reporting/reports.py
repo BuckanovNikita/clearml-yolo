@@ -10,7 +10,7 @@ from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.reporting.count_issues import (
     ReportTable as ReportTable,  # noqa: PLC0414 - public type re-export
 )
-from clearml_yolo.adapters.reporting.count_issues import training_count_issues
+from clearml_yolo.adapters.reporting.count_issues import annotate_count_issues, partition_counts, training_count_issues
 from clearml_yolo.adapters.reporting.report_transaction import staged_reports
 from clearml_yolo.adapters.reporting.workbook_identity import (
     METADATA_LAYERS,
@@ -50,13 +50,16 @@ def build_reports_from_tables(
     if config_path:
         inputs.append(Path(config_path))
     with staged_reports(write_path(dev_path), write_path(business_path), inputs) as (dev, business):
-        issues = _render_pair(
-            MetricsTable(candidate.frame, candidate.source_name, candidate.source_path),
-            MetricsTable(baseline.frame, baseline.source_name, baseline.source_path),
-            dev,
-            business,
-            config_path,
-        )
+        if isinstance(candidate, MetricsTable) and isinstance(baseline, MetricsTable):
+            issues = _render_pair(candidate, baseline, dev, business, config_path)
+        else:
+            # Historical Python callers can supply raw labels in rows excluded for unknown counts.
+            partitions = (partition_counts(candidate, "candidate"), partition_counts(baseline, "baseline"))
+            _render_pair(partitions[0].table, partitions[1].table, dev, business, config_path)
+            for path in (dev, business):
+                annotate_count_issues(path, partitions)
+            issues = tuple(issue for partition in partitions for issue in partition.issues)
+            _warn_count_issues(issues)
         for path in (dev, business):
             annotate_workbook(path, identities, links=links)
     return issues
@@ -97,10 +100,15 @@ def _render_pair(
         config=config_path or None,
         layers=METADATA_LAYERS,
     )
+    result = training_count_issues(issues)
+    _warn_count_issues(result)
+    return result
+
+
+def _warn_count_issues(issues: tuple[TrainingCountIssue, ...]) -> None:
     if issues:
         logger.warning(
             "Reports contain {} unavailable training counts; affected classes are excluded "
             "from training-count-filtered aggregates. See Report issues worksheets.",
             len(issues),
         )
-    return training_count_issues(issues)

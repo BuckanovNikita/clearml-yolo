@@ -531,6 +531,51 @@ def test_structured_and_historical_report_routes_preserve_counts_and_identities(
                 right.close()
 
 
+def test_structured_report_preserves_unknown_rows_before_validating_class_labels(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from clearml_yolo.adapters.reporting.count_issues import TRAIN_COLUMN, UNKNOWN_SHEET
+    from clearml_yolo.adapters.reporting.reports import build_reports_from_tables
+    from clearml_yolo.core.report_counts import TrainingCountIssue
+
+    frame = pd.DataFrame(
+        {
+            "Класс": ["good", 7, "007"],
+            TRAIN_COLUMN: [30, "NA", "NA"],
+            "ap50": [0.8, 0.1, 0.2],
+            "f1_score": [0.8, 0.1, 0.2],
+            "perebrak": [0.1, 0.2, 0.3],
+            "nedobrak": [0.1, 0.2, 0.3],
+        }
+    )
+    table = SimpleNamespace(frame=frame, source_name="legacy.xlsx", source_path=None)
+    dev, business = tmp_path / "dev.xlsx", tmp_path / "business.xlsx"
+    issues = build_reports_from_tables(
+        table,
+        table,
+        dev,
+        business,
+        candidate_identity=ModelIdentity(model_name="new"),
+        baseline_identity=ModelIdentity(model_name="old"),
+    )
+    roles = ("candidate", "baseline")
+    assert issues == tuple(
+        TrainingCountIssue(role, label, TRAIN_COLUMN, "Unavailable or invalid training count")
+        for role in roles
+        for label in ("7", "007")
+    )
+    for path in (dev, business):
+        with deannotated_workbook(path) as original:
+            book = load_workbook(original)
+            try:
+                rows = list(book[UNKNOWN_SHEET].values)
+                assert [(row[0], row[1], row[3]) for row in rows[1:]] == [
+                    (role, label, ap) for role in roles for label, ap in ((7, 0.1), ("007", 0.2))
+                ]
+            finally:
+                book.close()
+
+
 def test_structured_pair_annotation_failure_preserves_finals_and_can_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
