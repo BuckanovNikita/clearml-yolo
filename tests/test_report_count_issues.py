@@ -143,6 +143,8 @@ def test_generated_unknown_dashboard_roundtrips_without_synthetic_classes(tmp_pa
 
 def test_direct_count_adapter_preserves_cy_records_and_annotates_supplied_partitions(tmp_path: Path) -> None:
     from clearml_yolo.adapters.reporting.count_issues import CountPartition, annotate_count_issues
+    from clearml_yolo.adapters.reporting.workbook_identity import annotate_workbook
+    from clearml_yolo.core.identity import ModelIdentity
     from clearml_yolo.core.report_counts import TrainingCountIssue
 
     frame = pd.DataFrame({"Класс": ["known", "unknown"], TRAIN_COLUMN: [30, "NA"], "ap50": [0.8, 0.1]})
@@ -157,13 +159,18 @@ def test_direct_count_adapter_preserves_cy_records_and_annotates_supplied_partit
     annotate_count_issues(path, (eligible_only,))
     assert not path.exists()
     frame.to_excel(path, sheet_name="Existing", index=False)
+    annotate_workbook(path, {"Model": ModelIdentity(model_name="old-model")})
     custom_issue = TrainingCountIssue("baseline", "unknown", TRAIN_COLUMN, "Recorded checkpoint count is unavailable")
     custom_partition = CountPartition(partition.table, partition.unknown, (custom_issue,))
     annotate_count_issues(path, (eligible_only, custom_partition))
     workbook = load_workbook(path)
     try:
         assert workbook.sheetnames == ["Existing", "Unknown training count", "Report issues"]
-        assert workbook["Existing"]["A2"].value == "known"
+        assert list(workbook["Existing"].values) == [
+            ("Класс", TRAIN_COLUMN, "ap50"),
+            ("known", 30, 0.8),
+            ("unknown", "NA", 0.1),
+        ]
         assert workbook["Existing"]["A1"].comment is not None
         row = tuple(cell.value for cell in workbook["Report issues"][2])
         assert row[:4] == ("baseline", "unknown", TRAIN_COLUMN, custom_issue.reason)

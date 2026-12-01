@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 import pandas as pd
 import pytest
+from loguru import logger
 from openpyxl import Workbook, load_workbook  # type: ignore[import-untyped]
 from openpyxl.styles import Font  # type: ignore[import-untyped]
 from openpyxl.worksheet.pagebreak import Break  # type: ignore[import-untyped]
@@ -479,6 +480,15 @@ def test_valid_metadata_edits_are_rejected(tmp_path: Path, changed_part: str) ->
         read_dashboard(path)
 
 
+def test_dashboard_reader_supports_named_and_indexed_worksheets(tmp_path: Path) -> None:
+    path = tmp_path / "source.xlsx"
+    with pd.ExcelWriter(path) as book:
+        for name in ("first", "second"):
+            pd.DataFrame({"Класс": [name], "ap50": [0.7]}).to_excel(book, sheet_name=name, index=False)
+    for selector in ("second", 1):
+        assert DashboardReader(path, selector).read()["Класс"].tolist() == ["second"]
+
+
 def test_structured_and_historical_report_routes_preserve_counts_and_identities(tmp_path: Path) -> None:
     from report_generator.v2 import MetricsTable
 
@@ -507,12 +517,15 @@ def test_structured_and_historical_report_routes_preserve_counts_and_identities(
     file_dev, file_business, dev, business = (
         tmp_path / f"{name}.xlsx" for name in ("file-dev", "file-business", "dev", "business")
     )
-    expected = build_reports(paths["candidate"], paths["baseline"], file_dev, file_business, None)
+    config = tmp_path / "report.yaml"
+    config.write_text("sheet_names:\n  model1: Custom candidate\n", encoding="utf-8")
+    expected = build_reports(paths["candidate"], paths["baseline"], file_dev, file_business, config)
     actual = build_reports_from_tables(
         tables["candidate"],
         tables["baseline"],
         dev,
         business,
+        config,
         candidate_identity=identities["candidate"],
         baseline_identity=identities["baseline"],
     )
@@ -523,6 +536,7 @@ def test_structured_and_historical_report_routes_preserve_counts_and_identities(
         with deannotated_workbook(structured) as original:
             left, right = load_workbook(original), load_workbook(historical)
             try:
+                assert "Custom candidate" in left.sheetnames
                 assert left.sheetnames == right.sheetnames
                 for left_sheet, right_sheet in zip(left, right, strict=True):
                     assert list(left_sheet.values) == list(right_sheet.values)
@@ -531,8 +545,13 @@ def test_structured_and_historical_report_routes_preserve_counts_and_identities(
                 right.close()
 
 
-def test_structured_report_preserves_unknown_rows_before_validating_class_labels(tmp_path: Path) -> None:
+@pytest.mark.parametrize("structured_baseline", [False, True])
+def test_structured_report_preserves_unknown_rows_before_validating_class_labels(
+    tmp_path: Path, structured_baseline: bool
+) -> None:
     from types import SimpleNamespace
+
+    from report_generator.v2 import MetricsTable
 
     from clearml_yolo.adapters.reporting.count_issues import TRAIN_COLUMN, UNKNOWN_SHEET
     from clearml_yolo.adapters.reporting.reports import build_reports_from_tables
@@ -548,16 +567,35 @@ def test_structured_report_preserves_unknown_rows_before_validating_class_labels
             "nedobrak": [0.1, 0.2, 0.3],
         }
     )
-    table = SimpleNamespace(frame=frame, source_name="legacy.xlsx", source_path=None)
-    dev, business = tmp_path / "dev.xlsx", tmp_path / "business.xlsx"
-    issues = build_reports_from_tables(
-        table,
-        table,
-        dev,
-        business,
-        candidate_identity=ModelIdentity(model_name="new"),
-        baseline_identity=ModelIdentity(model_name="old"),
+    candidate = SimpleNamespace(frame=frame, source_name="legacy.xlsx", source_path=None)
+    baseline_frame = frame.copy()
+    baseline_frame["Класс"] = ["baseline-good", "7" if structured_baseline else 7, "007"]
+    baseline = (
+        MetricsTable(baseline_frame, "baseline.xlsx")
+        if structured_baseline
+        else SimpleNamespace(frame=baseline_frame, source_name="baseline.xlsx", source_path=None)
     )
+    dev, business = tmp_path / "dev.xlsx", tmp_path / "business.xlsx"
+    config = tmp_path / "report.yaml"
+    config.write_text(
+        "sheet_names:\n  model1: Custom candidate\n  model2: Custom baseline\n",
+        encoding="utf-8",
+    )
+    warnings: list[str] = []
+    sink = logger.add(warnings.append, level="WARNING", format="{message}")
+    try:
+        issues = build_reports_from_tables(
+            candidate,
+            baseline,
+            dev,
+            business,
+            config,
+            candidate_identity=ModelIdentity(model_name="new"),
+            baseline_identity=ModelIdentity(model_name="old"),
+        )
+    finally:
+        logger.remove(sink)
+    assert sum("Reports contain 4 unavailable training counts" in msg for msg in warnings) == 1
     roles = ("candidate", "baseline")
     assert issues == tuple(
         TrainingCountIssue(role, label, TRAIN_COLUMN, "Unavailable or invalid training count")
@@ -568,9 +606,14 @@ def test_structured_report_preserves_unknown_rows_before_validating_class_labels
         with deannotated_workbook(path) as original:
             book = load_workbook(original)
             try:
+                assert "good" in [cell.value for cell in book["Custom candidate"]["A"]]
+                assert "baseline-good" in [cell.value for cell in book["Custom baseline"]["A"]]
                 rows = list(book[UNKNOWN_SHEET].values)
                 assert [(row[0], row[1], row[3]) for row in rows[1:]] == [
-                    (role, label, ap) for role in roles for label, ap in ((7, 0.1), ("007", 0.2))
+                    ("candidate", 7, 0.1),
+                    ("candidate", "007", 0.2),
+                    ("baseline", "7" if structured_baseline else 7, 0.1),
+                    ("baseline", "007", 0.2),
                 ]
             finally:
                 book.close()
