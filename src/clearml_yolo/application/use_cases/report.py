@@ -9,6 +9,7 @@ from clearml_yolo.application.ports import DashboardRenderer, WorkflowDependenci
 from clearml_yolo.application.use_cases.compare import MANIFEST_NAME
 from clearml_yolo.core import artifact_names
 from clearml_yolo.core.identity import ModelIdentity, require_model_identity
+from clearml_yolo.core.report_counts import TrainingCountIssue
 
 
 def _manifest(comparison_dir: str | Path, *, deps: WorkflowDependencies) -> tuple[Path, Path, ComparisonManifest]:
@@ -94,13 +95,11 @@ def build_reports(
             raise FileNotFoundError(f"Comparison manifest does not exist: {manifest_path}")
         if task is not None:
             deps.tracking.expect_artifacts(task, expected)
-        effective_config_path: str | Path | None = report_config_path
-        if report_config_path is not None and task is not None:
+        effective_config_path: str | Path | None = report_config_path or None
+        if report_config_path and task is not None:
             effective_config_path = deps.tracking.connect_config_file(task, "report", Path(report_config_path))
-        dev_path = destination / f"{artifact_names.REPORT_DEV_PREFIX}_{artifact_names.split_component(split)}.xlsx"
-        business_path = destination / (
-            f"{artifact_names.REPORT_BUSINESS_PREFIX}_{artifact_names.split_component(split)}.xlsx"
-        )
+        dev_path, business_path = (deps.storage.write_path(destination / f"{name}.xlsx") for name in expected)
+        inputs = [candidate_path, baseline_path]
         if dashboards is None:
             identities = {
                 "baseline": _report_identity(baseline_path, "baseline", baseline_identity, baseline_label, deps=deps),
@@ -108,21 +107,22 @@ def build_reports(
                     candidate_path, "candidate", candidate_identity, candidate_label, deps=deps
                 ),
             }
-            issues = deps.renderer.build_reports(
-                candidate_path, baseline_path, dev_path, business_path, effective_config_path
-            )
         else:
-            if not isinstance(deps.renderer, DashboardRenderer):
-                raise TypeError("Rendering in-memory dashboards requires a dashboard renderer")
+            inputs.extend((dashboards.candidate.path, dashboards.baseline.path))
             identities = {
                 "baseline": require_model_identity(dashboards.baseline.identity, baseline_label),
                 "candidate": require_model_identity(dashboards.candidate.identity, candidate_label),
             }
-            issues = deps.renderer.render_dashboards(dashboards, dev_path, business_path, effective_config_path)
         links = identity_links(task, identities, deps=deps)
-        for name, path in zip(expected, (dev_path, business_path), strict=True):
-            deps.renderer.annotate_workbook(path, identities, links=links)
-            if task is not None:
+        inputs.extend(Path(item) for item in (manifest_path, report_config_path, effective_config_path) if item)
+        with deps.stage_reports(dev_path, business_path, inputs) as (dev, business):
+            issues = _render_pair(
+                candidate_path, baseline_path, dashboards, dev, business, effective_config_path, deps=deps
+            )
+            for path in (dev, business):
+                deps.renderer.annotate_workbook(path, identities, links=links)
+        if task is not None:
+            for name, path in zip(expected, (dev_path, business_path), strict=True):
                 deps.tracking.upload_artifact(task, name, path)
         result = ReportResult(
             dev_reports={split: dev_path},
@@ -131,6 +131,23 @@ def build_reports(
         )
         deps.resources.log("INFO", "Split {!r}: {} and {}", split, dev_path.name, business_path.name)
         return result
+
+
+def _render_pair(
+    candidate: Path,
+    baseline: Path,
+    dashboards: PairedDashboards | None,
+    dev: Path,
+    business: Path,
+    config: str | Path | None,
+    *,
+    deps: WorkflowDependencies,
+) -> tuple[TrainingCountIssue, ...]:
+    if dashboards is None:
+        return deps.renderer.build_reports(candidate, baseline, dev, business, config)
+    if not isinstance(deps.renderer, DashboardRenderer):
+        raise TypeError("Rendering in-memory dashboards requires a dashboard renderer")
+    return deps.renderer.render_dashboards(dashboards, dev, business, config)
 
 
 def _require_dashboards(candidate: Path, baseline: Path, deps: WorkflowDependencies) -> None:

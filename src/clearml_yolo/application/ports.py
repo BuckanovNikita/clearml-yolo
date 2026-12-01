@@ -49,6 +49,7 @@ from clearml_yolo.core.pipeline_outcome import PipelineOutcome
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt, PublicationRequest
 from clearml_yolo.core.report_counts import TrainingCountIssue
 from clearml_yolo.entrypoints.comparison_defaults import default_comparison
+from clearml_yolo.entrypoints.report_defaults import stage_report_pair
 
 Stage = Literal["train", "predict"]
 ResultProducer = Literal["predict", "metrics", "compare"]
@@ -538,3 +539,6 @@ class WorkflowDependencies:
     validate_published_csv: Callable[[Path], None] | None = None
     capture_dashboards: Callable[[PairedDashboards], None] | None = field(default=None, kw_only=True)
     default_comparison: PairedComparisonEngine = field(default_factory=default_comparison, kw_only=True)
+    stage_reports: Callable[[Path, Path, Sequence[Path]], AbstractContextManager[tuple[Path, Path]]] = field(
+        default=stage_report_pair, kw_only=True
+    )

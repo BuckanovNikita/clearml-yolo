@@ -73,12 +73,15 @@ def _validate_models(raw: Any) -> dict[str, ModelIdentity]:
 
 def workbook_identities(path: str | Path) -> dict[str, ModelIdentity]:
     """Recover model identities, or return empty for historical workbooks."""
-    content = Path(path).read_bytes()
-    root = _metadata(content)
-    if root is None:
-        read_metadata(content, _DISPLAY_FORMAT, _presentation_labels)
-        return {}
-    return _model_metadata(root)
+    identities: dict[str, ModelIdentity] = {}
+
+    def record_models(root: ET.Element) -> None:
+        identities.update(_model_metadata(root))
+
+    # Identity readers must also authenticate the presentation layer inside the original.
+    layers = ((_FORMAT, record_models), (_DISPLAY_FORMAT, _presentation_labels))
+    original_workbook_layers(Path(path).read_bytes(), layers)
+    return identities
 
 
 def _original(content: bytes) -> bytes:

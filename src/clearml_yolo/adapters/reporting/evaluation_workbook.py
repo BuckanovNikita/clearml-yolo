@@ -64,17 +64,20 @@ def write_evaluation_workbook(
             f"Evaluation plot inventory mismatch: expected={sorted(expected_plots)}, "
             f"actual={sorted(evaluated.plot_paths)}"
         )
+    sidecars = {
+        write_path(path.with_name(f"{path.stem}_ground_truth_matches.csv")): evaluated.gt_matches,
+        write_path(path.with_name(f"{path.stem}_prediction_matches.csv")): evaluated.pred_matches,
+        write_path(path.with_name(f"{path.stem}_thresholds.csv")): pd.DataFrame(
+            sorted(evaluated.thresholds.items()), columns=["class_name", "confidence"]
+        ),
+    }
+    methodology_path = write_path(path.with_name(f"{path.stem}_methodology.csv"))
+    # Diagnostics are existing files. samefile covers literal, symlink and hard-link aliases.
+    for output in (path, *sidecars, methodology_path):
+        if output.exists() and any(output.samefile(diagnostic) for diagnostic in required_diagnostics):
+            raise ValueError(f"Evaluation output must not alias a required diagnostic: {output}")
     per_class, summary = summarize_metrics(evaluated.metrics)
     confusion = read_dashboard(evaluated.confusion_matrix_path, index_col=0)
-    thresholds = pd.DataFrame(sorted(evaluated.thresholds.items()), columns=["class_name", "confidence"])
-    sidecars = {
-        write_path(path.with_name(f"{path.stem}_{title}.csv")): frame
-        for title, frame in (
-            ("ground_truth_matches", evaluated.gt_matches),
-            ("prediction_matches", evaluated.pred_matches),
-            ("thresholds", thresholds),
-        )
-    }
     tables = write_evaluation(
         path,
         pd.DataFrame([summary]),
@@ -82,7 +85,7 @@ def write_evaluation_workbook(
         confusion,
         sidecars=sidecars,
         methodology=methodology,
-        methodology_path=write_path(path.with_name(f"{path.stem}_methodology.csv")),
+        methodology_path=methodology_path,
         populations={"model": population_evidence(evaluated.model_identity, evaluated.population_counts)},
     )
     if evaluated.model_identity is not None:

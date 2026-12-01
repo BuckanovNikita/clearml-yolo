@@ -27,6 +27,7 @@ ignore_imports =
     clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults
+    clearml_yolo.application.ports -> clearml_yolo.entrypoints.report_defaults
 
 [importlinter:contract:adapters-depend-only-on-application-ports-and-contracts]
 name = Adapters depend only on application ports and contracts
@@ -199,6 +200,7 @@ ignore_imports =
     clearml_yolo.adapters.reporting.comparison_workbook -> report_generator
     clearml_yolo.adapters.reporting.evaluation_workbook -> report_generator
     clearml_yolo.adapters.reporting.metrics_reader -> report_generator
+    clearml_yolo.adapters.reporting.report_transaction -> report_generator
     clearml_yolo.adapters.reporting.reports -> report_generator
     clearml_yolo.adapters.reporting.count_issues -> report_generator
     clearml_yolo.adapters.reporting.population_counts -> report_generator
@@ -495,6 +497,7 @@ ignore_imports =
     clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults
+    clearml_yolo.application.ports -> clearml_yolo.entrypoints.report_defaults
 
 [importlinter:contract:exhaustive-adapter-responsibility-classification]
 name = Exhaustive adapter responsibility classification
@@ -536,7 +539,7 @@ type = layers
 containers =
     clearml_yolo.entrypoints
 layers =
-    comparison_defaults:options:batch_estimate:batch_estimate_worker:compare:composition:config_tree:dedup:download_weights:export:ground_truth:hydra:metrics:pipeline:predict:report:train:val
+    comparison_defaults:report_defaults:options:batch_estimate:batch_estimate_worker:compare:composition:config_tree:dedup:download_weights:export:ground_truth:hydra:metrics:pipeline:predict:report:train:val
 exhaustive = true
 
 [importlinter:contract:product-no-test-dependencies]

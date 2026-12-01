@@ -385,6 +385,41 @@ def test_edited_annotated_parts_are_rejected_before_reading_original(tmp_path: P
         pytest.fail("Edited workbook must not yield stale original content")
 
 
+def test_all_readers_validate_the_presentation_schema_inside_an_identity_envelope(tmp_path: Path) -> None:
+    from report_generator.v2 import annotate_workbook as annotate_package
+
+    from clearml_yolo.adapters.reporting import workbook_identity
+    from clearml_yolo.adapters.reporting.reports import build_reports
+
+    dashboard = tmp_path / "dashboard.xlsx"
+    pd.DataFrame({"Класс": ["001"], "ap50": [0.5]}).to_excel(dashboard, index=False)
+    annotate_package(
+        dashboard,
+        banner_lines=[],
+        placement="bottom",
+        metadata_texts={"labels": "null"},
+        format=workbook_identity._DISPLAY_FORMAT,
+    )
+    annotate_package(
+        dashboard,
+        banner_lines=[],
+        placement="bottom",
+        metadata_texts={"models": '{"model":{"model_name":"named"}}'},
+        format=workbook_identity._FORMAT,
+    )
+    with pytest.raises(ValueError, match="Invalid readable workbook label mapping"):
+        workbook_identities(dashboard)
+    with pytest.raises(ValueError, match="Invalid readable workbook label mapping"):
+        read_dashboard(dashboard)
+    with pytest.raises(ValueError, match="Invalid readable workbook label mapping"):
+        DashboardReader(dashboard).read()
+    dev, business = tmp_path / "dev.xlsx", tmp_path / "business.xlsx"
+    with pytest.raises(ValueError, match="Invalid readable workbook label mapping"):
+        build_reports(dashboard, dashboard, dev, business, None)
+    assert not dev.exists()
+    assert not business.exists()
+
+
 def test_malformed_model_metadata_is_rejected_by_all_read_adapters(tmp_path: Path) -> None:
     import io
 
@@ -494,3 +529,66 @@ def test_structured_and_historical_report_routes_preserve_counts_and_identities(
             finally:
                 left.close()
                 right.close()
+
+
+def test_structured_pair_annotation_failure_preserves_finals_and_can_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from report_generator.v2 import MetricsTable
+
+    from clearml_yolo.adapters.reporting import reports
+
+    frame = pd.DataFrame(
+        {
+            "Класс": ["001"],
+            "Количество примеров train": [30],
+            "ap50": [0.7],
+            "f1_score": [0.8],
+            "perebrak": [0.1],
+            "nedobrak": [0.2],
+        }
+    )
+    tables = [MetricsTable(frame, role + ".xlsx") for role in ("new", "old")]
+    identities = {
+        "candidate": ModelIdentity(model_name="new", model_id="new"),
+        "baseline": ModelIdentity(model_name="old"),
+    }
+    links = {"candidate": IdentityLinks(model_url="https://example.test/models/new")}
+    dev, business = tmp_path / "dev.xlsx", tmp_path / "business.xlsx"
+
+    def render() -> None:
+        reports.build_reports_from_tables(
+            tables[0],
+            tables[1],
+            dev,
+            business,
+            candidate_identity=identities["candidate"],
+            baseline_identity=identities["baseline"],
+            links=links,
+        )
+
+    def fail_second(path: Path, models: dict[str, ModelIdentity], *, links: dict[str, IdentityLinks]) -> None:
+        assert not dev.exists()
+        assert not business.exists()
+        if path.name == business.name:
+            raise OSError("business annotation failed")
+        annotate_workbook(path, models, links=links)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(reports, "annotate_workbook", fail_second)
+        with pytest.raises(OSError, match="business annotation failed"):
+            render()
+    assert not dev.exists()
+    assert not business.exists()
+    render()
+    for path in (dev, business):
+        assert workbook_identities(path) == identities
+        workbook = load_workbook(path)
+        try:
+            assert any(
+                cell.hyperlink and cell.hyperlink.target == links["candidate"].model_url
+                for row in workbook.worksheets[0]
+                for cell in row
+            )
+        finally:
+            workbook.close()

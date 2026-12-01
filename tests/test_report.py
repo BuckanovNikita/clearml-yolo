@@ -136,7 +136,21 @@ def test_standalone_report_publishes_only_final_workbooks_and_report_configurati
     monkeypatch: pytest.MonkeyPatch,
     workflow_dependencies: WorkflowDependencies,
 ) -> None:
-    comparison, _, _ = _comparison_dir(tmp_path)
+    from openpyxl import load_workbook  # type: ignore[import-untyped]
+
+    comparison, candidate, baseline = _comparison_dir(tmp_path)
+    identities = {
+        role: ModelIdentity(model_name=f"fixture {role}", model_id=role) for role in ("baseline", "candidate")
+    }
+    for role, dashboard in (("baseline", baseline), ("candidate", candidate)):
+        workflow_dependencies.renderer.annotate_workbook(dashboard, {"model": identities[role]})
+    urls = {role: f"https://example.test/models/{role}" for role in identities}
+
+    def links_for_task(_task: object, identity: ModelIdentity) -> IdentityLinks:
+        assert identity.model_id is not None
+        return IdentityLinks(model_url=urls[identity.model_id])
+
+    monkeypatch.setattr(workflow_dependencies.tracking, "identity_links", links_for_task)
     config = tmp_path / "report.yaml"
     config.write_text("title: audit\n", encoding="utf-8")
     expected: list[str] = []
@@ -144,14 +158,14 @@ def test_standalone_report_publishes_only_final_workbooks_and_report_configurati
     connected: list[tuple[str, Path]] = []
     annotate = workflow_dependencies.renderer.annotate_workbook
 
-    def annotate_after_previous_upload(
+    def annotate_before_publication(
         path: Path, identities: Mapping[str, ModelIdentity], *, links: Mapping[str, IdentityLinks] | None = None
     ) -> None:
-        if path.stem == "report_business_test":
-            assert "report_dev_test" in uploads
+        assert not uploads
+        assert not list((tmp_path / "reports").glob("*.xlsx"))
         annotate(path, identities, links=links)
 
-    monkeypatch.setattr(workflow_dependencies.renderer, "annotate_workbook", annotate_after_previous_upload)
+    monkeypatch.setattr(workflow_dependencies.renderer, "annotate_workbook", annotate_before_publication)
 
     class FakeTask:
         pass
@@ -168,11 +182,21 @@ def test_standalone_report_publishes_only_final_workbooks_and_report_configurati
         "clearml_yolo.application.use_cases.report.expect_artifacts",
         lambda _task, names: expected.extend(names),
     )
+
+    def upload(_task: object, name: str, path: Path) -> None:
+        for report_name in expected:
+            final = path.with_name(report_name + ".xlsx")
+            assert workflow_dependencies.renderer.workbook_identities(final) == identities
+            workbook = load_workbook(final)
+            try:
+                targets = {cell.hyperlink.target for row in workbook.worksheets[0] for cell in row if cell.hyperlink}
+                assert set(urls.values()) <= targets
+            finally:
+                workbook.close()
+        uploads[name] = path
+
     patch_workflow(
-        monkeypatch,
-        workflow_dependencies,
-        "clearml_yolo.application.use_cases.report.upload_artifact",
-        lambda _task, name, value: uploads.setdefault(name, value),
+        monkeypatch, workflow_dependencies, "clearml_yolo.application.use_cases.report.upload_artifact", upload
     )
 
     def connect(_task: object, name: str, path: Path) -> Path:
@@ -197,6 +221,124 @@ def test_standalone_report_publishes_only_final_workbooks_and_report_configurati
     assert connected == [("report", config)]
     assert set(expected) == {"report_dev_test", "report_business_test"}
     assert set(uploads) == set(expected)
+
+
+def test_failed_second_report_annotation_can_retry_the_same_destination(
+    tmp_path: Path,
+    report_generator: list[tuple[Path, Path]],
+    monkeypatch: pytest.MonkeyPatch,
+    workflow_dependencies: WorkflowDependencies,
+) -> None:
+    comparison, _, _ = _comparison_dir(tmp_path)
+    output = tmp_path / "reports"
+    annotate = workflow_dependencies.renderer.annotate_workbook
+
+    def fail_business(
+        path: Path, identities: Mapping[str, ModelIdentity], *, links: Mapping[str, IdentityLinks] | None = None
+    ) -> None:
+        # A Windows producer leaves its shared lock file beside each rendered workbook.
+        (path.parent / ".report-generator.lock").touch()
+        if path.name == "report_business_test.xlsx":
+            raise ValueError("invalid business footer")
+        annotate(path, identities, links=links)
+
+    def render() -> None:
+        report(
+            comparison, output, ClearMLConfig(), baseline_label="old", candidate_label="new", deps=workflow_dependencies
+        )
+
+    with monkeypatch.context() as patch:
+        patch.setattr(workflow_dependencies.renderer, "annotate_workbook", fail_business)
+        with pytest.raises(ValueError, match="invalid business footer"):
+            render()
+    assert not list(output.glob("*.xlsx"))
+    render()
+    files = sorted(output.glob("*.xlsx"))
+    assert [path.name for path in files] == ["report_business_test.xlsx", "report_dev_test.xlsx"]
+    before = [path.read_bytes() for path in files]
+    with pytest.raises(FileExistsError):
+        render()
+    assert [path.read_bytes() for path in files] == before
+
+
+@pytest.mark.parametrize("failed_name", ["report_dev_test", "report_business_test"])
+def test_upload_error_preserves_both_local_reports_and_delivery_uncertainty(
+    tmp_path: Path,
+    failed_name: str,
+    report_generator: list[tuple[Path, Path]],
+    monkeypatch: pytest.MonkeyPatch,
+    workflow_dependencies: WorkflowDependencies,
+) -> None:
+    comparison, _, _ = _comparison_dir(tmp_path)
+    output = tmp_path / "reports"
+    tracking = workflow_dependencies.tracking
+    monkeypatch.setattr(tracking, "init_task", lambda *_args, **_kwargs: object())
+    monkeypatch.setattr(tracking, "expect_artifacts", lambda *_args: None)
+    monkeypatch.setattr(
+        tracking, "connect_config_file", lambda *_args: pytest.fail("Empty config selects the bundled defaults")
+    )
+    attempted: list[str] = []
+    uncertain = TimeoutError("upload confirmation unavailable")
+
+    def upload(_task: object, name: str, path: Path) -> None:
+        attempted.append(name)
+        assert path.is_file()
+        if name == failed_name:
+            raise uncertain
+
+    monkeypatch.setattr(tracking, "upload_artifact", upload)
+    with pytest.raises(TimeoutError) as raised:
+        report(
+            comparison,
+            output,
+            ClearMLConfig(),
+            "",
+            baseline_label="old",
+            candidate_label="new",
+            deps=workflow_dependencies,
+        )
+    assert raised.value is uncertain
+    assert attempted == (["report_dev_test"] if failed_name == "report_dev_test" else ["report_dev_test", failed_name])
+    for name in ("report_dev_test.xlsx", "report_business_test.xlsx"):
+        assert workflow_dependencies.renderer.workbook_identities(output / name) == {
+            "baseline": ModelIdentity(model_name="old"),
+            "candidate": ModelIdentity(model_name="new"),
+        }
+
+
+def test_concurrent_reports_retain_one_complete_pair(
+    tmp_path: Path,
+    report_generator: list[tuple[Path, Path]],
+    workflow_dependencies: WorkflowDependencies,
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    comparison, _, _ = _comparison_dir(tmp_path)
+    output = tmp_path / "reports"
+    ready = Barrier(2)
+
+    def publish(name: str) -> str | None:
+        ready.wait(timeout=10)
+        try:
+            report(
+                comparison,
+                output,
+                ClearMLConfig(),
+                baseline_label=name,
+                candidate_label=name,
+                deps=workflow_dependencies,
+            )
+        except FileExistsError:
+            return None
+        return name
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        winners = [name for name in pool.map(publish, ("first", "second")) if name is not None]
+    assert len(winners) == 1
+    expected = dict.fromkeys(("baseline", "candidate"), ModelIdentity(model_name=winners[0]))
+    for name in ("report_dev_test.xlsx", "report_business_test.xlsx"):
+        assert workflow_dependencies.renderer.workbook_identities(output / name) == expected
 
 
 def test_report_encodes_split_without_changing_logical_identity(

@@ -29,6 +29,7 @@ from clearml_yolo.adapters.observability import diagnostics, progress, tracing
 from clearml_yolo.adapters.reporting import (
     comparison_workbook,
     evaluation_workbook,
+    report_transaction,
     reports,
     workbook_identity,
 )
@@ -252,6 +253,7 @@ def build_dependencies(
         evaluation=_EvaluationEngine(),
         evaluation_writer=_EvaluationWriter(),
         renderer=_ReportRenderer(),
+        stage_reports=report_transaction.staged_reports,
         storage=_RunStorage(),
         resources=_ExecutionResources(),
         tracking=_TrackingSession(),

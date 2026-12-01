@@ -100,6 +100,26 @@ def test_partition_excludes_every_malformed_count_but_preserves_valid_zero() -> 
     assert len(partition.issues) == 7
 
 
+def test_empty_config_path_uses_bundled_presentation(tmp_path: Path) -> None:
+    source = tmp_path / "dashboard.xlsx"
+    frame = pd.DataFrame(
+        {
+            "Класс": ["001"],
+            TRAIN_COLUMN: [30],
+            "ap50": [0.7],
+            "f1_score": [0.8],
+            "perebrak": [0.1],
+            "nedobrak": [0.2],
+        }
+    )
+    frame.to_excel(source, index=False)
+    dev, business = tmp_path / "dev.xlsx", tmp_path / "business.xlsx"
+    assert build_reports(source, source, dev, business, "") == ()
+    for path in (dev, business):
+        with pd.ExcelFile(path) as workbook:
+            assert Config.load().sheet_names.model1 in workbook.sheet_names
+
+
 def test_statistical_summary_is_not_accepted_as_a_dashboard(tmp_path: Path) -> None:
     source = tmp_path / "compare_workbook_test.xlsx"
     pd.DataFrame({"Metric": ["f1_score"], "p_value": [0.1]}).to_excel(source, index=False)

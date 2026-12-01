@@ -1,5 +1,6 @@
 """Build paired developer and business workbooks from CY dashboards or historical files."""
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol
 
@@ -8,13 +9,14 @@ from loguru import logger
 from report_generator.v2 import MetricsTable, build_report_pair
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
+from clearml_yolo.adapters.reporting.report_transaction import staged_reports
 from clearml_yolo.adapters.reporting.workbook_identity import (
     METADATA_LAYERS,
     annotate_workbook,
 )
 from clearml_yolo.adapters.storage.filesystem import write_path
 from clearml_yolo.application.contracts import PairedDashboards, ReportDashboard
-from clearml_yolo.core.identity import ModelIdentity
+from clearml_yolo.core.identity import IdentityLinks, ModelIdentity
 from clearml_yolo.core.report_counts import TrainingCountIssue
 
 
@@ -51,18 +53,23 @@ def build_reports_from_tables(
     *,
     candidate_identity: ModelIdentity,
     baseline_identity: ModelIdentity,
+    links: Mapping[str, IdentityLinks] | None = None,
 ) -> tuple[TrainingCountIssue, ...]:
     """Render complete per-model tables and annotate both results with their identities."""
-    issues = _render_pair(
-        MetricsTable(candidate.frame, candidate.source_name, candidate.source_path),
-        MetricsTable(baseline.frame, baseline.source_name, baseline.source_path),
-        dev_path,
-        business_path,
-        config_path,
-    )
     identities = {"candidate": candidate_identity, "baseline": baseline_identity}
-    for path in (dev_path, business_path):
-        annotate_workbook(path, identities)
+    inputs = [table.source_path for table in (candidate, baseline) if table.source_path is not None]
+    if config_path:
+        inputs.append(Path(config_path))
+    with staged_reports(write_path(dev_path), write_path(business_path), inputs) as (dev, business):
+        issues = _render_pair(
+            MetricsTable(candidate.frame, candidate.source_name, candidate.source_path),
+            MetricsTable(baseline.frame, baseline.source_name, baseline.source_path),
+            dev,
+            business,
+            config_path,
+        )
+        for path in (dev, business):
+            annotate_workbook(path, identities, links=links)
     return issues
 
 
@@ -98,7 +105,7 @@ def _render_pair(
         baseline,
         write_path(dev_path),
         write_path(business_path),
-        config=config_path,
+        config=config_path or None,
         layers=METADATA_LAYERS,
     )
     if issues:
