@@ -1,6 +1,5 @@
 """Seed ordinary native caches from pinned, verified release archives."""
 
-import hashlib
 import math
 import os
 import shutil
@@ -20,7 +19,7 @@ from clearml_yolo.adapters.assets.hub import bundle_asset_ready, restore_bundle_
 from clearml_yolo.adapters.assets.resolver import asset_destination, release_proxy_url
 from clearml_yolo.adapters.assets.storage import promote_asset
 from clearml_yolo.adapters.assets.validation import validate_asset
-from clearml_yolo.adapters.storage.filesystem import cy_home, write_path
+from clearml_yolo.adapters.storage.filesystem import cy_home, file_sha256, write_path
 from clearml_yolo.core.assets import AssetSpec
 from clearml_yolo.core.weight_bundles import (
     BundleArchive,
@@ -68,8 +67,7 @@ def load_manifest() -> BundleManifest | None:
 def _verify(path: Path, size: int, digest: str) -> str:
     if path.stat().st_size != size:
         raise BundlePreparationError("archive/member size mismatch")
-    with path.open("rb") as stream:
-        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+    actual = file_sha256(path)
     if actual != digest:
         raise BundlePreparationError("archive/member SHA-256 mismatch")
     return actual

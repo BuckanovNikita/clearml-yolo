@@ -57,7 +57,7 @@ from clearml_yolo.adapters.runtime.tracking_owner import (
 )
 from clearml_yolo.adapters.runtime.tracking_owner import is_tracking_worker as _is_worker
 from clearml_yolo.adapters.storage.file_io import atomic_write_text
-from clearml_yolo.adapters.storage.filesystem import temporary_root
+from clearml_yolo.adapters.storage.filesystem import file_sha256, temporary_root
 from clearml_yolo.application.contracts import (
     ClearMLConfig as ClearMLConfig,  # noqa: PLC0414 - typed adapter interface
 )
@@ -336,8 +336,7 @@ def register_population_counts(task: Any, checkpoint: Path, counts: dict[str, di
     state = _ACTIVE_INVOCATION.get()
     if state is None or state.task is not task:
         return
-    with checkpoint.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    digest = file_sha256(checkpoint)
     state.checkpoint_population_counts[digest] = copy.deepcopy(counts)
     if "train" in counts:
         state.checkpoint_training_counts[digest] = dict(counts["train"])

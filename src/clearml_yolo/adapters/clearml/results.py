@@ -19,7 +19,7 @@ from clearml_yolo.adapters.clearml.session import (
 )
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.storage.file_io import read_detection_csv, read_ground_truth
-from clearml_yolo.adapters.storage.filesystem import write_path
+from clearml_yolo.adapters.storage.filesystem import file_sha256, write_path
 from clearml_yolo.application.contracts import ImageNameMode
 from clearml_yolo.application.ports import ResultProducer
 from clearml_yolo.core import artifact_names
@@ -32,11 +32,7 @@ from clearml_yolo.core.evaluation.result_rows import (
 from clearml_yolo.core.evaluation.schema import ResultContext
 from clearml_yolo.core.identity import ModelIdentity
 
-
-def file_digest(path: Path) -> str:
-    """Hash producer bytes without loading checkpoints into memory."""
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+file_digest = file_sha256
 
 
 def _provenance_path(predictions: Path) -> Path:

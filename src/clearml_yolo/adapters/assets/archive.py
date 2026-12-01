@@ -8,7 +8,7 @@ import tempfile
 from importlib.resources import files
 from pathlib import Path, PurePosixPath
 
-from clearml_yolo.adapters.storage.filesystem import write_path
+from clearml_yolo.adapters.storage.filesystem import file_sha256, write_path
 
 _MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
 _MAX_MEMBERS = 5000
@@ -79,8 +79,7 @@ def validate_source(path: Path) -> None:
             # them and always compiles the verified source (see deim.source).
             if "__pycache__" in relative.parts and item.suffix == ".pyc":
                 continue
-            with item.open("rb") as stream:
-                found[relative.as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
+            found[relative.as_posix()] = file_sha256(item)
     if found != manifest:
         raise ValueError("DEIM source contents differ from the approved manifest")
 

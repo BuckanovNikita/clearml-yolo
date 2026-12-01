@@ -1,18 +1,16 @@
 """Checkpoint-byte hashing and durable model identity sidecars."""
 
-import hashlib
 from pathlib import Path
 
 from clearml_yolo.adapters.observability.tracing import trace_operation
-from clearml_yolo.adapters.storage.filesystem import write_path
+from clearml_yolo.adapters.storage.filesystem import file_sha256, write_path
 from clearml_yolo.core.identity import ModelIdentity
 
 
 @trace_operation("storage.checkpoint.hash")
 def checkpoint_sha256(path: Path) -> str:
     """Hash actual checkpoint bytes with bounded memory."""
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+    return file_sha256(path)
 
 
 @trace_operation("storage.checkpoint.identity.write")

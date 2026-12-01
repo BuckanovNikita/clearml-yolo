@@ -412,14 +412,6 @@ VALID = [
 ]
 
 
-@pytest.mark.parametrize(("name", "overrides"), VALID)
-def test_valid_configuration_reaches_the_task(owner: list[str], name: str, overrides: list[str]) -> None:
-    config = _compose(name, overrides)
-    with pytest.raises(TaskCreated):
-        common.execute_owned(name, config, COMMANDS[name])
-    assert owner[-1] == "invocation"
-
-
 class Published(Exception):  # noqa: N818 - a sentinel, not an error condition
     """Raised by the fake publication: the replayed configuration passed the preflight."""
 
@@ -443,6 +435,7 @@ def test_valid_replayed_configuration_reaches_publication(
     config = _compose(name, overrides)
     with pytest.raises(Published):
         common.execute_owned(name, config, COMMANDS[name])
+    assert owner[-1] == "invocation"
 
 
 def test_replayed_configuration_is_checked_again_before_publication(
