@@ -131,10 +131,9 @@ ignore = [
 # Asset receipts and native replay journals verify several independent fields in one guard.
 max-bool-expr = 7
 
-# Pydantic model fields and Hydra structured dataclasses need resolvable annotations.
+# Pydantic resolves model field annotations at runtime.
 [lint.flake8-type-checking]
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]
-runtime-evaluated-decorators = ["dataclasses.dataclass"]
 
 [lint.flake8-tidy-imports]
 ban-relative-imports = "all"

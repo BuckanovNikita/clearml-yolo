@@ -101,7 +101,7 @@ dev = [
     "go-task-bin>=3.54.0",
     "pytest-xdist>=3.8.0",
     "pytest-randomly>=5.0.0",
-    "deptry>=0.23",
+    "deptry>=0.25.1",
     "psutil>=7.2",
 ]
 
