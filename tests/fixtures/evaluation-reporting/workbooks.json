@@ -1,0 +1,15 @@
+{
+  "memory": {
+    "report_dev_test.xlsx": "fe258c7036964e9505f354812b187540ba6b928f392b0a50a76511daf0adc31c",
+    "report_business_test.xlsx": "6d93e94735eb89cfe51e4723c071e05ba2827c4c48e33e7926c22cda8c79cd44"
+  },
+  "replay": {
+    "report_dev_test.xlsx": "bdeec1f160427d7076f512668d854c03f09367433c98d27cc35e6b0b6163fbd2",
+    "report_business_test.xlsx": "6d93e94735eb89cfe51e4723c071e05ba2827c4c48e33e7926c22cda8c79cd44"
+  },
+  "evaluation": {
+    "compare_evaluation_candidate_test.xlsx": "1281743e52e36293ab1e49cd568d6c4cef36fa680b581c163458f42943612604",
+    "compare_workbook_test.xlsx": "eaa8a141807b0a1a96512a7ce9a5f8a631d9c8b05d86da7d836028c9ea1dbc05",
+    "metrics_evaluation_test.xlsx": "fd9276b460688c59d0dd30d4bd865a6d7ef249638f1bae63f4b8ab70c9a843f6"
+  }
+}

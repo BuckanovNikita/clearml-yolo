@@ -11,6 +11,40 @@ from openpyxl import load_workbook  # type: ignore[import-untyped]
 from clearml_yolo.adapters.evaluation import scoring
 
 
+@pytest.mark.parametrize("threshold", [0.5, 1.0])
+def test_fixed_outcome_preserves_cy_status_order_and_counts(threshold: float) -> None:
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("a", "cat", 0, 0, 10, 10), ("b", None, None, None, None, None)], columns=columns).assign(
+        split="test"
+    )
+    predictions = pd.DataFrame(
+        [("a", "cat", 0, 0, 10, 10, 0.8), ("b", "dog", 1, 1, 10, 10, 0.8)],
+        columns=[*columns, "confidence"],
+        index=pd.Index([17, 3]),
+    )
+    classes = ["cat", "dog", "absent"]
+    thresholds = dict.fromkeys(classes, threshold)
+    expected = scoring.score_split(
+        truth, predictions, classes, thresholds, iou_threshold=0.5, matching_strategy="greedy"
+    )
+    computed = scoring.compute_evaluation(
+        truth,
+        predictions,
+        predictions,
+        split="test",
+        classes=classes,
+        thresholds=thresholds,
+        required_classes=classes,
+        iou_threshold=0.5,
+        matching_strategy="greedy",
+        ap_method="interp",
+        skip_cohen_kappa=True,
+    )
+    assert computed.outcome.counts == expected.counts
+    pd.testing.assert_frame_equal(computed.outcome.gt_status, expected.gt_status)
+    pd.testing.assert_frame_equal(computed.outcome.pred_status, expected.pred_status)
+
+
 def test_computation_is_available_without_report_output_paths(tmp_path: Path) -> None:
     assert hasattr(scoring, "compute_evaluation"), "Scoring must expose computation separately"
     gt = pd.DataFrame(
