@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from fractions import Fraction
+from importlib import import_module
 
 import numpy as np
 import pandas as pd
@@ -316,3 +317,152 @@ def test_nms_rejects_out_of_range_boxed_unsigned_before_deriving_ranks() -> None
             preprocess_nms_containment_threshold=0.8,
             preprocess_nms_iou_threshold=None,
         )
+
+
+def _cross_class_integer_evaluation(
+    truth: pd.DataFrame, source: pd.DataFrame, classes: list[str]
+) -> tuple[pd.DataFrame, dict[str, tuple[float, float, float]]]:
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=None,
+        preprocess_nms_iou_threshold=0.8,
+    )
+    fixed = scoring.compute_evaluation(
+        truth,
+        source,
+        kept,
+        split="test",
+        classes=classes,
+        thresholds=dict.fromkeys(classes, 0.5),
+        required_classes=classes,
+        iou_threshold=0.5,
+        matching_strategy="iou_prior",
+        ap_method="continuous",
+        skip_cohen_kappa=True,
+    )
+    return kept, {label: (m.tp, m.fp, m.fn) for label, m in fixed.metrics.items()}
+
+
+def test_unsigned_nms_scores_each_image_independently_of_other_numeric_types() -> None:
+    mp = import_module("mpmath").mp
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("a", "cat", 0, 0, 10, 10), ("b", "dog", 0, 0, 10, 10)], columns=columns).assign(split="test")
+    source = (
+        truth.iloc[[0, 0, 1, 1]][columns]
+        .reset_index(drop=True)
+        .assign(
+            instance_label=["other", "cat", "other", "dog"],
+            source_row_id=["az", "ah", "bz", "bh"],
+            object_id=["ZA", "CA", "ZB", "DB"],
+            auxiliary=pd.array([1, 2, 3, 4], dtype="UInt32"),
+            confidence=pd.Series([np.uint64(0), Decimal("0.6"), np.uint64(0), mp.mpf("0.7")], dtype=object),
+        )
+        .set_axis([11, 2, 33, 7])
+    )
+    original = source.copy(deep=True)
+    kept, counts = _cross_class_integer_evaluation(truth, source, ["cat", "dog", "other"])
+    pd.testing.assert_frame_equal(kept, original.iloc[[1, 3]].reset_index(drop=True))
+    pd.testing.assert_frame_equal(source, original)
+    assert counts == {"cat": (1, 0, 0), "dog": (1, 0, 0), "other": (0, 0, 0)}
+
+
+@pytest.mark.parametrize("kind", ["rational-float", "sympy-fraction", "mpmath-fraction"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_equal_boxed_real_scores_keep_first_class_and_operating_match(kind: str, reverse: bool) -> None:
+    sympy = import_module("sympy")
+    mp = import_module("mpmath").mp
+    equal_scores = {
+        "rational-float": (sympy.Rational(1, 2), 0.5),
+        "sympy-fraction": (sympy.Float("0.5", 50), Fraction(1, 2)),
+        "mpmath-fraction": (mp.mpf("0.5"), Fraction(1, 2)),
+    }
+    left, right = equal_scores[kind]
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("a", "cat", 0, 0, 10, 10)], columns=columns).assign(split="test")
+    source = pd.concat([truth[columns]] * 3, ignore_index=True).assign(
+        instance_label=["cat", "other", "dog"],
+        source_row_id=["first", "zero", "last"],
+        confidence=pd.Series([left, np.uint64(0), right], dtype=object),
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    kept, counts = _cross_class_integer_evaluation(truth, source, ["cat", "dog", "other"])
+    assert kept["source_row_id"].tolist() == [source.iloc[0]["source_row_id"]]
+    expected = {"cat": (0, 0, 1), "dog": (0, 1, 0)} if reverse else {"cat": (1, 0, 0), "dog": (0, 0, 0)}
+    assert counts == {**expected, "other": (0, 0, 0)}
+
+
+@pytest.mark.parametrize("kind", ["sympy-rational", "sympy-float", "mpmath"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unsigned_nms_distinguishes_multiprecision_peers_with_the_same_float_value(kind: str, reverse: bool) -> None:
+    sympy = import_module("sympy")
+    mp = import_module("mpmath").mp.clone()
+    mp.dps = 50
+    spelling = "0.500000000000000000000000000001"
+    high = {
+        "sympy-rational": sympy.Rational(spelling),
+        "sympy-float": sympy.Float(spelling, 50),
+        "mpmath": mp.mpf(spelling),
+    }[kind]
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": ["low", "zero", "high"],
+            "bbox_x_tl": 1,
+            "bbox_x_br": 2,
+            "bbox_y_tl": 1,
+            "bbox_y_br": 2,
+            "confidence": pd.Series([Fraction(1, 2), np.uint64(0), high], dtype=object),
+        }
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=None,
+        preprocess_nms_iou_threshold=0.8,
+    )
+    assert kept["instance_label"].tolist() == ["high"]
+    assert kept["confidence"].iloc[0] is high
+
+
+def test_unsigned_nms_orders_compact_underflow_scores_in_each_overlapping_pair() -> None:
+    mp = import_module("mpmath").mp.clone()
+    mp.prec = 200
+    tiny = mp.ldexp(1, -(10**12))
+    high = mp.ldexp(1, -1500)
+    # Disjoint pairs in the same image let every suppression decision be observed.
+    pairs = [
+        (Decimal("1e-301029995665"), tiny),
+        (tiny, Decimal("1e-301029995663")),
+        (mp.ldexp(1, -(10**12) - 1), tiny),
+        (tiny, Fraction(1, 2**2000)),
+        (Fraction(1, 2**1500 + 1), high),
+        (np.uint64(0), tiny),
+        (high, Fraction(1, 2**1500)),
+    ]
+    rows = [
+        ("sample", "target", i * 10, 0, i * 10 + 3, 3, score, f"{i}-{j}")
+        for i, pair in enumerate(pairs)
+        for j, score in enumerate(pair)
+    ]
+    columns = [
+        "image_name",
+        "instance_label",
+        "bbox_x_tl",
+        "bbox_y_tl",
+        "bbox_x_br",
+        "bbox_y_br",
+        "confidence",
+        "source_row_id",
+    ]
+    source = pd.DataFrame(rows, columns=columns)
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=0.8,
+        preprocess_nms_iou_threshold=None,
+    )
+    assert kept["source_row_id"].tolist() == ["0-1", "1-1", "2-1", "3-1", "4-1", "5-1", "6-0"]

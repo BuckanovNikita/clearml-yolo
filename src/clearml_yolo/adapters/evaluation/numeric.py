@@ -1,10 +1,13 @@
 """Preserve frame indices when a Python caller supplies source-typed confidences."""
 
 from fractions import Fraction
+from numbers import Rational, Real
 
 import numpy as np
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
+
+from clearml_yolo.adapters.evaluation.binary_confidence import TinyBinaryConfidence
 
 
 def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
@@ -24,12 +27,28 @@ def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
     return frame.assign(confidence=pd.Series(values, index=scores.index, dtype=object))
 
 
+def _libmp_nms_key(value: Real, binary: tuple[int, int, int, int]) -> Fraction | TinyBinaryConfidence:
+    """Recover the exact dyadic without expanding an underflowed exponent."""
+    sign, mantissa, exponent, _ = binary
+    signed = -int(mantissa) if sign else int(mantissa)
+    if signed and not float(value):
+        return TinyBinaryConfidence(signed, exponent)
+    return Fraction(signed << max(0, exponent), 1 << max(0, -exponent))
+
+
 def _boxed_nms_key(value: object) -> object:
-    """Compare NumPy scalars at their represented value with other numeric types."""
+    """Use interoperable exact keys for the real scalars accepted by the producer."""
     if isinstance(value, np.longdouble):
         return Fraction(*value.as_integer_ratio())
     if isinstance(value, (np.integer, np.floating)):
         return value.item()
+    if isinstance(value, Rational):
+        return Fraction(int(value.numerator), int(value.denominator))
+    if isinstance(value, Real):
+        # SymPy Float and mpmath mpf expose their exact libmp representation.
+        binary = getattr(value, "_mpf_", None)
+        if binary is not None:
+            return _libmp_nms_key(value, binary)
     return value
 
 
@@ -44,17 +63,19 @@ def nms_confidence(frame: pd.DataFrame) -> pd.DataFrame:
         return frame.assign(confidence=values.astype(float))
     if values.dtype.kind != "O":
         return frame
-    unsigned = [isinstance(value, np.unsignedinteger) for value in values]
-    if not any(unsigned):
+    unsigned = np.fromiter((isinstance(value, np.unsignedinteger) for value in values), dtype=bool, count=len(values))
+    if not unsigned.any():
         return frame
 
-    # Rank before negation: under the caller's decimal context, -Decimal can
-    # round two distinct scores to the same value.
-    images = frame["image_name"]
-    affected = images.isin(images[unsigned])
-    keys = scores.astype(object).copy()
-    population = keys[affected]
-    exact = [_boxed_nms_key(value) for value in population]
-    positive = pd.Series(exact, index=population.index, dtype=object)
-    keys.loc[affected] = positive.groupby(images[affected], sort=False).rank(method="dense", pct=True)
-    return frame.assign(confidence=keys)
+    keys = values.copy()
+    for group in frame.groupby("image_name", sort=False).indices.values():
+        positions = np.asarray(group)
+        if unsigned[positions].any():
+            # Reverse before and after the stable ascending sort as in producer
+            # NMS. This preserves first-occurrence priority without negating or
+            # requiring equality between heterogeneous source values.
+            reverse = positions[::-1]
+            exact = np.asarray([_boxed_nms_key(value) for value in values[reverse]], dtype=object)
+            order = reverse[np.argsort(exact, kind="stable")[::-1]]
+            keys[order] = np.linspace(1.0, 0.0, len(order))
+    return frame.assign(confidence=pd.Series(keys, index=scores.index, dtype=object))
