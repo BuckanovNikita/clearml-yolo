@@ -2,6 +2,7 @@
 
 import math
 
+import numpy as np
 import pandas as pd
 import pytest
 from digital_metrics.scoring import compute_map
@@ -44,7 +45,9 @@ def test_pr_ap50_matches_authoritative_population_order_and_arithmetic(
         predictions = predictions.iloc[:0]
     metrics = {"кошка": Metrics(), "42": Metrics()}
     boxes = gt.dropna(subset=COLUMNS[2:])
-    compute_map(boxes, predictions, metrics, ["1", "2", "3"], method=method, strategy=strategy)
+    compute_map(
+        boxes, predictions.astype({"confidence": "float32"}), metrics, ["1", "2", "3"], method=method, strategy=strategy
+    )
     curves = build_pr_curves(
         boxes,
         predictions,
@@ -55,7 +58,7 @@ def test_pr_ap50_matches_authoritative_population_order_and_arithmetic(
     )
     assert curves[0].ap50 == metrics["кошка"].ap50
     assert curves[0].gt_count == 3
-    assert curves[0].confidence == ([] if empty else [0.9, 0.8, 0.8, 0.8, 0.5])
+    assert curves[0].confidence == np.array([] if empty else [0.9, 0.8, 0.8, 0.8, 0.5], dtype=np.float32).tolist()
     assert curves[1].ap50 is None
     assert math.isnan(metrics["42"].ap50)
     assert curves[1].recall == curves[1].precision == curves[1].confidence == []

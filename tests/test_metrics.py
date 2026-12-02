@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -118,8 +119,9 @@ def test_candidate_threshold_is_calibrated_on_val_and_reused_for_test(
         model_label="fixture detector",
         deps=workflow_dependencies,
     )
-    assert result.best_confidences["val"] == {"cat": 0.8}
-    assert result.best_confidences["test"] == {"cat": 0.8}
+    calibrated = {"cat": float(np.float32(0.8))}
+    assert result.best_confidences["val"] == calibrated
+    assert result.best_confidences["test"] == calibrated
     test = read_dashboard(result.dashboards["test"], index_col=0)
     assert test.loc["cat", "confidence"] == pytest.approx(0.8)
     assert test.loc["cat", "tp"] == 0
@@ -164,16 +166,17 @@ def _evaluated_diagnostics(tmp_path: Path, workflow_dependencies: WorkflowDepend
     from clearml_yolo.application.evaluation import evaluate_split
 
     predictions_path, truth_path = _write_inputs(tmp_path)
-    truth, raw, predictions, classes = _prepare(
+    frames, classes = _prepare(
         pd.read_csv(predictions_path),
         pd.read_csv(truth_path),
         EvaluationConfig(),
         deps=workflow_dependencies,
     )
     return evaluate_split(
-        truth,
-        raw,
-        predictions,
+        frames.ground_truth,
+        frames.ap_predictions,
+        frames.predictions,
+        exclusions=frames.exclusions,
         split="test",
         classes=classes,
         thresholds={"cat": 0.8},
@@ -330,10 +333,10 @@ def test_prediction_only_classes_are_preserved_for_false_positive_accounting(
         [("val.jpg", "cat", 0, 0, 10, 10, 0.8), ("val.jpg", "bird", 20, 20, 30, 30, 0.7)],
         columns=PRED_COLUMNS,
     )
-    _, raw, prepared, classes = _prepare(predictions, ground_truth, EvaluationConfig(), deps=workflow_dependencies)
+    frames, classes = _prepare(predictions, ground_truth, EvaluationConfig(), deps=workflow_dependencies)
     assert classes == ["bird", "cat"]
-    assert list(raw["instance_label"]) == ["cat", "bird"]
-    assert list(prepared["instance_label"]) == ["cat", "bird"]
+    assert list(frames.ap_predictions["instance_label"]) == ["cat", "bird"]
+    assert list(frames.predictions["instance_label"]) == ["cat", "bird"]
 
 
 def test_numeric_image_identifiers_remain_text_when_loaded(

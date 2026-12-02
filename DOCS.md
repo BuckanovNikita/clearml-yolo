@@ -8,7 +8,7 @@
 - Core performs no I/O. Application effects use typed ports in `WorkflowDependencies`.
 - `entrypoints.composition` builds one dependency bundle per invocation; use cases never construct or look up adapters. Importing a package has no runtime effect; the `clearml_yolo` root imports nothing. Hydra, hydra-zen, OmegaConf belong to `entrypoints.hydra`.
 - Heavy SDK imports are plain function-local imports; computed imports only for DEIM namespace loading (`src/ruff.toml` bans `importlib.import_module` and `builtins.__import__`; bare `__import__` needs review).
-- Pinned `digital-metrics` algorithms (matching, AP, confidence ordering) run only in evaluation adapters; results are copied into core records. Only reporting writes workbooks and plots.
+- Evaluation adapters use the public digital-metrics preparation, calibration, fixed scoring, row-evidence and comparison interfaces. ClearML and FiftyOne supply selected observations to the evaluation adapter for count and rate summaries, comparison headlines, matrix percentages and ordered PR samples. SDK adapters own view selection, report keys and delivery. The reporting adapter supplies CY display aliases to the digital-metrics renderer before it saves each plot. CY serializes the producer results into its published records and files. FiftyOne passes the ordered selection of class AP observations through the evaluation adapter to the producer for averaging.
 - `cy` flow: train, predict, metrics (val calibration + evaluation), compare on `test` vs baseline, report, optional FiftyOne publication. `skip_<stage>=true` disables a stage. With `skip_train=true skip_compare=true` the report reads the `comparison/` already in the run directory; when `comparison_manifest.json` is absent there, the report stage is recorded as skipped with reason `No comparison exists in the run directory; set skip_report=true to disable the report stage`, not failed.
 
 ## Static analysis
@@ -78,6 +78,7 @@
 - Defaults: `evaluation.iou_threshold 0.5`, `matching_strategy iou_prior` (`greedy|hungarian|iou_prior`), `ap_method interp` (`interp|continuous`), `preprocess false`, `preprocess_preds_*` null.
 - Order: read CSVs, assign `source_row_id`/`object_id`; validate splits and names; dedupe GT only with `preprocess=true`; geometry filter in memory (reasons `missing`, `nonnumeric`, `nonfinite`, `reversed_corners`, `zero_area`); optional pred preprocessing. Prediction-only classes count as FP.
 - Fixed-threshold TP/FP/FN/confusion use prepared predictions; AP and PR use geometry-valid predictions before preprocessing.
+- Convert prediction confidence to NumPy float32 before scientific processing. Validate the converted score as finite and in [0, 1]. NMS keeps the first occurrence when scores round to the same float32 value. Source evidence retains the input confidence and row ID.
 - Reconstructed AP50 per class must equal the library's AP50 or evaluation fails. Unavailable values stay NA, never zero. Thresholds are written to `metrics_best_confidences_val.csv` (17 significant digits).
 - Per split: `full_dashboard_<split>.xlsx`, `метрики_дтрк_<split>.xlsx`, `matrix_<split>.xlsx`, four CI plots, `evaluation_<split>.json`, `metrics_evaluation_<split>.xlsx` plus sibling CSVs. Row statuses `TP`, `FP`, `FN`, `background`, `filtered`, `excluded`, `not_evaluated`.
 - Computation errors fail standalone commands but become a warning completion inside a pipeline whose training succeeded; invalid geometry alone never fails.
@@ -89,7 +90,7 @@
 - Model recovery prefers a unique Output Model with `clearml_yolo_checkpoint_role=best`, then a unique historical best filename, then the last registered output with a warning. Ambiguous role or filename matches fail. Recover thresholds from current or historical validation artifacts, then supported test artifacts and dashboards. Verify the checkpoint digest when recorded.
 - No baseline: candidate-only `compare_evaluation_candidate_<split>.xlsx`, `comparison_status` skipped, and `cy` skips report.
 
-The legacy `core.comparison.assemble` and `core.comparison.significance` Python entry points compose the same numerical adapter used by `cy-compare`. Numerical work belongs to digital-metrics. Table assembly, model vocabulary, split-wide adjustment family selection and pooled-row exclusion belong to CY. The dependency constructor supplies an adapter for evaluation engines without paired comparison.
+CY supplies each checkpoint’s vocabulary, frozen thresholds, shared images and test settings. Digital-metrics determines statistical eligibility, exclusions, the adjustment family, pooled counts and verdicts. CY maps the producer’s reason and methodology codes to the published Russian descriptions. The historical Python comparison entry points retain their signatures, including injected statistics and diagnostic handling for direct callers with out-of-scope rows.
 
 ## Reports
 

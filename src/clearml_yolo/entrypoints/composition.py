@@ -146,6 +146,8 @@ class _EvaluationEngine:
     filter_invalid_prediction_boxes = staticmethod(scoring.filter_invalid_prediction_boxes)
     prepare_ground_truth = staticmethod(scoring.prepare_ground_truth)
     prepare_predictions = staticmethod(scoring.prepare_predictions)
+    prepare_frames = staticmethod(scoring.prepare_frames)
+    compute_prepared_evaluation = staticmethod(scoring.compute_prepared_evaluation)
     compute_evaluation = staticmethod(scoring.compute_evaluation)
 
 

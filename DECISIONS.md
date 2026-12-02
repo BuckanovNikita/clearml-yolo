@@ -24,7 +24,11 @@ Fit operating thresholds on validation data, including background images. Freeze
 
 Operating-point counts describe detections after filtering. AP and PR curves use ranked detections before optional preprocessing. Keep row identities through matching so a user can trace a count to its image and boxes. FiftyOne imports those matches. A filtered view can explain individual errors, while a split-wide AP remains a property of the original split.
 
+CY converts prediction confidence to NumPy float32 before filtering, NMS, matching, calibration and AP/PR ranking. All of these operations use the rounded value, including when a Python caller supplied a decimal, a numeric string or a wider floating-point type. A confidence must convert to a finite real value in [0, 1]. NMS retains the first eligible prediction on a float32 tie. Source rows retain occurrence IDs and original input values for audit. Configured thresholds retain their supplied precision.
+
 Re-infer both checkpoints on the same split with common inference settings and each model's own thresholds. Pair observations by image for precision and by labelled object for recall. Adjust for multiple testing across the class and metric hypotheses of the split. The pooled row summarizes those observations and stays outside the correction family.
+
+The standalone evaluator and CY use the same digital-metrics protocol for preparation, matching, row associations and statistical comparison. CY selects the populations and model vocabularies and translates the resulting evidence into its existing CSV, JSON and workbook formats. The producer computes the selected-class mean for FiftyOne with Python summation, preserving duplicate selections and the precision of the native panel. Keeping the original source occurrences and full prepared prediction indices allows the same match to be traced after a split is selected.
 
 Report eligibility uses each checkpoint's original training counts. An unknown count cannot establish eligibility. Exclude it from aggregates, retain its reason and show unavailable values as NA. Compute paired differences only where both models have evidence. Identity metadata lets the renderer use readable class aliases while preserving scientific class keys. Write these keys as literal worksheet text so data-only readers can recover names beginning with an equals sign.
 

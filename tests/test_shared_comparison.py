@@ -24,7 +24,11 @@ from clearml_yolo.application.ports import (
     WorkflowDependencies,
 )
 from clearml_yolo.application.use_cases import compare as workflow
-from clearml_yolo.core.comparison.assemble import ComparisonTables, build_comparison_rows
+from clearml_yolo.core.comparison.assemble import (
+    ComparisonTables,
+    build_comparison_rows,
+    build_comparison_rows_with_statistics,
+)
 from clearml_yolo.core.evaluation.models import ClassCounts, SplitOutcome
 from clearml_yolo.entrypoints.composition import build_dependencies
 
@@ -94,9 +98,10 @@ def test_shared_statistics_equal_legacy_tables_and_callback_sequences(seed: int,
     }
     if scenario == "one_sided":
         arguments.update(baseline_classes={"0001", "1"}, candidate_classes={"0001", "кошка"})
-    expected = build_comparison_rows(
+    expected = build_comparison_rows_with_statistics(
         baseline,
         candidate,
+        statistics=None,
         **arguments,
         observe_class=lambda label: expected_events.append(("class", label)),
         diagnostic=lambda message: expected_events.append(("diagnostic", message)),
@@ -235,4 +240,29 @@ def test_workflow_uses_optional_capability_and_keeps_legacy_injection_fallback(
             inference,
             bootstrap_iterations=127,
             deps=dependencies,
+        )
+
+
+def test_zero_count_class_accepts_columnless_empty_status_tables() -> None:
+    empty = SplitOutcome(counts={"target": ClassCounts()}, gt_status=pd.DataFrame([]), pred_status=pd.DataFrame([]))
+    tables = build_comparison_rows(
+        empty,
+        empty,
+        thresholds_baseline={"target": 0.5},
+        thresholds_candidate={"target": 0.5},
+        images=["sample"],
+    )
+    assert tables.excluded["class_name"].tolist() == ["target"]
+    pooled = tables.rows.loc[tables.rows["is_pooled"]]
+    assert pooled["precision_verdict"].tolist() == ["unavailable"]
+    assert pooled["recall_verdict"].tolist() == ["unavailable"]
+
+    malformed = replace(empty, gt_status=pd.DataFrame([{"unexpected": 1}]))
+    with pytest.raises(KeyError, match="image_name"):
+        build_comparison_rows(
+            malformed,
+            empty,
+            thresholds_baseline={"target": 0.5},
+            thresholds_candidate={"target": 0.5},
+            images=["sample"],
         )

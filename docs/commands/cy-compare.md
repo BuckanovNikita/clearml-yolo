@@ -1,6 +1,6 @@
 # cy-compare
 
-`cy-compare` заново прогоняет две модели — [baseline](../../GLOSSARY.md#baseline) и модель-кандидат ([candidate model](../../GLOSSARY.md#candidate-model)) — на изображениях одного split текущей разметки ([ground truth](../../GLOSSARY.md#ground-truth)), оценивает обе с их собственными порогами уверенности (confidence threshold) и проверяет по каждому классу, значимо ли изменились precision и recall. Команда нужна, чтобы решить, лучше ли модель-кандидат, чем baseline.
+`cy-compare` заново прогоняет две модели — [baseline](../../GLOSSARY.md#baseline) и модель-кандидат ([candidate model](../../GLOSSARY.md#candidate-model)) — на изображениях одного split текущей разметки ([ground truth](../../GLOSSARY.md#ground-truth)), оценивает обе с их собственными порогами уверенности (confidence threshold) и проверяет по каждому классу, значимо ли изменились precision и recall. CY передаёт в `digital-metrics` словари классов обеих моделей и замороженные пороги. Библиотека определяет, для каких классов возможно сравнение, и рассчитывает итоговую строку `pooled` по общей выборке допустимых классов. Причины исключения отдельных классов приведены в книге сравнения.
 
 Сравнение (comparison) внутри полного пайплайна ([pipeline](../../GLOSSARY.md#pipeline)) выполняет этап ([stage](../../GLOSSARY.md#stage)) сравнения [`cy`](cy.md); его ключ `compare.baseline_model` устроен так же, как `baseline_model` на этой странице.
 

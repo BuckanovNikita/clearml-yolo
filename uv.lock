@@ -583,7 +583,7 @@ wheels = [
 
 [[package]]
 name = "clearml-yolo"
-version = "0.53.3"
+version = "0.53.5"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
@@ -663,7 +663,7 @@ requires-dist = [
     { name = "clearml", specifier = ">=2.1.6" },
     { name = "cloudpickle", specifier = ">=3.1.1" },
     { name = "detection-dataset-contract", specifier = "==1.0.0" },
-    { name = "digital-metrics", git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.7.0" },
+    { name = "digital-metrics", git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.10.0" },
     { name = "faster-coco-eval", specifier = "==1.8.0" },
     { name = "fiftyone", specifier = ">=1.22.0,<2" },
     { name = "filelock", specifier = ">=3.32.0" },
@@ -1043,8 +1043,8 @@ wheels = [
 
 [[package]]
 name = "digital-metrics"
-version = "0.7.0"
-source = { git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.7.0#6e801be1564dce458294eb23592cc1aa0939c4d9" }
+version = "0.10.0"
+source = { git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.10.0#9a8cd94191b72cb0b8c8391af54b9fbfb977e944" }
 dependencies = [
     { name = "loguru" },
     { name = "matplotlib" },

@@ -1,6 +1,118 @@
 # CHANGELOG
 
 
+## v0.53.5 (2026-12-02)
+
+### Bug Fixes
+
+- **metrics**: Validate workflow confidence after float32 conversion
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+### Refactoring
+
+- Adopt digital-metrics evaluation and comparison protocols
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+- Delegate evaluation protocols on the float32 scoring baseline
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+- Use released float32 prediction scoring from digital-metrics
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+
+## v0.53.4 (2026-12-02)
+
+### Bug Fixes
+
+- Narrow optional NMS score input for strict typing
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- Preserve exact stable NMS order within each image
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- Preserve highest unsigned confidence during detection NMS
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- Preserve mixed NumPy precision within unsigned NMS populations
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- Preserve symbolic comparisons for tiny NMS confidence
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- Preserve unsigned NMS order for wrapped score values
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- Rank boxed unsigned NMS keys before decimal negation
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **evaluation**: Reject record-valued confidences
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **evaluation**: Validate evidence scores before float32 conversion
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Cancel symbolic terms before comparing NMS scores
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Cast prediction confidence to float32 before evaluation
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Evaluate prediction confidence as NumPy float32
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Preserve configured cutoff precision in preprocessing
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Preserve exact operands and compact powers in NMS keys
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Preserve stored precision against symbolic NMS peers
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Preserve symbolic NMS ordering for nested signs
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Simplify nested sums in symbolic NMS keys
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+- **metrics**: Validate observed confidence values before conversion
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+### Refactoring
+
+- **metrics**: Let NumPy convert every score column
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+### Testing
+
+- **metrics**: Verify outputs against float32 reference scores
+  ([#250](https://github.com/BuckanovNikita/clearml-yolo/pull/250),
+  [`d867547`](https://github.com/BuckanovNikita/clearml-yolo/commit/d867547f1e46be7541df0c4185ecb9c7d8742357))
+
+
 ## v0.53.3 (2026-12-02)
 
 ### Bug Fixes

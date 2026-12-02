@@ -75,9 +75,8 @@ def test_calibration_trace_preserves_thresholds(monkeypatch: pytest.MonkeyPatch)
     finally:
         logger.remove(sink)
     assert actual == expected
-    for operation in ("evaluation.calibration.match", "evaluation.calibration.optimize"):
-        assert any(f"START {operation}" in line for line in messages)
-        assert any(f"DONE {operation}" in line for line in messages)
+    assert any("START evaluation.calibration" in line for line in messages)
+    assert any("DONE evaluation.calibration" in line for line in messages)
 
 
 def test_reinfer_cache_hit_is_distinct_from_native_work(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

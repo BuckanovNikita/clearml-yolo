@@ -142,6 +142,22 @@ class EvaluationConfig(BaseModel):
     )
 
 
+@dataclass(frozen=True)
+class PreparationExclusions:
+    ground_truth: dict[str, str]
+    predictions: dict[str, str]
+
+
+@dataclass(frozen=True)
+class EvaluationFrames:
+    """Full populations shared by calibration, fixed scoring and dashboard rendering."""
+
+    ground_truth: pd.DataFrame
+    ap_predictions: pd.DataFrame
+    predictions: pd.DataFrame
+    exclusions: PreparationExclusions | None = None
+
+
 class DetectionMetrics(BaseModel):
     """Exact backend-produced metric values crossing the evaluation boundary."""
 

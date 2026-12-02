@@ -40,6 +40,9 @@ from clearml_yolo.core.evaluation.models import (
     DetectionMetrics,
     EvaluatedSplit,
     EvaluationArtifacts,
+    EvaluationConfig,
+    EvaluationFrames,
+    PreparationExclusions,
     SplitOutcome,
 )
 from clearml_yolo.core.export_requests import ExportRequest, ExportResult
@@ -208,6 +211,36 @@ class EvaluationEngine(Protocol):
         raw_predictions: pd.DataFrame,
         predictions: pd.DataFrame,
         *,
+        split: str,
+        classes: list[str],
+        thresholds: Mapping[str, float | int],
+        required_classes: list[str] | None,
+        iou_threshold: float,
+        matching_strategy: str,
+        ap_method: str,
+        skip_cohen_kappa: bool,
+        methodology: Mapping[str, JsonValue] | None = None,
+        source_ground_truth: pd.DataFrame | None = None,
+        source_predictions: pd.DataFrame | None = None,
+        model_identity: ModelIdentity | None = None,
+    ) -> ComputedEvaluation: ...
+
+
+@runtime_checkable
+class FrameEvaluationEngine(Protocol):
+    """Optional one-pass preparation and evidence projection for a recording engine."""
+
+    def prepare_frames(
+        self, ground_truth: pd.DataFrame, predictions: pd.DataFrame, config: EvaluationConfig
+    ) -> EvaluationFrames: ...
+
+    def compute_prepared_evaluation(
+        self,
+        ground_truth: pd.DataFrame,
+        raw_predictions: pd.DataFrame,
+        predictions: pd.DataFrame,
+        *,
+        exclusions: PreparationExclusions,
         split: str,
         classes: list[str],
         thresholds: Mapping[str, float | int],

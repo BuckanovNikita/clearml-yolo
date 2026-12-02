@@ -10,6 +10,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
+import numpy as np
 import pandas as pd
 import pytest
 from hydra import compose, initialize_config_module
@@ -175,10 +176,11 @@ def test_saved_validation_config_freezes_val_thresholds_through_csv_payload_and_
         [f"test-{index:04}-猫.png" for index in range(2)],
     ]
     assert truth.read_bytes() == original_truth
-    assert result.best_confidences == {"test": dict.fromkeys(_LABELS, _THRESHOLD)}
+    fitted = dict.fromkeys(_LABELS, float(np.float32(_THRESHOLD)))
+    assert result.best_confidences == {"test": fitted}
     payload = EvaluationPayload.model_validate_json(result.evaluations["test"].read_text())
     assert payload.model_identity == identity
-    assert payload.thresholds == dict.fromkeys(_LABELS, _THRESHOLD)
+    assert payload.thresholds == fitted
     assert payload.image_names == [f"test-{index:04}-猫.png" for index in range(2)]
     assert {box.label for box in payload.ground_truth} == set(_LABELS)
     assert {box.status for box in payload.ground_truth} == {"FN"}
@@ -198,9 +200,7 @@ def test_saved_validation_config_freezes_val_thresholds_through_csv_payload_and_
         dtype={"class_name": str},
         float_precision="round_trip",
     )
-    assert dict(zip(threshold_csv["class_name"], threshold_csv["confidence"], strict=True)) == (
-        dict.fromkeys(_LABELS, _THRESHOLD)
-    )
+    assert dict(zip(threshold_csv["class_name"], threshold_csv["confidence"], strict=True)) == fitted
     raw = pd.read_csv(tmp_path / "validation" / "predictions.csv", dtype={"instance_label": str})
     assert set(raw["instance_label"]) == set(_LABELS)
     if case in {"mixed", "invalid"}:

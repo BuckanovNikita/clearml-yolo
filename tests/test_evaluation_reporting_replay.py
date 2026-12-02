@@ -9,6 +9,7 @@ from pathlib import Path
 from shutil import copyfile
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 from digital_metrics.comparison import compare_paired
@@ -103,6 +104,33 @@ def _model(directory: Path, role: str) -> ModelRef:
     )
 
 
+def test_metrics_csv_scores_that_round_to_float32_endpoints(
+    tmp_path: Path, truth_path: Path, workflow_dependencies: WorkflowDependencies
+) -> None:
+    predictions = tmp_path / "predictions.csv"
+    predictions.write_text(
+        "image_name,instance_label,bbox_x_tl,bbox_y_tl,bbox_x_br,bbox_y_br,confidence\n"
+        "val.png,001,0,0,10,10,1.00000001\n"
+        "val.png,=part,20,0,30,10,-1e-50\n",
+        encoding="utf-8",
+    )
+    result = compute_metrics(
+        predictions,
+        truth_path,
+        tmp_path / "metrics",
+        ClearMLConfig(),
+        EvaluationConfig(),
+        splits=["val"],
+        model_label=PROTOCOL["models"]["candidate"]["label"],
+        deps=workflow_dependencies,
+    )
+    payload = json.loads(result.evaluations["val"].read_text())
+    assert [(row["label"], row["confidence"], row["status"]) for row in payload["predictions"]] == [
+        ("001", 1.0, "TP"),
+        ("=part", 0.0, "TP"),
+    ]
+
+
 def test_metrics_calibration_lineage_and_pr(
     tmp_path: Path, truth_path: Path, workflow_dependencies: WorkflowDependencies
 ) -> None:
@@ -123,8 +151,8 @@ def test_metrics_calibration_lineage_and_pr(
     assert payload["schema_version"] == 1
     assert payload["image_names"] == ["a.png", "b.png", "c.png", "d.png", "empty.png"]
     assert payload["thresholds"] == {
-        "001": 0.65,
-        "=part": 0.6,
+        "001": float(np.float32(0.65)),
+        "=part": float(np.float32(0.6)),
         "neither": 0,
         "new": 0,
         "old": 0,
@@ -133,7 +161,7 @@ def test_metrics_calibration_lineage_and_pr(
     }
     assert payload["report"]["average_precisions"]["unused"]["ap50"] is None
     curve = next(curve for curve in payload["report"]["pr_curves"] if curve["class_name"] == "001")
-    assert curve["confidence"] == [0.875, 0.875, 0.85, 0.79, 0.55, 0.4]
+    assert curve["confidence"] == np.array([0.875, 0.875, 0.85, 0.79, 0.55, 0.4], dtype=np.float32).tolist()
     assert curve["tp"] == [1, 1, 2, 3, 4, 4]
     assert curve["fp"] == [0, 1, 1, 1, 1, 2]
     assert curve["ap50"] == payload["report"]["average_precisions"]["001"]["ap50"] == pytest.approx(0.8483333423733713)
@@ -193,7 +221,7 @@ def _workbook_digest(path: Path) -> str:
 
 
 def _assert_evaluation_workbook(path: Path) -> None:
-    """Only these five cells across the historical workbooks changed from formulas to literal labels."""
+    """Check the literal labels and the applicable semantic workbook digest."""
     expected = json.loads((FIXTURE / "workbooks-literal-labels.json").read_text(encoding="utf-8"))[path.name]
     for data_only in (False, True):
         workbook = load_workbook(path, data_only=data_only)
@@ -204,7 +232,10 @@ def _assert_evaluation_workbook(path: Path) -> None:
                     assert (cell.value, cell.data_type) == ("=part", "s"), (path.name, sheet, coordinate, data_only)
         finally:
             workbook.close()
-    assert _workbook_digest(path) == expected["sha256"]
+    # Independently derived from the verified CY 0.53.3 metrics workbook by round-tripping
+    # only per_class!F2:F3 (0.65 and 0.6) through float32 and Excel serialization.
+    digests = json.loads((FIXTURE / "workbooks-float32-confidence.json").read_text(encoding="utf-8"))
+    assert _workbook_digest(path) == digests.get(path.name, expected["sha256"])
 
 
 def _assert_reports(memory: Path, replay: Path) -> None:
@@ -274,7 +305,10 @@ def test_pipeline_and_manifest_report_share_the_scientific_evidence(
     pd.testing.assert_frame_equal(workflow_rows, _expected_comparison())
     expected_science = json.loads((FIXTURE / "science.json").read_text())
     for role, evaluated in zip(("baseline", "candidate"), evaluations, strict=True):
-        assert _scientific_evidence(evaluated) == expected_science[role]
+        expected = expected_science[role]
+        for curve in expected["pr_curves"]:
+            curve["confidence"] = np.asarray(curve["confidence"], dtype=np.float32).tolist()
+        assert _scientific_evidence(evaluated) == expected
     _assert_statistics(evaluations, events)
     _assert_candidate_lineage(evaluations[1])
 
@@ -297,6 +331,10 @@ def _scientific_evidence(evaluated: EvaluatedSplit) -> dict[str, Any]:
 def _assert_candidate_lineage(candidate: EvaluatedSplit) -> None:
     rows = candidate.result_rows.set_index("source_row_id")
     assert rows.index.is_unique
+    published = rows.loc[["gt:2", "pred:0", "pred:1", "pred:4"], ["prepared_index", "is_below_threshold"]]
+    assert published.to_csv() == (
+        "source_row_id,prepared_index,is_below_threshold\ngt:2,0.0,\npred:0,0.0,0.0\npred:1,,0.0\npred:4,3.0,1.0\n"
+    )
     first, duplicate = rows.loc["pred:0"], rows.loc["pred:1"]
     assert (first["evaluation_status"], duplicate["evaluation_status"], duplicate["exclusion_reason"]) == (
         "TP",

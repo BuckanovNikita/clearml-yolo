@@ -14,6 +14,7 @@ import pandas as pd
 from loguru import logger
 
 from clearml_yolo.adapters.clearml.session import Task, invocation_resource
+from clearml_yolo.adapters.evaluation.summaries import comparison_summary, confusion_values, curve_trace
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.core.evaluation.schema import ConfusionMatrixPayload, PRCurve, ResultContext
 from clearml_yolo.core.identity import ModelIdentity
@@ -49,25 +50,14 @@ def _confusion_trace(
     labels: Mapping[str, str],
 ) -> dict[str, Any]:
     counts = matrix.counts
-    row_totals = [sum(row) for row in counts]
-    column_totals = [sum(row[index] for row in counts) for index in range(len(counts))]
-    total = sum(row_totals)
-    values: list[list[int | float]] = []
-    hover: list[list[list[int | str]]] = []
-    for row_index, row in enumerate(counts):
-        value_row: list[int | float] = []
-        hover_row: list[list[int | str]] = []
-        for column_index, count in enumerate(row):
-            denominator = {
-                "raw": total,
-                "row": row_totals[row_index],
-                "column": column_totals[column_index],
-                "global": total,
-            }[normalization]
-            value_row.append(count if normalization == "raw" else (100 * count / denominator if denominator else 0))
-            hover_row.append([count, denominator, "observed" if denominator else "no observations"])
-        values.append(value_row)
-        hover.append(hover_row)
+    values, denominators = confusion_values(counts, normalization)
+    hover = [
+        [
+            [count, denominator, "observed" if denominator else "no observations"]
+            for count, denominator in zip(row, row_denominators, strict=True)
+        ]
+        for row, row_denominators in zip(counts, denominators, strict=True)
+    ]
     trace: dict[str, Any] = {
         "type": "heatmap",
         "x": list(range(len(counts))),
@@ -147,23 +137,22 @@ def report_confusion_matrices(
 
 def _pr_trace(curve: PRCurve, class_name: str) -> dict[str, Any]:
     no_gt = curve.gt_count == 0
-    ap50 = None if no_gt else (curve.ap50 if curve.recall else 0.0)
+    trace = curve_trace(curve)
+    ap50 = trace.ap50
     ap_caption = "unavailable" if ap50 is None else f"{ap50:.6g}"
     name = f"{escape(class_name)} · AP50={ap_caption} ({escape(curve.integration_method)})"
     if no_gt:
         name += " · No ground truth: recall unavailable"
-    elif not curve.recall:
+    elif not trace.samples:
         name += " · No predictions"
     return {
         "type": "scatter",
         "mode": "lines+markers",
         "name": name,
         # A null gap keeps the legend visible in Plotly without plotting a point.
-        "x": [None] if no_gt or not curve.recall else curve.recall,
-        "y": [None] if no_gt or not curve.precision else curve.precision,
-        "customdata": []
-        if no_gt
-        else [list(point) for point in zip(curve.confidence, curve.tp, curve.fp, strict=True)],
+        "x": trace.recall or [None],
+        "y": trace.precision or [None],
+        "customdata": [list(point[2:]) for point in trace.samples],
         "meta": [escape(class_name), ap50, escape(curve.integration_method)],
         "hovertemplate": "Class: %{meta[0]}<br>AP50: %{meta[1]}<br>Method: %{meta[2]}"
         "<br>Recall: %{x}<br>Precision: %{y}<br>Confidence: %{customdata[0]}"
@@ -321,90 +310,51 @@ def report_scalars(task: Task, title: str, values: Mapping[str, float]) -> None:
     logger.debug("Reported {} scalars under {}", len(values), human_text(title))
 
 
-def _tested_hypotheses(per_class: pd.DataFrame) -> pd.DataFrame:
-    """Which (class, metric) hypotheses carry a BH-adjusted p-value, one column per metric.
-
-    A class can be tested on one metric and not the other: a class with ground truth but no
-    predictions from either model has a defined recall test and an undefined precision one.
-    """
-    tested: dict[str, pd.Series[Any]] = {}
+def _comparison_values(rows: pd.DataFrame, is_pooled: "pd.Series[bool]") -> tuple[dict[str, float], int, int | None]:
+    """Accept historical partial frames and publish only their available observations."""
+    observations = pd.DataFrame({POOLED_COLUMN: is_pooled}, index=rows.index)
+    verdicts = []
+    deltas = []
+    hypotheses: int | None = None
     for metric in COMPARED_METRICS:
-        if metric.adjusted_p_column in per_class.columns:
-            adjusted = pd.to_numeric(per_class[metric.adjusted_p_column], errors="coerce")
-            tested[metric.name] = adjusted.notna()
-        else:
-            logger.warning(
-                "Comparison rows have no {!r} column; the {} hypotheses are not counted",
-                metric.adjusted_p_column,
-                metric.name,
-            )
-    return pd.DataFrame(tested, index=per_class.index)
-
-
-def _verdicts(per_class: pd.DataFrame) -> dict[str, "pd.Series[Any]"]:
-    """The verdict column of every compared metric the frame actually carries."""
-    found: dict[str, pd.Series[Any]] = {}
-    for metric in COMPARED_METRICS:
-        if metric.verdict_column in per_class.columns:
-            found[metric.name] = per_class[metric.verdict_column]
+        if metric.verdict_column in rows:
+            observations[metric.verdict_column] = rows[metric.verdict_column].astype(object).fillna("")
+            verdicts.append(metric.name)
         else:
             logger.warning(
                 "Comparison rows have no {!r} column; skipping the {} verdict counts",
                 metric.verdict_column,
                 metric.name,
             )
-    return found
-
-
-def _degraded_classes(per_class: pd.DataFrame, verdicts: Mapping[str, "pd.Series[Any]"]) -> pd.DataFrame:
-    """The per-class rows that got significantly worse on at least one metric."""
-    if not verdicts:
-        return per_class.iloc[:0]
-    is_degraded = pd.Series(False, index=per_class.index)
-    for verdict in verdicts.values():
-        is_degraded |= verdict.eq(DEGRADED_VERDICT).fillna(False).astype(bool)
-    return per_class[is_degraded]
-
-
-def _headline_values(
-    per_class: pd.DataFrame,
-    pooled: pd.DataFrame,
-    verdicts: Mapping[str, "pd.Series[Any]"],
-    tested_hypotheses: pd.DataFrame,
-) -> dict[str, float]:
-    """Reduce the comparison to the handful of numbers that answer "did it get better?".
-
-    Degradation goes first: a reviewer skimming the ClearML scalar panel must hit the bad
-    news before the good news. The names lead with the direction rather than the metric so
-    that holds whether the panel keeps the reporting order or sorts by name.
-    """
-    values: dict[str, float] = {}
-
-    for metric, verdict in verdicts.items():
-        values[f"degraded_{metric}"] = float(verdict.eq(DEGRADED_VERDICT).fillna(False).sum())
-    for metric, verdict in verdicts.items():
-        values[f"improved_{metric}"] = float(verdict.eq(IMPROVED_VERDICT).fillna(False).sum())
-
-    if not tested_hypotheses.columns.empty:
-        # A class counts as tested once either of its two hypotheses entered the family.
-        tested = float(tested_hypotheses.any(axis=1).sum())
-        values[TESTED_VALUE_NAME] = tested
-        values[EXCLUDED_VALUE_NAME] = float(len(per_class)) - tested
-
-    for compared in COMPARED_METRICS:
-        if compared.delta_column not in per_class.columns:
+            observations[metric.verdict_column] = ""
+        if metric.adjusted_p_column in rows:
+            adjusted = pd.to_numeric(rows[metric.adjusted_p_column], errors="coerce")
+            observations[metric.adjusted_p_column] = adjusted
+            hypotheses = (hypotheses or 0) + int(adjusted[~is_pooled].count())
+        else:
+            logger.warning(
+                "Comparison rows have no {!r} column; the {} hypotheses are not counted",
+                metric.adjusted_p_column,
+                metric.name,
+            )
+            observations[metric.adjusted_p_column] = float("nan")
+        if metric.delta_column in rows:
+            observations[metric.delta_column] = pd.to_numeric(rows[metric.delta_column], errors="coerce")
+            deltas.append(f"pooled_delta_{metric.name}")
+        else:
             logger.warning(
                 "Comparison rows have no {!r} column; skipping the pooled {} delta",
-                compared.delta_column,
-                compared.name,
+                metric.delta_column,
+                metric.name,
             )
-        elif not pooled.empty:
-            # Missing comparisons have no numeric headline; preserve them in the table.
-            pooled_delta = pd.to_numeric(pooled[compared.delta_column], errors="coerce").iloc[0]
-            if not pd.isna(pooled_delta):
-                values[f"pooled_delta_{compared.name}"] = float(pooled_delta)
+            observations[metric.delta_column] = float("nan")
 
-    return values
+    headline, degraded = comparison_summary(observations)
+    names = [f"{direction}_{metric}" for direction in (DEGRADED_VERDICT, IMPROVED_VERDICT) for metric in verdicts]
+    if hypotheses is not None:
+        names.extend((TESTED_VALUE_NAME, EXCLUDED_VALUE_NAME))
+    names.extend(deltas)
+    return {name: headline[name] for name in names if name in headline}, len(degraded), hypotheses
 
 
 @trace_operation("clearml.report_comparison")
@@ -427,33 +377,18 @@ def report_comparison(
         return
 
     is_pooled = rows[POOLED_COLUMN].eq(True).fillna(False).astype(bool)
-    per_class = rows[~is_pooled]
-    pooled = rows[is_pooled]
-    if pooled.empty:
+    if not is_pooled.any():
         logger.warning(
             "No comparison row for split {!r} is flagged {!r}; the pooled deltas are not reported",
             split,
             POOLED_COLUMN,
         )
-    verdicts = _verdicts(per_class)
+    headline, degraded_count, hypotheses = _comparison_values(rows, is_pooled)
+    if degraded_count:
+        logger.warning("Split {!r}: {} class(es) significantly degraded", split, degraded_count)
 
-    degraded = _degraded_classes(per_class, verdicts)
-    if not degraded.empty:
-        logger.warning("Split {!r}: {} class(es) significantly degraded", split, len(degraded))
-
-    tested_hypotheses = _tested_hypotheses(per_class)
-    headline = _headline_values(per_class, pooled, verdicts, tested_hypotheses)
-
-    # The BH family is the set of hypotheses, two per class, so the declared family size is
-    # compared against the adjusted p-values themselves rather than against a class count.
-    # Real covers numpy's scalars too, which a count computed upstream easily is.
     declared_family_size = methodology.get(FAMILY_SIZE_KEY)
-    hypotheses = float(tested_hypotheses.to_numpy().sum())
-    if (
-        isinstance(declared_family_size, Real)
-        and not tested_hypotheses.columns.empty
-        and float(declared_family_size) != hypotheses
-    ):
+    if isinstance(declared_family_size, Real) and hypotheses is not None and float(declared_family_size) != hypotheses:
         logger.warning(
             "Methodology declares a BH family size of {} but the comparison rows carry {:.0f} adjusted p-value(s)",
             declared_family_size,

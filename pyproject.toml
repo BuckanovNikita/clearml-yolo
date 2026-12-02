@@ -1,6 +1,6 @@
 [project]
 name = "clearml-yolo"
-version = "0.53.3"
+version = "0.53.5"
 description = "Composable hydra-zen apps for native detector training, inference, metrics and comparison reports"
 readme = "README.md"
 authors = [
@@ -36,7 +36,7 @@ dependencies = [
     "scipy>=1.14.1",
     "openpyxl>=3.1.5",
     "tqdm>=4.66.0",
-    "digital-metrics @ git+ssh://git@github.com/Wasilkas/digital-metrics.git@v0.7.0",
+    "digital-metrics @ git+ssh://git@github.com/Wasilkas/digital-metrics.git@v0.10.0",
     "report-generator @ git+ssh://git@github.com/Wasilkas/report-generator.git@v0.5.0",
     "ruamel-yaml>=0.18.0,<0.19",
     # Every supported runtime capability is part of the standard installation.

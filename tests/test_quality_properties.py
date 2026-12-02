@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
@@ -87,6 +88,7 @@ def test_real_prediction_cache_roundtrip_preserves_lexical_and_float_values(
     invalid=st.booleans(),
 )
 @example(label="0001", threshold=0.5, detections=[(False, 0.5)], invalid=False)
+@example(label="0001", threshold=0.700000000000003, detections=[(True, 0.700000000000003)], invalid=False)
 @example(label="ёж", threshold=0.5, detections=[(True, 0.5)], invalid=True)
 def test_fixed_threshold_counts_match_disjoint_scene_reference(
     label: str, threshold: float, detections: list[tuple[bool, float]], invalid: bool
@@ -123,7 +125,7 @@ def test_fixed_threshold_counts_match_disjoint_scene_reference(
         ap_method="interp",
         skip_cohen_kappa=True,
     )
-    expected_hits = sum(detected and confidence >= threshold for detected, confidence in detections)
+    expected_hits = sum(detected and float(np.float32(confidence)) >= threshold for detected, confidence in detections)
     counts = computed.outcome.counts[label]
     assert (counts.tp, counts.fp, counts.fn) == (
         expected_hits,

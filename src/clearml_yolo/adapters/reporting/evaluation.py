@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -23,25 +22,6 @@ from clearml_yolo.core.evaluation.models import (
 )
 from clearml_yolo.core.identity import IdentityLinks
 from clearml_yolo.core.presentation import human_labels
-
-
-def _humanize_plot_classes(plots: Mapping[str, Any], labels: Mapping[str, str]) -> None:
-    # The reporting dependency is opaque to this project's type checker.
-    if all(name == display for name, display in labels.items()):
-        return
-    for plot in plots.values():
-        plot.axes.set_xticks(
-            plot.axes.get_xticks(),
-            [labels[label.get_text()] for label in plot.axes.get_xticklabels()],
-            rotation=45,
-            ha="right",
-        )
-        plot.figure.savefig(
-            plot.path,
-            bbox_inches="tight",
-            dpi=300,
-            metadata=None if plot.caption is None else {"Model identity": plot.caption},
-        )
 
 
 @trace_operation("report.evaluation.render")
@@ -90,6 +70,7 @@ def render_evaluation(
         write_path(artifact)
     identity = computed.model_identity
     caption = identity.caption if identity is not None else None
+    aliases = {name: label for name, label in human_labels(visible_metrics).items() if name != label}
     with trace_operation(
         "report.dashboards.render",
         context={
@@ -113,10 +94,10 @@ def render_evaluation(
                 **plot_paths,
             },
             caption=caption,
+            display_labels=aliases,
         )
     apply_training_counts(rendered.dashboard, dashboard_path, computed.training_counts)
     apply_training_counts(rendered.dtrk_dashboard, dtrk_path, computed.training_counts)
-    _humanize_plot_classes(rendered.plots, human_labels(visible_metrics))
     for path in plot_paths.values():
         if not path.is_file():
             raise FileNotFoundError(f"Required confidence interval plot is missing: {path}")
