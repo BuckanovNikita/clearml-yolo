@@ -24,6 +24,7 @@ layers =
 
 # Public compatibility functions and the default for manually constructed workflow bundles.
 ignore_imports =
+    clearml_yolo.core.evaluation.confidence -> clearml_yolo.adapters.evaluation.numeric
     clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults
@@ -191,6 +192,7 @@ ignore_imports =
     clearml_yolo.scheduling.composition -> hydra_zen
     clearml_yolo.scheduling.composition -> omegaconf
     clearml_yolo.adapters.evaluation.comparison -> digital_metrics
+    clearml_yolo.adapters.evaluation.numeric -> digital_metrics
     clearml_yolo.adapters.evaluation.pr_curves -> digital_metrics
     clearml_yolo.adapters.evaluation.summaries -> digital_metrics
     clearml_yolo.adapters.evaluation.scoring -> digital_metrics
@@ -493,6 +495,7 @@ exhaustive = true
 
 # Public compatibility functions and the default for manually constructed workflow bundles.
 ignore_imports =
+    clearml_yolo.core.evaluation.confidence -> clearml_yolo.adapters.evaluation.numeric
     clearml_yolo.core.comparison.assemble -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.core.comparison.significance -> clearml_yolo.adapters.evaluation.comparison
     clearml_yolo.application.ports -> clearml_yolo.entrypoints.comparison_defaults

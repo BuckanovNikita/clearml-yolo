@@ -3,7 +3,6 @@
 import pandas as pd
 from digital_metrics.scoring.ap import build_pr_observations
 
-from clearml_yolo.adapters.evaluation.numeric import numeric_confidence
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.core.evaluation.schema import PRCurve
 
@@ -23,7 +22,7 @@ def build_pr_curves(
         PRCurve.model_validate(curve, from_attributes=True)
         for curve in build_pr_observations(
             ground_truth,
-            numeric_confidence(predictions),
+            predictions,
             classes=classes,
             image_names=image_names,
             matching_strategy=matching_strategy,

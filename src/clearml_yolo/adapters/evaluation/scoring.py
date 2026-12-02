@@ -290,14 +290,8 @@ def prepare_predictions(
     preprocess_nms_iou_threshold: float | None,
 ) -> pd.DataFrame:
     """Apply the same optional prediction preprocessing as Evaluation."""
-    # Give a Python cutoff its explicit dtype so pandas keeps its precision against float32 scores.
-    cutoff = (
-        np.float64(preprocess_conf_threshold)
-        if isinstance(preprocess_conf_threshold, float)
-        else preprocess_conf_threshold
-    )
     preprocessor = PredictionPreprocessor(
-        conf_threshold=cutoff,
+        conf_threshold=preprocess_conf_threshold,
         nms_containment_threshold=preprocess_nms_containment_threshold,
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
@@ -314,14 +308,10 @@ def prepare_frames(ground_truth: pd.DataFrame, predictions: pd.DataFrame, config
         validate_dataframes(predictions, ground_truth)
     prepared = dm.prepare_evaluation(
         ground_truth,
-        numeric_confidence(predictions),
+        predictions,
         images=ground_truth["image_name"].unique().tolist(),
         deduplicate=config.preprocess,
-        conf_threshold=(
-            np.float64(config.preprocess_preds_conf_threshold)
-            if config.preprocess_preds_conf_threshold is not None
-            else None
-        ),
+        conf_threshold=config.preprocess_preds_conf_threshold,
         nms_containment_threshold=config.preprocess_preds_nms_containment_threshold,
         nms_iou_threshold=config.preprocess_preds_nms_iou_threshold,
     )
@@ -367,7 +357,6 @@ def calibrate_thresholds(
         calibration_gt = _split_ground_truth(ground_truth, calibration_split)
     except ValueError as error:
         raise ValueError(f"No ground-truth rows for calibration split {calibration_split!r}") from error
-    predictions = numeric_confidence(predictions)
     validate_dataframes(predictions, calibration_gt)
     image_names = [str(value) for value in calibration_gt["image_name"].unique()]
     scoped = predictions[predictions["image_name"].isin(image_names)]
@@ -649,7 +638,7 @@ def compute_prepared_evaluation(
             scoped = dm.PreparedEvaluation(
                 source_images,
                 split_source,
-                numeric_confidence(split_predictions),
+                split_predictions,
                 gt_df,
                 predictions[predictions["image_name"].isin(source_images)],
                 raw_predictions[raw_predictions["image_name"].isin(source_images)],
@@ -757,7 +746,6 @@ def score_split(
     """
     EvaluationConfig.model_validate({"iou_threshold": iou_threshold, "matching_strategy": matching_strategy})
     validate_prediction_identity(gt_df, preds_df)
-    preds_df = numeric_confidence(preds_df)
     for frame_name, frame in (("Ground-truth", gt_df), ("Prediction", preds_df)):
         if not frame.index.is_unique:
             raise ValueError(f"{frame_name} index has duplicate labels, so match records cannot join back.")
