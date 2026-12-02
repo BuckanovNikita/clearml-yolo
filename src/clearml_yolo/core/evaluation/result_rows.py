@@ -197,7 +197,9 @@ def _enrich_rows(
         if row_type == "prediction":
             threshold = thresholds.get(str(record["instance_label"]))
             record["confidence_threshold"] = threshold
-            record["is_below_threshold"] = None if threshold is None else float(record["confidence"]) < threshold
+            record["is_below_threshold"] = (
+                None if threshold is None else float(np.float32(record["confidence"])) < threshold
+            )
             if threshold is None and status == "filtered":
                 record.update(evaluation_status="excluded", exclusion_reason="class_not_evaluated")
     return pd.DataFrame(records, columns=rows.columns)
