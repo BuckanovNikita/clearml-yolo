@@ -12,11 +12,19 @@ def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
         return frame  # The calling interface validates its required columns.
     source = frame["confidence"]
     message = "Predictions confidence must be numeric and finite in [0, 1] after conversion to float32."
+    values = source.to_numpy()
+    # The array contains only observed rows, including for categorical columns.
+    if (
+        source.dtype.kind in "mM"
+        or values.dtype.kind in "mM"
+        or (values.dtype.kind == "O" and any(np.asarray(value).dtype.kind in "mM" for value in values))
+    ):
+        raise ValueError(message)
     try:
         # Treat NumPy's lossy complex-to-real warning as a conversion failure.
         with warnings.catch_warnings(), np.errstate(over="ignore"):
             warnings.simplefilter("error", np.exceptions.ComplexWarning)
-            scores = source.astype(np.float32)
+            scores = values.astype(np.float32, copy=False)
     except (TypeError, ValueError, OverflowError, np.exceptions.ComplexWarning) as exc:
         raise ValueError(message) from exc
     if not np.isfinite(scores).all() or ((scores < 0) | (scores > 1)).any():

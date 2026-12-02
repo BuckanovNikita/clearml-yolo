@@ -318,3 +318,50 @@ def test_temporal_columns_are_rejected_at_scoring_entry_points(score: pd.Timesta
         scoring.score_split(
             truth, source, ["target"], {"target": 0.0}, iou_threshold=0.5, matching_strategy="iou_prior"
         )
+
+
+def test_preparation_casts_only_observed_categorical_scores() -> None:
+    scores = pd.Categorical([".7"], categories=["unknown", ".7"])
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": "cat",
+            "bbox_x_tl": 0,
+            "bbox_y_tl": 0,
+            "bbox_x_br": 3,
+            "bbox_y_br": 3,
+            "confidence": scores,
+        }
+    )
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=0.6,
+        preprocess_nms_containment_threshold=None,
+        preprocess_nms_iou_threshold=None,
+    )
+    assert kept["confidence"].dtype == np.float32
+    assert kept["confidence"].tolist() == [float(np.float32(0.7))]
+
+
+def test_arrow_timestamp_confidence_is_rejected() -> None:
+    pa = pytest.importorskip("pyarrow")
+
+    scores = pd.Series([1], dtype=pd.ArrowDtype(pa.timestamp("ns", tz="UTC")))
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": "cat",
+            "bbox_x_tl": 0,
+            "bbox_y_tl": 0,
+            "bbox_x_br": 3,
+            "bbox_y_br": 3,
+            "confidence": scores,
+        }
+    )
+    with pytest.raises(ValueError, match="confidence"):
+        scoring.prepare_predictions(
+            source,
+            preprocess_conf_threshold=0.6,
+            preprocess_nms_containment_threshold=None,
+            preprocess_nms_iou_threshold=None,
+        )
