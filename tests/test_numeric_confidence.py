@@ -365,3 +365,33 @@ def test_arrow_timestamp_confidence_is_rejected() -> None:
             preprocess_nms_containment_threshold=None,
             preprocess_nms_iou_threshold=None,
         )
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        np.ma.array(0.8, mask=True),
+        np.array(np.complex64(0.75 + 0.5j), dtype=object),
+        np.array(np.datetime64(1, "ns"), dtype=object),
+    ],
+)
+def test_excluded_source_score_uses_same_validation_as_scoring(invalid: object) -> None:
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 0, 0, 5, 5)], columns=columns).assign(split="test")
+    valid = truth[columns].assign(source_row_id="valid", confidence=0.75)
+    excluded = valid.assign(source_row_id="excluded", bbox_x_br=0, confidence=pd.Series([invalid], dtype=object))
+    with pytest.raises(ValueError, match="confidence"):
+        scoring.compute_evaluation(
+            truth,
+            valid,
+            valid,
+            source_predictions=pd.concat([valid, excluded], ignore_index=True),
+            split="test",
+            classes=["target"],
+            thresholds={"target": 0.6},
+            required_classes=["target"],
+            iou_threshold=0.5,
+            matching_strategy="iou_prior",
+            ap_method="continuous",
+            skip_cohen_kappa=True,
+        )

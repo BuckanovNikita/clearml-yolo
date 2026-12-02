@@ -8,6 +8,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
+from clearml_yolo.core.evaluation.confidence import prediction_confidence
 from clearml_yolo.core.evaluation.models import MatchResult
 from clearml_yolo.core.validation import validate_dataframe
 
@@ -173,6 +174,7 @@ def _enrich_rows(
     # Convert columns once instead of constructing a pandas Series for every source row.
     # records preserves native scalar/null boxing and the previous string-key projection.
     records = rows.set_axis([str(column) for column in rows.columns], axis="columns").to_dict(orient="records")
+    scores = prediction_confidence(rows["confidence"]) if row_type == "prediction" and records else None
     for position in range(len(records)):
         record = records[position]
         # iterrows infers string dtype for sparse all-text rows (notably empty-image GT),
@@ -194,12 +196,10 @@ def _enrich_rows(
                 allow_nan=False,
                 separators=(",", ":"),
             )
-        if row_type == "prediction":
+        if scores is not None:
             threshold = thresholds.get(str(record["instance_label"]))
             record["confidence_threshold"] = threshold
-            record["is_below_threshold"] = (
-                None if threshold is None else float(np.float32(record["confidence"])) < threshold
-            )
+            record["is_below_threshold"] = None if threshold is None else float(scores[position]) < threshold
             if threshold is None and status == "filtered":
                 record.update(evaluation_status="excluded", exclusion_reason="class_not_evaluated")
     return pd.DataFrame(records, columns=rows.columns)
