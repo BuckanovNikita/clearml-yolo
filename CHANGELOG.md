@@ -1,6 +1,37 @@
 # CHANGELOG
 
 
+## v0.53.2 (2026-12-02)
+
+### Bug Fixes
+
+- Preserve lexical confusion-matrix axes in evaluation workbooks
+  ([#228](https://github.com/BuckanovNikita/clearml-yolo/pull/228),
+  [`9ac477b`](https://github.com/BuckanovNikita/clearml-yolo/commit/9ac477be4d0d63a05c6b1847f21e1fad3bb26ea8))
+
+### Chores
+
+- Align lint exceptions with their supported tooling
+  ([#223](https://github.com/BuckanovNikita/clearml-yolo/pull/223),
+  [`be7d2ad`](https://github.com/BuckanovNikita/clearml-yolo/commit/be7d2ad3b7b0802a379bca5bf99fab1b333fca1e))
+
+- Narrow static analysis suppressions to their owners
+  ([#223](https://github.com/BuckanovNikita/clearml-yolo/pull/223),
+  [`be7d2ad`](https://github.com/BuckanovNikita/clearml-yolo/commit/be7d2ad3b7b0802a379bca5bf99fab1b333fca1e))
+
+### Code Style
+
+- Restore formatting for mutation diagnostics and git arguments
+  ([#223](https://github.com/BuckanovNikita/clearml-yolo/pull/223),
+  [`be7d2ad`](https://github.com/BuckanovNikita/clearml-yolo/commit/be7d2ad3b7b0802a379bca5bf99fab1b333fca1e))
+
+### Testing
+
+- Check unavailable AP with a scalar NaN predicate
+  ([#228](https://github.com/BuckanovNikita/clearml-yolo/pull/228),
+  [`9ac477b`](https://github.com/BuckanovNikita/clearml-yolo/commit/9ac477be4d0d63a05c6b1847f21e1fad3bb26ea8))
+
+
 ## v0.53.1 (2026-12-01)
 
 ### Bug Fixes
