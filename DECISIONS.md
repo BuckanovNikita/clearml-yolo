@@ -24,7 +24,7 @@ Fit operating thresholds on validation data, including background images. Freeze
 
 Operating-point counts describe detections after filtering. AP and PR curves use ranked detections before optional preprocessing. Keep row identities through matching so a user can trace a count to its image and boxes. FiftyOne imports those matches. A filtered view can explain individual errors, while a split-wide AP remains a property of the original split.
 
-The pinned NMS orders predictions by negating their confidence. For unsigned integers, negating one wraps around and ranks zero first. Use temporary floating-point keys for unsigned NMS inputs. Both valid integer scores are represented exactly, so the existing stable sort preserves first-occurrence priority on ties. Join survivors to their original rows by occurrence ID.
+The pinned NMS orders predictions by negating their confidence. For unsigned integers, negating one wraps around and ranks zero first. Apply the confidence cutoff in the original comparison dtype, including the declared order of categorical values. For NMS, represent unsigned arrays as floating-point keys and boxed unsigned scalars as Python integers. Both valid integer scores are exact, and other boxed numbers retain their precision. The stable sort preserves first-occurrence priority on ties. Join survivors to their original rows by occurrence ID.
 
 Re-infer both checkpoints on the same split with common inference settings and each model's own thresholds. Pair observations by image for precision and by labelled object for recall. Adjust for multiple testing across the class and metric hypotheses of the split. The pooled row summarizes those observations and stays outside the correction family.
 

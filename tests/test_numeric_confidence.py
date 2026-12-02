@@ -3,6 +3,7 @@
 from decimal import Decimal
 from fractions import Fraction
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -202,3 +203,57 @@ def test_cross_class_iou_nms_alone_prioritizes_unsigned_confidence() -> None:
         preprocess_nms_iou_threshold=0.0,
     )
     assert kept["source_row_id"].tolist() == ["pred:1"]
+
+
+@pytest.mark.parametrize(
+    "scores",
+    [
+        pd.Series(pd.Categorical(np.array([0, 1], dtype="uint8"))),
+        pd.Series([np.uint8(0), np.uint8(1)], dtype=object),
+        pd.Series([np.uint8(0), Decimal("0.999999999999999999"), np.uint64(1)], dtype=object),
+    ],
+)
+def test_nms_prioritizes_unsigned_values_in_wrapped_scores(scores: pd.Series) -> None:
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": "cat",
+            "bbox_x_tl": 1,
+            "bbox_x_br": 2,
+            "bbox_y_tl": 1,
+            "bbox_y_br": 2,
+            "confidence": scores,
+            "auxiliary": range(len(scores)),
+        }
+    )
+    before = source.copy(deep=True)
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=0.8,
+        preprocess_nms_iou_threshold=None,
+    )
+    pd.testing.assert_frame_equal(kept[before.columns], before.iloc[[-1]].reset_index(drop=True))
+    assert kept["source_row_id"].tolist() == [f"pred:{len(scores) - 1}"]
+    pd.testing.assert_frame_equal(source, before)
+
+
+def test_ordered_unsigned_category_cutoff_precedes_numeric_nms_ranking() -> None:
+    # Category 0 ranks above category 1 for the cutoff. Only score 0 meets threshold 0.
+    scores = pd.Categorical([1, 0], categories=np.array([1, 0], dtype="uint8"), ordered=True)
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": "cat",
+            "bbox_x_tl": 1,
+            "bbox_x_br": 2,
+            "bbox_y_tl": 1,
+            "bbox_y_br": 2,
+            "confidence": scores,
+        }
+    )
+    kept = scoring.prepare_predictions(
+        source, preprocess_conf_threshold=0, preprocess_nms_containment_threshold=0.8, preprocess_nms_iou_threshold=None
+    )
+    assert kept["source_row_id"].tolist() == ["pred:1"]
+    assert kept["confidence"].dtype == source["confidence"].dtype

@@ -36,7 +36,7 @@ from loguru import logger
 from numpy.typing import NDArray
 from pydantic import JsonValue
 
-from clearml_yolo.adapters.evaluation.numeric import numeric_confidence
+from clearml_yolo.adapters.evaluation.numeric import nms_confidence, numeric_confidence
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.core.evaluation.models import (
     ClassCounts,
@@ -298,21 +298,18 @@ def prepare_predictions(
     preprocess_nms_iou_threshold: float | None,
 ) -> pd.DataFrame:
     """Apply the same optional prediction preprocessing as Evaluation."""
-    preprocessor = PredictionPreprocessor(
-        conf_threshold=preprocess_conf_threshold,
+    confidence_filter = PredictionPreprocessor(conf_threshold=preprocess_conf_threshold)
+    nms = PredictionPreprocessor(
         nms_containment_threshold=preprocess_nms_containment_threshold,
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
     source = assign_source_ids(predictions, row_type="prediction")
     decisions = numeric_confidence(source)
-    nms_enabled = preprocess_nms_containment_threshold is not None or preprocess_nms_iou_threshold is not None
-    scores = decisions.get("confidence")
-    if nms_enabled and scores is not None and pd.api.types.is_unsigned_integer_dtype(scores.dtype):
-        # digital-metrics 0.7 negates the scores for its stable descending sort.
-        # Both valid integer confidences (0 and 1) are exact in float64.
-        decisions = decisions.assign(confidence=scores.astype(float))
-    processed = preprocessor.process(decisions).reset_index(drop=True)
-    return _source_prediction_rows(source, processed)
+    if confidence_filter.enabled or not nms.enabled:
+        decisions = confidence_filter.process(decisions)
+    if nms.enabled:
+        decisions = nms.process(nms_confidence(decisions))
+    return _source_prediction_rows(source, decisions.reset_index(drop=True))
 
 
 def _source_prediction_rows(source: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFrame:
