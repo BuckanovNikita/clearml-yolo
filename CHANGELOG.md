@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v0.53.3 (2026-12-02)
+
+### Bug Fixes
+
+- Rank numeric confidence strings by value during evaluation
+  ([#229](https://github.com/BuckanovNikita/clearml-yolo/pull/229),
+  [`5c19c50`](https://github.com/BuckanovNikita/clearml-yolo/commit/5c19c502e44c1b5dbc0901500c1702dbf0515eed))
+
+- Retain exact numeric objects during confidence normalization
+  ([#229](https://github.com/BuckanovNikita/clearml-yolo/pull/229),
+  [`5c19c50`](https://github.com/BuckanovNikita/clearml-yolo/commit/5c19c502e44c1b5dbc0901500c1702dbf0515eed))
+
+
 ## v0.53.2 (2026-12-02)
 
 ### Bug Fixes
