@@ -14,14 +14,14 @@ def _is_real_score_scalar(value: object) -> bool:
         if isinstance(value, np.ndarray):
             return False
     scalar = np.asarray(value)
-    return scalar.ndim == 0 and scalar.dtype.kind not in "cmM"
+    return scalar.ndim == 0 and scalar.dtype.kind not in "cmMV"
 
 
 def prediction_confidence(scores: pd.Series) -> npt.NDArray[np.float32]:
     """Convert observed rows to float32 probabilities in their original order."""
     message = "Predictions confidence must be numeric and finite in [0, 1] after float32 conversion."
     values = scores.to_numpy()
-    if scores.dtype.kind in "cmM" or values.dtype.kind in "cmM":
+    if scores.dtype.kind in "cmMV" or values.dtype.kind in "cmMV":
         raise ValueError(message)
     if values.dtype.kind == "O" and not all(_is_real_score_scalar(value) for value in values):
         raise ValueError(message)

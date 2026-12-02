@@ -373,6 +373,8 @@ def test_arrow_timestamp_confidence_is_rejected() -> None:
         np.ma.array(0.8, mask=True),
         np.array(np.complex64(0.75 + 0.5j), dtype=object),
         np.array(np.datetime64(1, "ns"), dtype=object),
+        np.array((0.75 + 0.5j,), dtype=[("score", "c8")])[()],
+        np.array((1,), dtype=[("score", "M8[ns]")]),
     ],
 )
 def test_excluded_source_score_uses_same_validation_as_scoring(invalid: object) -> None:
