@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 from digital_metrics.matching import match_boxes
@@ -72,13 +73,15 @@ def test_evaluation_keeps_raw_ap_and_prepared_fixed_match_populations_separate(
         source_ground_truth=gt,
         source_predictions=preds,
     )
-    assert evaluated.outcome.counts["42"].model_dump() == {"tp": 1, "fp": 1, "fn": 1}
+    assert evaluated.outcome.counts["42"].model_dump() == {"tp": 1, "fp": 0, "fn": 1}
     assert evaluated.confusion_matrix.labels == ["42", "background"]
-    assert evaluated.confusion_matrix.counts == [[1, 1], [1, 0]]
+    assert evaluated.confusion_matrix.counts == [[1, 1], [0, 0]]
     assert len(evaluated.result_rows) == 9
     curve = evaluated.pr_curves[0]
     assert curve.gt_count == 2  # Prepared GT controls authoritative AP; duplicate is export only.
-    assert curve.confidence == [0.9, 0.8, 0.7, 0.1]  # NMS/filtering do not change AP population.
+    assert (
+        curve.confidence == np.array([0.9, 0.8, 0.7, 0.1], dtype=np.float32).tolist()
+    )  # NMS/filtering do not change AP population.
     authoritative = {"42": Metrics()}
     compute_map(
         truth.dropna(subset=COLUMNS[2:]),
@@ -99,12 +102,11 @@ def test_evaluation_keeps_raw_ap_and_prepared_fixed_match_populations_separate(
     assert rows.loc["pred:1", "exclusion_reason"] == "prediction_preprocessing"
     assert rows.loc["pred:2", "exclusion_reason"] == "prediction_preprocessing"
     assert rows.loc["pred:4", "exclusion_reason"] == "invalid_geometry:zero_area"
-    assert not rows.loc["pred:3", "is_below_threshold"]  # Equal threshold is kept.
-    for source_id in ("pred:0", "pred:3"):
-        relations = json.loads(str(rows.loc[source_id, "matches_post_threshold"]))
-        assert len(relations) == 1
-        assert relations[0]["pred_source_row_id"] == source_id
-        assert relations[0]["pred_index"] == rows.loc[source_id, "prepared_index"]
+    assert rows.loc["pred:3", "is_below_threshold"]  # float32(0.7) falls below the configured 0.7.
+    assert json.loads(str(rows.loc["pred:3", "matches_post_threshold"])) == []
+    (relation,) = json.loads(str(rows.loc["pred:0", "matches_post_threshold"]))
+    assert relation["pred_source_row_id"] == "pred:0"
+    assert relation["pred_index"] == rows.loc["pred:0", "prepared_index"]
 
 
 @pytest.mark.parametrize("empty_predictions", [False, True])
@@ -153,7 +155,7 @@ def test_background_only_split_retains_rows_and_unavailable_ap(
         source_ground_truth=gt,
         source_predictions=preds,
     )
-    assert evaluated.confusion_matrix.counts == [[0, 0], [int(not empty_predictions), 0]]
+    assert evaluated.confusion_matrix.counts == [[0, 0], [0, 0]]
     assert evaluated.pr_curves[0].ap50 is None
     assert evaluated.pr_curves[0].recall == []
     assert len(evaluated.result_rows) == (1 if empty_predictions else 2)

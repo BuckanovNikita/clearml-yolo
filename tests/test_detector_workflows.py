@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from typing import Any
 from zipfile import ZipFile
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -415,7 +416,7 @@ def test_calibration_association_uses_published_best_prediction_identity(
             fiftyone=FiftyOneConfig(enabled=False),
             deps=harness.deps,
         )
-    assert associations == [({"thing": 0.8}, checkpoint_sha256(result["weights"]))]
+    assert associations == [({"thing": float(np.float32(0.8))}, checkpoint_sha256(result["weights"]))]
 
 
 def _paired_comparison(

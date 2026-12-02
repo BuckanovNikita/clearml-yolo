@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -98,18 +99,19 @@ def test_comparison_cache_preserves_verified_source(
         weights.write_bytes(b"different model")
     else:
         sidecar.unlink()
+    expected_scores = [float(np.float32(0.9))]
     if change in {"csv", "identity", "checkpoint"}:
         original = sidecar.read_bytes()
         with pytest.raises(ValueError, match=r"provenance|identity|checkpoint"):
             score()
         assert sidecar.read_bytes() == original
         assert len(predictor.calls) == 1
-        assert observations == [[0.9]]
+        assert observations == [expected_scores]
     else:
         score(reuse=change == "legacy")
         assert len(predictor.calls) == (1 if change == "legacy" else 2)
         assert prediction_model_identity(output) == identity
-        assert observations == [[0.9], [0.9]]
+        assert observations == [expected_scores, expected_scores]
 
 
 def test_comparison_resolves_execution_and_fingerprint_without_rewriting_lineage(

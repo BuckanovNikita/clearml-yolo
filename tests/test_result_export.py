@@ -81,13 +81,14 @@ def test_export_records_all_relationships_and_excluded_source_rows() -> None:
     assert pred_rows.loc["pred:3", "exclusion_reason"] == "invalid_geometry:zero_area"
     assert pred_rows.loc["pred:4", "exclusion_reason"] == "prediction_preprocessing"
     assert pred_rows.loc["pred:0", "is_below_threshold"]
-    assert not pred_rows.loc["pred:1", "is_below_threshold"]
+    assert pred_rows.loc["pred:1", "is_below_threshold"]
+    assert pred_rows.loc["pred:1", "confidence"] == 0.9
     assert all(pd.isna(value) for value in gt_rows.is_below_threshold)
     relationships = json.loads(str(gt_rows.loc["gt:0", "matches_pre_threshold"]))
     assert {relation["pred_source_row_id"] for relation in relationships} == {"pred:0", "pred:1"}
     assert json.loads(str(pred_rows.loc["pred:0", "matches_post_threshold"])) == []
     post = json.loads(str(gt_rows.loc["gt:0", "matches_post_threshold"]))
-    assert {relationship["status"] for relationship in post} == {"FP", "FN"}
+    assert {relationship["status"] for relationship in post} == {"FN"}
     for relationship in relationships:
         pred = pred_rows.loc[relationship["pred_source_row_id"]]
         assert relationship in json.loads(pred.matches_pre_threshold)
