@@ -104,6 +104,33 @@ def _model(directory: Path, role: str) -> ModelRef:
     )
 
 
+def test_metrics_csv_scores_that_round_to_float32_endpoints(
+    tmp_path: Path, truth_path: Path, workflow_dependencies: WorkflowDependencies
+) -> None:
+    predictions = tmp_path / "predictions.csv"
+    predictions.write_text(
+        "image_name,instance_label,bbox_x_tl,bbox_y_tl,bbox_x_br,bbox_y_br,confidence\n"
+        "val.png,001,0,0,10,10,1.00000001\n"
+        "val.png,=part,20,0,30,10,-1e-50\n",
+        encoding="utf-8",
+    )
+    result = compute_metrics(
+        predictions,
+        truth_path,
+        tmp_path / "metrics",
+        ClearMLConfig(),
+        EvaluationConfig(),
+        splits=["val"],
+        model_label=PROTOCOL["models"]["candidate"]["label"],
+        deps=workflow_dependencies,
+    )
+    payload = json.loads(result.evaluations["val"].read_text())
+    assert [(row["label"], row["confidence"], row["status"]) for row in payload["predictions"]] == [
+        ("001", 1.0, "TP"),
+        ("=part", 0.0, "TP"),
+    ]
+
+
 def test_metrics_calibration_lineage_and_pr(
     tmp_path: Path, truth_path: Path, workflow_dependencies: WorkflowDependencies
 ) -> None:

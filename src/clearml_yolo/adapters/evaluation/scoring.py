@@ -315,7 +315,8 @@ def prepare_frames(ground_truth: pd.DataFrame, predictions: pd.DataFrame, config
         nms_containment_threshold=config.preprocess_preds_nms_containment_threshold,
         nms_iou_threshold=config.preprocess_preds_nms_iou_threshold,
     )
-    source = validate_dataframe(prepared.source_predictions, "raw_predictions")
+    source = prepared.source_predictions
+    validate_dataframe(numeric_confidence(source), "raw_predictions")
     invalid = {
         key: reason.removeprefix("invalid_geometry:")
         for key, reason in prepared.excluded_predictions.items()
