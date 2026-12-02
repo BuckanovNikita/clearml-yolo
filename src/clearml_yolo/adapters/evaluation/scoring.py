@@ -304,9 +304,8 @@ def prepare_predictions(
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
     source = assign_source_ids(predictions, row_type="prediction")
-    decisions = numeric_confidence(source)
-    if confidence_filter.enabled or not nms.enabled:
-        decisions = confidence_filter.process(decisions)
+    # The producer validates original score bounds before we derive NMS ranks.
+    decisions = confidence_filter.process(numeric_confidence(source))
     if nms.enabled:
         decisions = nms.process(nms_confidence(decisions))
     return _source_prediction_rows(source, decisions.reset_index(drop=True))

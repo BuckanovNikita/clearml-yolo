@@ -257,3 +257,59 @@ def test_ordered_unsigned_category_cutoff_precedes_numeric_nms_ranking() -> None
     )
     assert kept["source_row_id"].tolist() == ["pred:1"]
     assert kept["confidence"].dtype == source["confidence"].dtype
+
+
+@pytest.mark.parametrize("cutoff", [None, 0.5])
+@pytest.mark.parametrize("cross_class", [False, True])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("low", [Decimal("0." + "9" * 30), Decimal(1)], ids=["distinct", "tie"])
+def test_boxed_unsigned_nms_compares_decimals_before_context_rounding(
+    low: Decimal, reverse: bool, cross_class: bool, cutoff: float | None
+) -> None:
+    scores = pd.Series([low, np.uint64(1)], dtype=object)
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": ["cat", "dog" if cross_class else "cat"],
+            "bbox_x_tl": 1,
+            "bbox_x_br": 2,
+            "bbox_y_tl": 1,
+            "bbox_y_br": 2,
+            "confidence": scores,
+            "source_row_id": ["decimal", "unsigned"],
+        }
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=cutoff,
+        preprocess_nms_containment_threshold=None if cross_class else 0.8,
+        preprocess_nms_iou_threshold=0.6 if cross_class else None,
+    )
+    winner = source.iloc[0] if low == 1 else source.loc[1]
+    assert kept["source_row_id"].tolist() == [winner["source_row_id"]]
+    assert type(kept["confidence"].iloc[0]) is type(winner["confidence"])
+    assert kept["confidence"].iloc[0] == winner["confidence"]
+
+
+def test_nms_rejects_out_of_range_boxed_unsigned_before_deriving_ranks() -> None:
+    scores = pd.Series([Decimal("0.5"), np.uint64(2)], dtype=object)
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": "cat",
+            "bbox_x_tl": 1,
+            "bbox_x_br": 2,
+            "bbox_y_tl": 1,
+            "bbox_y_br": 2,
+            "confidence": scores,
+        }
+    )
+    with pytest.raises(ValueError, match="Predictions confidence must be numeric and finite"):
+        scoring.prepare_predictions(
+            source,
+            preprocess_conf_threshold=None,
+            preprocess_nms_containment_threshold=0.8,
+            preprocess_nms_iou_threshold=None,
+        )

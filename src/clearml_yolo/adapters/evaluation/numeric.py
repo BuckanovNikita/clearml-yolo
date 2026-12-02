@@ -24,16 +24,26 @@ def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
 
 def nms_confidence(frame: pd.DataFrame) -> pd.DataFrame:
     """Provide unsigned scores that the pinned NMS can negate without overflow."""
-    scores = frame.get("confidence")
-    if scores is None:
-        return frame
+    scores = frame["confidence"]
     # Inspect the array that the producer sorts. A categorical can expose unsigned values
     # here, and an object array can hold individual unsigned NumPy scalars.
     values = scores.to_numpy()
     if values.dtype.kind == "u":
         # The only valid integer scores (0 and 1) are exact in float64.
         return frame.assign(confidence=values.astype(float))
-    if values.dtype.kind == "O" and any(isinstance(value, np.unsignedinteger) for value in values):
-        keys = [int(value) if isinstance(value, np.unsignedinteger) else value for value in values]
-        return frame.assign(confidence=pd.Series(keys, index=scores.index, dtype=object))
-    return frame
+    if values.dtype.kind != "O":
+        return frame
+    unsigned = [isinstance(value, np.unsignedinteger) for value in values]
+    if not any(unsigned):
+        return frame
+
+    # Rank before negation: under the caller's decimal context, -Decimal can
+    # round two distinct scores to the same value.
+    images = frame["image_name"]
+    affected = images.isin(images[unsigned])
+    keys = scores.astype(object).copy()
+    population = keys[affected]
+    exact = [int(value) if isinstance(value, np.unsignedinteger) else value for value in population]
+    positive = pd.Series(exact, index=population.index, dtype=object)
+    keys.loc[affected] = positive.groupby(images[affected], sort=False).rank(method="dense", pct=True)
+    return frame.assign(confidence=keys)
