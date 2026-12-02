@@ -1,6 +1,29 @@
 # CHANGELOG
 
 
+## v0.53.5 (2026-12-02)
+
+### Bug Fixes
+
+- **metrics**: Validate workflow confidence after float32 conversion
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+### Refactoring
+
+- Adopt digital-metrics evaluation and comparison protocols
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+- Delegate evaluation protocols on the float32 scoring baseline
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+- Use released float32 prediction scoring from digital-metrics
+  ([#225](https://github.com/BuckanovNikita/clearml-yolo/pull/225),
+  [`a221e43`](https://github.com/BuckanovNikita/clearml-yolo/commit/a221e43c79616a96abec8cbf535ef5891e068097))
+
+
 ## v0.53.4 (2026-12-02)
 
 ### Bug Fixes

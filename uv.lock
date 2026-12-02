@@ -583,7 +583,7 @@ wheels = [
 
 [[package]]
 name = "clearml-yolo"
-version = "0.53.4"
+version = "0.53.5"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
