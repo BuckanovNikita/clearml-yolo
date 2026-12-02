@@ -211,6 +211,9 @@ def test_cross_class_iou_nms_alone_prioritizes_unsigned_confidence() -> None:
         pd.Series(pd.Categorical(np.array([0, 1], dtype="uint8"))),
         pd.Series([np.uint8(0), np.uint8(1)], dtype=object),
         pd.Series([np.uint8(0), Decimal("0.999999999999999999"), np.uint64(1)], dtype=object),
+        pd.Series([np.uint8(0), Decimal("0.9")], dtype=object),
+        pd.Series([np.uint8(0), np.float32(0.5), 0.5000000001], dtype=object),
+        pd.Series([np.uint8(0), np.longdouble("0.5"), Decimal("0.51")], dtype=object),
     ],
 )
 def test_nms_prioritizes_unsigned_values_in_wrapped_scores(scores: pd.Series) -> None:

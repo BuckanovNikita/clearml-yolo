@@ -1,5 +1,7 @@
 """Preserve frame indices when a Python caller supplies source-typed confidences."""
 
+from fractions import Fraction
+
 import numpy as np
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
@@ -20,6 +22,15 @@ def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
         # The producer validates invalid scores and provides its public diagnostic.
         return frame
     return frame.assign(confidence=pd.Series(values, index=scores.index, dtype=object))
+
+
+def _boxed_nms_key(value: object) -> object:
+    """Compare NumPy scalars at their represented value with other numeric types."""
+    if isinstance(value, np.longdouble):
+        return Fraction(*value.as_integer_ratio())
+    if isinstance(value, (np.integer, np.floating)):
+        return value.item()
+    return value
 
 
 def nms_confidence(frame: pd.DataFrame) -> pd.DataFrame:
@@ -43,7 +54,7 @@ def nms_confidence(frame: pd.DataFrame) -> pd.DataFrame:
     affected = images.isin(images[unsigned])
     keys = scores.astype(object).copy()
     population = keys[affected]
-    exact = [int(value) if isinstance(value, np.unsignedinteger) else value for value in population]
+    exact = [_boxed_nms_key(value) for value in population]
     positive = pd.Series(exact, index=population.index, dtype=object)
     keys.loc[affected] = positive.groupby(images[affected], sort=False).rank(method="dense", pct=True)
     return frame.assign(confidence=keys)
