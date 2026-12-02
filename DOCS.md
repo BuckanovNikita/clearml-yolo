@@ -78,6 +78,7 @@
 - Defaults: `evaluation.iou_threshold 0.5`, `matching_strategy iou_prior` (`greedy|hungarian|iou_prior`), `ap_method interp` (`interp|continuous`), `preprocess false`, `preprocess_preds_*` null.
 - Order: read CSVs, assign `source_row_id`/`object_id`; validate splits and names; dedupe GT only with `preprocess=true`; geometry filter in memory (reasons `missing`, `nonnumeric`, `nonfinite`, `reversed_corners`, `zero_area`); optional pred preprocessing. Prediction-only classes count as FP.
 - Fixed-threshold TP/FP/FN/confusion use prepared predictions; AP and PR use geometry-valid predictions before preprocessing.
+- For same-class containment and cross-class IoU NMS, the higher confidence wins, including for unsigned integer scores. An equal score gives priority to the first occurrence in input order. Surviving rows retain their source confidence dtype and occurrence IDs.
 - Reconstructed AP50 per class must equal the library's AP50 or evaluation fails. Unavailable values stay NA, never zero. Thresholds are written to `metrics_best_confidences_val.csv` (17 significant digits).
 - Per split: `full_dashboard_<split>.xlsx`, `метрики_дтрк_<split>.xlsx`, `matrix_<split>.xlsx`, four CI plots, `evaluation_<split>.json`, `metrics_evaluation_<split>.xlsx` plus sibling CSVs. Row statuses `TP`, `FP`, `FN`, `background`, `filtered`, `excluded`, `not_evaluated`.
 - Computation errors fail standalone commands but become a warning completion inside a pipeline whose training succeeded; invalid geometry alone never fails.

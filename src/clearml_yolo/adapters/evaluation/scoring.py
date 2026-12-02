@@ -304,7 +304,13 @@ def prepare_predictions(
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
     source = assign_source_ids(predictions, row_type="prediction")
-    processed = preprocessor.process(numeric_confidence(source)).reset_index(drop=True)
+    decisions = numeric_confidence(source)
+    nms_enabled = preprocess_nms_containment_threshold is not None or preprocess_nms_iou_threshold is not None
+    if nms_enabled and pd.api.types.is_unsigned_integer_dtype(decisions.get("confidence")):
+        # digital-metrics 0.7 negates the scores for its stable descending sort.
+        # Both valid integer confidences (0 and 1) are exact in float64.
+        decisions = decisions.assign(confidence=decisions["confidence"].astype(float))
+    processed = preprocessor.process(decisions).reset_index(drop=True)
     return _source_prediction_rows(source, processed)
 
 

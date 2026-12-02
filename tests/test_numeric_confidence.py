@@ -122,3 +122,83 @@ def test_exact_scores_survive_ranking_filtering_and_nms(number: type[Decimal | F
     )
     assert kept["source_row_id"].tolist() == ["high"]
     assert kept["confidence"].iloc[0] == high
+
+
+@pytest.mark.parametrize("dtype", ["uint8", "UInt8", "uint8[pyarrow]", "int8"])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(("scores", "cutoff"), [((0, 1), None), ((0, 1), 0.5), ((1, 1), None), ((0, 0), None)])
+def test_nms_keeps_highest_integer_score_and_first_tied_occurrence(
+    dtype: str, reverse: bool, scores: tuple[int, int], cutoff: float | None
+) -> None:
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": "target",
+            "bbox_x_tl": 0,
+            "bbox_y_tl": 0,
+            "bbox_x_br": 10,
+            "bbox_y_br": 10,
+            "confidence": pd.array(scores, dtype=dtype),
+            "source_row_id": ["a", "b"],
+            "object_id": ["object-a", "object-b"],
+            "auxiliary": [11, 23],
+        },
+        index=[17, 3],
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    before = source.copy(deep=True)
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=cutoff,
+        preprocess_nms_containment_threshold=0.8,
+        preprocess_nms_iou_threshold=None,
+    )
+    expected = before[before["confidence"] == max(scores)].iloc[:1].reset_index(drop=True)
+    pd.testing.assert_frame_equal(kept, expected)
+    pd.testing.assert_frame_equal(source, before)
+
+
+@pytest.mark.parametrize("dtype", ["uint8", "UInt8", "uint8[pyarrow]", "int8"])
+def test_integer_nms_operating_point_counts_use_the_winner_and_ap_uses_both_rows(dtype: str) -> None:
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 0, 0, 10, 10)], columns=columns).assign(split="test")
+    predictions = pd.concat([truth[columns]] * 2, ignore_index=True).assign(confidence=pd.array([0, 1], dtype=dtype))
+    kept = scoring.prepare_predictions(
+        predictions,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=0.8,
+        preprocess_nms_iou_threshold=None,
+    )
+    fixed = scoring.compute_evaluation(
+        truth,
+        predictions,
+        kept,
+        split="test",
+        classes=["target"],
+        thresholds={"target": 0.5},
+        required_classes=["target"],
+        iou_threshold=0.5,
+        matching_strategy="iou_prior",
+        ap_method="continuous",
+        skip_cohen_kappa=True,
+    )
+    metrics = fixed.metrics["target"]
+    assert metrics.ap50 == pytest.approx(1.0)
+    assert fixed.pr_curves[0].confidence == [1, 0]
+    assert (metrics.tp, metrics.fp, metrics.fn) == (1, 0, 0)
+    assert fixed.pred_matches["source_row_id"].tolist() == ["pred:1"]
+
+
+def test_cross_class_iou_nms_alone_prioritizes_unsigned_confidence() -> None:
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    predictions = pd.DataFrame([("sample", "a", 0, 0, 10, 10), ("sample", "b", 0, 0, 10, 10)], columns=columns).assign(
+        confidence=pd.array([0, 1], dtype="uint64")
+    )
+    kept = scoring.prepare_predictions(
+        predictions,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=None,
+        preprocess_nms_iou_threshold=0.0,
+    )
+    assert kept["source_row_id"].tolist() == ["pred:1"]
