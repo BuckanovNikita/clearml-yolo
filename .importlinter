@@ -192,6 +192,7 @@ ignore_imports =
     clearml_yolo.scheduling.composition -> omegaconf
     clearml_yolo.adapters.evaluation.comparison -> digital_metrics
     clearml_yolo.adapters.evaluation.pr_curves -> digital_metrics
+    clearml_yolo.adapters.evaluation.summaries -> digital_metrics
     clearml_yolo.adapters.evaluation.scoring -> digital_metrics
     clearml_yolo.adapters.reporting.evaluation -> digital_metrics
     clearml_yolo.adapters.reporting.comparison_workbook -> report_generator
@@ -272,6 +273,9 @@ forbidden_modules =
 allow_indirect_imports = true
 ignore_imports =
     clearml_yolo.adapters.storage.filesystem -> clearml_yolo.adapters.runtime.bootstrap
+    clearml_yolo.adapters.fiftyone.evaluation -> clearml_yolo.adapters.evaluation.summaries
+    clearml_yolo.adapters.fiftyone.panel -> clearml_yolo.adapters.evaluation.summaries
+    clearml_yolo.adapters.fiftyone.publisher -> clearml_yolo.adapters.evaluation.summaries
     clearml_yolo.adapters.fiftyone.worker -> clearml_yolo.adapters.runtime.bootstrap
     clearml_yolo.adapters.fiftyone.bounded -> clearml_yolo.adapters.storage.filesystem
     clearml_yolo.adapters.fiftyone.publisher -> clearml_yolo.adapters.storage.publication_data
@@ -379,6 +383,7 @@ ignore_imports =
     clearml_yolo.adapters.yolo.augmentation -> clearml_yolo.adapters.augmentation.pipeline
     clearml_yolo.adapters.yolo.batch_probe -> clearml_yolo.adapters.runtime.gpu_memory
     clearml_yolo.adapters.yolo.batch_probe -> clearml_yolo.adapters.augmentation.probe
+    clearml_yolo.adapters.clearml.report -> clearml_yolo.adapters.evaluation.summaries
     clearml_yolo.adapters.clearml.models -> clearml_yolo.adapters.reporting.workbook_identity
     clearml_yolo.adapters.integrations.native_trainer -> clearml_yolo.adapters.yolo.augmentation
     clearml_yolo.adapters.integrations.detectors -> clearml_yolo.adapters.clearml.detectors

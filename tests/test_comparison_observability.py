@@ -10,7 +10,6 @@ from loguru import logger
 
 from clearml_yolo.adapters.observability import progress
 from clearml_yolo.application.ports import WorkflowDependencies
-from clearml_yolo.core.comparison.significance import TestResult as ComparisonTestResult
 from clearml_yolo.core.evaluation.models import SplitOutcome
 
 
@@ -188,18 +187,19 @@ def test_comparison_failure_reports_only_classes_already_completed(
 
     monkeypatch.setattr(sys.stderr, "isatty", lambda: False)
     baseline, candidate = _outcomes()
-    from clearml_yolo.adapters.evaluation.comparison import DefaultStatistics
+    from digital_metrics import comparison
 
-    original = DefaultStatistics.test_pair
+    original = comparison.bootstrap_precision_delta
+    calls = 0
 
-    def fail_at_phase(
-        *args: Any, **kwargs: Any
-    ) -> tuple[ComparisonTestResult, ComparisonTestResult, ComparisonTestResult]:
-        if (args[3] is None) == (failure_phase == "pooled"):
+    def fail_at_phase(*args: Any, **kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls == (2 if failure_phase == "pooled" else 1):
             raise RuntimeError("calculation failed")
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(DefaultStatistics, "test_pair", fail_at_phase)
+    monkeypatch.setattr(comparison, "bootstrap_precision_delta", fail_at_phase)
     with (
         pytest.raises(RuntimeError),
         progress.progress_callback(

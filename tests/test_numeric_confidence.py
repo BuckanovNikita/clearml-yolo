@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from fractions import Fraction
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -9,6 +10,7 @@ import pytest
 
 from clearml_yolo.adapters.evaluation import scoring
 from clearml_yolo.adapters.evaluation.pr_curves import build_pr_curves
+from clearml_yolo.core.evaluation.models import PreparationExclusions
 
 
 def test_prepared_frames_rank_confidence_numerically_without_changing_caller_rows() -> None:
@@ -377,13 +379,22 @@ def test_arrow_timestamp_confidence_is_rejected() -> None:
         np.array((1,), dtype=[("score", "M8[ns]")]),
     ],
 )
-def test_excluded_source_score_uses_same_validation_as_scoring(invalid: object) -> None:
+@pytest.mark.parametrize("prepared_evidence", [False, True])
+def test_excluded_source_score_uses_same_validation_as_scoring(invalid: object, prepared_evidence: bool) -> None:
     columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
     truth = pd.DataFrame([("sample", "target", 0, 0, 5, 5)], columns=columns).assign(split="test")
     valid = truth[columns].assign(source_row_id="valid", confidence=0.75)
     excluded = valid.assign(source_row_id="excluded", bbox_x_br=0, confidence=pd.Series([invalid], dtype=object))
+    compute = (
+        partial(
+            scoring.compute_prepared_evaluation,
+            exclusions=PreparationExclusions({}, {"excluded": "invalid_geometry:zero_area"}),
+        )
+        if prepared_evidence
+        else scoring.compute_evaluation
+    )
     with pytest.raises(ValueError, match="confidence"):
-        scoring.compute_evaluation(
+        compute(
             truth,
             valid,
             valid,

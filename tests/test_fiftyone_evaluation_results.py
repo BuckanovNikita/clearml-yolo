@@ -177,7 +177,44 @@ def test_wrong_class_pair_claims_gt_and_retains_source_fn(
     assert results.confusion_matrix(include_missing=True).tolist() == (payload.report.confusion_matrix.counts)
 
 
-def test_f1_matches_source_epsilon(native: Any) -> None:
-    row = native.DigitalMetricsDetectionResults._class_report(1, 10_000_000, 10_000_000)
-    precision = 1 / 10_000_001
-    assert row["f1-score"] == pytest.approx(2 * precision * precision / 1e-6)
+def test_native_fscore_uses_source_epsilon(
+    native: Any, payload: EvaluationPayload, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from itertools import chain, repeat
+
+    results = _results(native, payload)
+    tp = next(match for match in payload.matches if match.status == "TP")
+    fn = next(match for match in payload.matches if match.status == "FN" and match.gt_label == tp.gt_label)
+    # Stream identical persisted statuses through the native API so a small recall
+    # reaches the source's denominator floor without allocating a million boxes.
+    monkeypatch.setattr(results, "_source_matches", lambda: chain([tp], repeat(fn, 1_999_999)))
+    metrics = results.metrics(classes=["cat"], beta=0)
+    assert metrics["precision"] == 1
+    assert metrics["recall"] == pytest.approx(5e-7)
+    assert metrics["fscore"] == pytest.approx(0.5)
+
+
+def test_native_rates_respect_selection_weights_and_explicit_status(native: Any, payload: EvaluationPayload) -> None:
+    results = _results(native, payload)
+    report = results.report(classes=["cat", "dog", "absent"])
+    assert report["absent"] == {"precision": 0.0, "recall": 0.0, "f1-score": 0.0, "support": 0}
+    assert report["micro avg"]["precision"] == pytest.approx(1 / 4)
+    assert report["macro avg"]["precision"] == pytest.approx(1 / 6)
+    assert report["weighted avg"]["precision"] == pytest.approx(1 / 3)
+    assert results.metrics(classes=[])["accuracy"] == 0.0
+    assert results.metrics(classes=["cat"])["accuracy"] == pytest.approx(1 / 3)
+
+
+def test_selected_map_preserves_compensated_mean_duplicates_and_absent_classes(
+    native: Any, payload: EvaluationPayload
+) -> None:
+    from clearml_yolo.core.evaluation.payload import ClassAveragePrecision
+
+    assert payload.report is not None
+    payload.report.average_precisions = {
+        label: ClassAveragePrecision(ap50=value, ap75=value, ap50_95=value)
+        for label, value in (("cat", 1.0), ("dog", 2**-54), ("absent", None))
+    }
+    results = _results(native, payload)
+    assert results.mAP(["cat", "dog", "dog", "dog", "absent", "unknown"]) == 0.25000000000000006
+    assert results.mAP(["absent", "unknown"]) is None

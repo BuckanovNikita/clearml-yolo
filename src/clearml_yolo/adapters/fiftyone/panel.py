@@ -17,6 +17,7 @@ from plugins.utils.model_evaluation import (  # type: ignore[import-untyped]
     get_subsets_from_custom_code,
 )
 
+from clearml_yolo.adapters.evaluation.summaries import curve_trace
 from clearml_yolo.adapters.fiftyone.evaluation import DigitalMetricsDetectionResults
 from clearml_yolo.core.evaluation.payload import EvaluationReport
 
@@ -67,8 +68,7 @@ def report_data(report: EvaluationReport | None, *, is_subset: bool) -> dict[str
                 "Recall %{x}<br>Precision %{y}<br>Confidence %{customdata}<extra>%{fullData.name}</extra>"
             ),
         }
-        for curve in report.pr_curves
-        if curve.gt_count > 0
+        for curve in (curve_trace(observation) for observation in report.pr_curves if observation.gt_count > 0)
     ]
     return {"available": True, "reason": "", "average_precisions": rows, "curves": curves}
 
@@ -161,7 +161,8 @@ class NativeEvaluationPanel(EvaluationPanel):  # type: ignore[misc, no-any-unimp
         matrix, classes, _ = results._confusion_matrix(  # noqa: SLF001
             include_other=False, include_missing=True, tabulate_ids=False
         )
-        # Upstream log interpolation divides by zero for an all-zero or unit matrix.
+        # The panel requests raw counts in native view/label order. Only the SDK
+        # colorscale needs a guard against logarithmic interpolation at zero or one.
         logarithmic = bool(matrix.size and matrix.max() > 1)
         return {
             "matrix": matrix,
@@ -210,10 +211,9 @@ class NativeEvaluationPanel(EvaluationPanel):  # type: ignore[misc, no-any-unimp
         # Native mAP means this project's mean AP50-95, not subset recomputation.
         if isinstance(results, DigitalMetricsDetectionResults):
             report = results.report_payload
-            if results.is_subset or report is None:
+            if report is None:
                 return None
-            values = [value.ap50_95 for value in report.average_precisions.values() if value.ap50_95 is not None]
-            return sum(values) / len(values) if values else None
+            return results.mAP(classes=list(report.average_precisions))
         return super().get_map(results)  # type: ignore[no-any-return]
 
     def get_mar(self, results: Any) -> float | None:

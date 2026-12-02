@@ -304,6 +304,10 @@ def _scientific_evidence(evaluated: EvaluatedSplit) -> dict[str, Any]:
 def _assert_candidate_lineage(candidate: EvaluatedSplit) -> None:
     rows = candidate.result_rows.set_index("source_row_id")
     assert rows.index.is_unique
+    published = rows.loc[["gt:2", "pred:0", "pred:1", "pred:4"], ["prepared_index", "is_below_threshold"]]
+    assert published.to_csv() == (
+        "source_row_id,prepared_index,is_below_threshold\ngt:2,0.0,\npred:0,0.0,0.0\npred:1,,0.0\npred:4,3.0,1.0\n"
+    )
     first, duplicate = rows.loc["pred:0"], rows.loc["pred:1"]
     assert (first["evaluation_status"], duplicate["evaluation_status"], duplicate["exclusion_reason"]) == (
         "TP",

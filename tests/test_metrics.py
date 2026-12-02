@@ -170,16 +170,17 @@ def test_match_table_larger_than_an_excel_sheet_is_saved_as_csv(
     from clearml_yolo.application.use_cases.metrics import _write_evaluation_workbook
 
     predictions_path, truth_path = _write_inputs(tmp_path)
-    truth, raw, predictions, classes = _prepare(
+    frames, classes = _prepare(
         pd.read_csv(predictions_path),
         pd.read_csv(truth_path),
         EvaluationConfig(),
         deps=workflow_dependencies,
     )
     evaluated = evaluate_split(
-        truth,
-        raw,
-        predictions,
+        frames.ground_truth,
+        frames.ap_predictions,
+        frames.predictions,
+        exclusions=frames.exclusions,
         split="test",
         classes=classes,
         thresholds={"cat": 0.8},
@@ -293,10 +294,10 @@ def test_prediction_only_classes_are_preserved_for_false_positive_accounting(
         [("val.jpg", "cat", 0, 0, 10, 10, 0.8), ("val.jpg", "bird", 20, 20, 30, 30, 0.7)],
         columns=PRED_COLUMNS,
     )
-    _, raw, prepared, classes = _prepare(predictions, ground_truth, EvaluationConfig(), deps=workflow_dependencies)
+    frames, classes = _prepare(predictions, ground_truth, EvaluationConfig(), deps=workflow_dependencies)
     assert classes == ["bird", "cat"]
-    assert list(raw["instance_label"]) == ["cat", "bird"]
-    assert list(prepared["instance_label"]) == ["cat", "bird"]
+    assert list(frames.ap_predictions["instance_label"]) == ["cat", "bird"]
+    assert list(frames.predictions["instance_label"]) == ["cat", "bird"]
 
 
 def test_numeric_image_identifiers_remain_text_when_loaded(

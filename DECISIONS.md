@@ -28,6 +28,8 @@ CY converts prediction confidence to NumPy float32 before filtering, NMS, matchi
 
 Re-infer both checkpoints on the same split with common inference settings and each model's own thresholds. Pair observations by image for precision and by labelled object for recall. Adjust for multiple testing across the class and metric hypotheses of the split. The pooled row summarizes those observations and stays outside the correction family.
 
+The standalone evaluator and CY use the same digital-metrics protocol for preparation, matching, row associations and statistical comparison. CY selects the populations and model vocabularies and translates the resulting evidence into its existing CSV, JSON and workbook formats. The producer computes the selected-class mean for FiftyOne with Python summation, preserving duplicate selections and the precision of the native panel. Keeping the original source occurrences and full prepared prediction indices allows the same match to be traced after a split is selected.
+
 Report eligibility uses each checkpoint's original training counts. An unknown count cannot establish eligibility. Exclude it from aggregates, retain its reason and show unavailable values as NA. Compute paired differences only where both models have evidence. Identity metadata lets the renderer use readable class aliases while preserving scientific class keys. Write these keys as literal worksheet text so data-only readers can recover names beginning with an equals sign.
 
 ## ADR-0001 · Give each experiment one owner

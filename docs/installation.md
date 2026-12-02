@@ -37,7 +37,7 @@
 
 ### Как установить
 
-В публичном PyPI пакета `clearml-yolo` нет. Для установки по Git-ссылке нужен доступ по SSH на чтение `github.com/Wasilkas/digital-metrics` и `github.com/Wasilkas/report-generator`. Установщик получает из них релизы `v0.7.0` и `v0.3.2` соответственно. Подготовьте wheel приватного пакета `detection-dataset-contract==1.0.0` по инструкции ниже и укажите каталог с этим файлом в `--find-links`. В примере команда запускается из каталога, содержащего `external/wheelhouse/`.
+В публичном PyPI пакета `clearml-yolo` нет. Для установки по Git-ссылке нужен доступ по SSH на чтение `github.com/Wasilkas/digital-metrics` и `github.com/Wasilkas/report-generator`. Установщик получает из них релизы `v0.9.1` и `v0.3.2` соответственно. Подготовьте wheel приватного пакета `detection-dataset-contract==1.0.0` по инструкции ниже и укажите каталог с этим файлом в `--find-links`. В примере команда запускается из каталога, содержащего `external/wheelhouse/`.
 
 ```bash
 uv venv --python 3.12

@@ -161,6 +161,56 @@ def _row_status(
     return "filtered", "confidence_threshold"
 
 
+def _source_records(rows: pd.DataFrame) -> list[dict[Hashable, Any]]:
+    # Convert columns once instead of constructing a pandas Series for every source row.
+    # records preserves native scalar/null boxing and the previous string-key projection.
+    records = rows.set_axis([str(column) for column in rows.columns], axis="columns").to_dict(orient="records")
+    for position, record in enumerate(records):
+        # iterrows infers string dtype for sparse all-text rows (notably empty-image GT),
+        # boxing their nulls as NaN. Retain that rare-row inference for exact CSV parity.
+        if pd.api.types.infer_dtype(list(record.values()), skipna=True) == "string":
+            records[position] = pd.Series(record).to_dict()
+    return records
+
+
+def serialize_evidence(
+    ground_truth: pd.DataFrame, predictions: pd.DataFrame, evidence: pd.DataFrame, split: str
+) -> pd.DataFrame:
+    """Write producer associations and preserve CY's per-population pandas scalar inference."""
+    frames = []
+    for source, kind in (
+        (build_ground_truth_rows(ground_truth), "gt"),
+        (build_prediction_rows(predictions), "predict"),
+    ):
+        records = _source_records(source)
+        columns = [
+            "evaluation_status",
+            "exclusion_reason",
+            "prepared_index",
+            "confidence_threshold",
+            "is_below_threshold",
+            "matches_pre_threshold",
+            "matches_post_threshold",
+        ]
+        observed = evidence[evidence["row_type"] == kind].set_index("source_row_id")
+        projected = observed.loc[source["source_row_id"], columns].to_dict(orient="records")
+        for record, row in zip(records, projected, strict=True):
+            record["evaluation_status"] = row["evaluation_status"]
+            reason, index = row["exclusion_reason"], row["prepared_index"]
+            record["exclusion_reason"] = None if pd.isna(reason) else reason
+            record["prepared_index"] = None if pd.isna(index) else int(index)
+            if kind == "predict":
+                limit, below = row["confidence_threshold"], row["is_below_threshold"]
+                record["confidence_threshold"] = None if pd.isna(limit) else limit
+                record["is_below_threshold"] = None if pd.isna(below) else bool(below)
+            for column in ("matches_pre_threshold", "matches_post_threshold"):
+                record[column] = json.dumps(row[column], ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        frames.append(pd.DataFrame(records, columns=source.columns))
+    result = pd.concat(frames, ignore_index=True)
+    result["split"] = split
+    return validate_dataframe(result, "results")
+
+
 def _enrich_rows(
     rows: pd.DataFrame,
     row_type: RowType,
@@ -171,17 +221,9 @@ def _enrich_rows(
     after: Relationships,
 ) -> pd.DataFrame:
     prepared_indices = {source_id: index for index, source_id in prepared_mapping.items()}
-    # Convert columns once instead of constructing a pandas Series for every source row.
-    # records preserves native scalar/null boxing and the previous string-key projection.
-    records = rows.set_axis([str(column) for column in rows.columns], axis="columns").to_dict(orient="records")
+    records = _source_records(rows)
     scores = prediction_confidence(rows["confidence"]) if row_type == "prediction" and records else None
-    for position in range(len(records)):
-        record = records[position]
-        # iterrows infers string dtype for sparse all-text rows (notably empty-image GT),
-        # boxing their nulls as NaN. Retain that rare-row inference for exact CSV parity.
-        if pd.api.types.infer_dtype(list(record.values()), skipna=True) == "string":
-            record = pd.Series(record).to_dict()
-            records[position] = record
+    for position, record in enumerate(records):
         source_id = str(record["source_row_id"])
         status, reason = _row_status(record, row_type, prepared_indices, after)
         record.update(

@@ -16,6 +16,14 @@ from fiftyone.utils.eval.detection import (
     DetectionResults,
 )
 
+from clearml_yolo.adapters.evaluation.summaries import (
+    MatchReport,
+    MatchStatus,
+    curve_trace,
+    match_report,
+    sample_counts,
+    selected_mean_ap,
+)
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.core.evaluation.payload import (
     EvaluationBox,
@@ -267,55 +275,16 @@ class DigitalMetricsDetectionResults(DetectionResults):  # type: ignore[misc,no-
             )
         ]
 
+    def _summary(self, classes: Sequence[str] | None, beta: float = 1.0) -> MatchReport:
+        matches = (MatchStatus(match.status, match.gt_label, match.pred_label) for match in self._source_matches())
+        return match_report(matches, classes, beta)
+
     def tp_fp_fn(self) -> tuple[int, int, int]:
-        matches = self._source_matches()
-        return (
-            sum(match.status == "TP" for match in matches),
-            sum(match.status == "FP" for match in matches),
-            sum(match.status == "FN" for match in matches),
-        )
-
-    def _counts(self, classes: Sequence[str] | None) -> dict[str, tuple[int, int, int]]:
-        selected = list(classes) if classes is not None else self.classes.tolist()
-        matches = self._source_matches()
-        return {
-            name: (
-                sum(match.status == "TP" and match.pred_label == name for match in matches),
-                sum(match.status == "FP" and match.pred_label == name for match in matches),
-                sum(match.status == "FN" and match.gt_label == name for match in matches),
-            )
-            for name in selected
-        }
-
-    @staticmethod
-    def _class_report(tp: int, fp: int, fn: int, beta: float = 1) -> dict[str, float | int]:
-        precision = tp / (tp + fp) if tp + fp else 0.0
-        recall = tp / (tp + fn) if tp + fn else 0.0
-        denominator = max(beta * beta * precision + recall, 1e-6)
-        fscore = (1 + beta * beta) * precision * recall / denominator
-        return {"precision": precision, "recall": recall, "f1-score": fscore, "support": tp + fn}
+        return self._summary(None).counts
 
     @override
     def report(self, classes: Sequence[str] | None = None) -> dict[str, Any]:
-        counts = self._counts(classes)
-        result = {name: self._class_report(*values) for name, values in counts.items()}
-        tp, fp, fn = (sum(values[i] for values in counts.values()) for i in range(3))
-        result["micro avg"] = self._class_report(tp, fp, fn)
-        for average in ("macro avg", "weighted avg"):
-            weights = {
-                name: (float(values["support"]) if average == "weighted avg" else 1.0)
-                for name, values in result.items()
-                if name in counts
-            }
-            denominator = sum(weights.values())
-            result[average] = {
-                metric: sum(float(result[name][metric]) * weight for name, weight in weights.items()) / denominator
-                if denominator
-                else 0.0
-                for metric in ("precision", "recall", "f1-score")
-            }
-            result[average]["support"] = tp + fn
-        return result
+        return self._summary(self.classes.tolist() if classes is None else classes).report
 
     @override
     def print_report(self, classes: Sequence[str] | None = None, digits: int = 2) -> None:
@@ -335,25 +304,14 @@ class DigitalMetricsDetectionResults(DetectionResults):  # type: ignore[misc,no-
     ) -> dict[str, Any]:
         if average not in {"micro", "macro", "weighted"}:
             raise ValueError("Supported averages are micro, macro and weighted")
-        counts = self._counts(classes)
-        tp, fp, fn = (sum(values[i] for values in counts.values()) for i in range(3))
-        values = self._class_report(tp, fp, fn, beta=beta)
-        if average != "micro":
-            rows = [self._class_report(*count, beta=beta) for count in counts.values()]
-            weights = [float(row["support"]) if average == "weighted" else 1 for row in rows]
-            total = sum(weights)
-            for metric in ("precision", "recall", "f1-score"):
-                values[metric] = (
-                    sum(float(row[metric]) * weight for row, weight in zip(rows, weights, strict=True)) / total
-                    if total
-                    else 0.0
-                )
+        summary = self._summary(self.classes.tolist() if classes is None else classes, beta)
+        values = summary.report[f"{average} avg"]
         return {
             "precision": values["precision"],
             "recall": values["recall"],
             "fscore": values["f1-score"],
             "support": values["support"],
-            "accuracy": tp / (tp + fp + fn) if tp + fp + fn else 0.0,
+            "accuracy": summary.accuracy,
             **self._get_custom_metrics(),
         }
 
@@ -362,9 +320,7 @@ class DigitalMetricsDetectionResults(DetectionResults):  # type: ignore[misc,no-
         if self.is_subset or report is None:
             return None
         selected = classes if classes is not None else report.classes
-        values = [report.average_precisions[name].ap50_95 for name in selected if name in report.average_precisions]
-        available = [value for value in values if value is not None]
-        return sum(available) / len(available) if available else None
+        return selected_mean_ap(report, selected)
 
     def plot_pr_curves(
         self,
@@ -378,7 +334,13 @@ class DigitalMetricsDetectionResults(DetectionResults):  # type: ignore[misc,no-
             raise ValueError("AP50 PR curves are unavailable for this evaluation scope")
         if iou_thresh is not None and iou_thresh != _AP50_IOU:
             raise ValueError("Only authoritative IoU 0.50 PR curves are available")
-        curves = [curve for curve in report.pr_curves if classes is None or curve.class_name in classes]
+        curves = [
+            # Older externally supplied reports could persist points even for zero GT.
+            # The native plot exposes those stored coordinates without assigning an AP.
+            curve if not curve.gt_count and curve.recall else curve_trace(curve)
+            for curve in report.pr_curves
+            if classes is None or curve.class_name in classes
+        ]
         # Source curves have distinct recall grids; resampling would lose evidence.
         # FiftyOne provides both plotting backends as dependencies.
         if backend == "plotly":
@@ -481,6 +443,7 @@ def _write_native_fields(
             associations[pred_id] = (gt_id, iou)
     gt = {box.index: box for box in payload.ground_truth}
     pred = {box.index: box for box in payload.predictions}
+    counts = sample_counts([payload])
     for sample in view.iter_samples():
         for field, boxes in ((gt_field, gt), (pred_field, pred)):
             for detection in sample[field].detections:
@@ -489,10 +452,10 @@ def _write_native_fields(
                 detection[key] = box.status.lower() if box.status != "filtered" else None
                 detection[f"{key}_id"] = association or ""
                 detection[f"{key}_iou"] = iou
-        name = sample.image_name
-        sample[f"{key}_tp"] = sum(box.status == "TP" and box.image_name == name for box in payload.predictions)
-        sample[f"{key}_fp"] = sum(box.status == "FP" and box.image_name == name for box in payload.predictions)
-        sample[f"{key}_fn"] = sum(box.status == "FN" and box.image_name == name for box in payload.ground_truth)
+        tp, fp, fn = counts.get(sample.image_name, (0, 0, 0))
+        sample[f"{key}_tp"] = tp
+        sample[f"{key}_fp"] = fp
+        sample[f"{key}_fn"] = fn
         sample.save()
 
 
