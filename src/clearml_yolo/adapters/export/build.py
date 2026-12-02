@@ -73,7 +73,7 @@ def build_engine(
         raise ValueError("Unsupported TensorRT precision")
     if type(device) is not int or device < 0:
         raise ValueError("CUDA device must be a nonnegative integer index")
-    import tensorrt as trt
+    import tensorrt as trt  # deptry: ignore[DEP001]  # Provided by the NVIDIA runtime.
 
     if not trt.__version__.startswith("10.13.0."):
         raise RuntimeError(f"TensorRT 10.13.0 is required, got {trt.__version__}")

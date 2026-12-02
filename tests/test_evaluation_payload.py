@@ -18,9 +18,6 @@ from clearml_yolo.core.evaluation.payload import (
     EvaluationPayload,
 )
 from clearml_yolo.core.publication import FiftyOneConfig
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 GT_COLUMNS = [
     "image_name",

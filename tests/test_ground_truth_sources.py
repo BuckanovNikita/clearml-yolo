@@ -16,9 +16,6 @@ from pydantic import ValidationError
 from clearml_yolo.application.contracts import ClearMLDatasetRef, ResolvedGroundTruth
 from clearml_yolo.application.ground_truth import normalize_ground_truth, resolve_ground_truth
 from clearml_yolo.application.ports import WorkflowDependencies
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @pytest.mark.parametrize(

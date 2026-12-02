@@ -4,13 +4,16 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from clearml_yolo.adapters.storage.dataset_cache import dataset_cache_root
 from clearml_yolo.adapters.storage.filesystem import model_weights_path, temporary_root, write_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def test_external_application_write_is_rejected_without_creating_destination(

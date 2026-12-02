@@ -1,7 +1,7 @@
 """Real Torchvision training-capacity trials using the production optimization loop."""
 
 import math
-from typing import Literal, override
+from typing import TYPE_CHECKING, Literal, override
 
 import torch
 from torch import Tensor
@@ -22,8 +22,10 @@ from clearml_yolo.adapters.torchvision.distributed import (
 )
 from clearml_yolo.adapters.torchvision.training import _training_epoch
 from clearml_yolo.application.training_workers import BatchProbeRequest, ProbeRankResult
-from clearml_yolo.core.batch_estimation import TrialStatus
 from clearml_yolo.core.models import ModelConfig
+
+if TYPE_CHECKING:
+    from clearml_yolo.core.batch_estimation import TrialStatus
 
 
 class SyntheticDataset(Dataset[tuple[Tensor, dict[str, Tensor]]]):

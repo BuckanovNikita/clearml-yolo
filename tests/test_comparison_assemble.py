@@ -7,10 +7,9 @@ The tests lean on the contracts the consumers pin: the column set in
 import math
 import os
 import zipfile
-from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pandas as pd
 import pytest
@@ -33,9 +32,9 @@ from clearml_yolo.core.comparison.assemble import (
 )
 from clearml_yolo.core.evaluation.models import ClassCounts, EvaluatedSplit, SplitOutcome
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def _settled(**overrides: Any) -> Any:

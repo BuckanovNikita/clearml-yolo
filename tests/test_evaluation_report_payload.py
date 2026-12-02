@@ -15,9 +15,6 @@ from clearml_yolo.adapters.evaluation.scoring import (
 from clearml_yolo.application.evaluation import evaluate_split
 from clearml_yolo.application.ports import WorkflowDependencies
 from clearml_yolo.core.evaluation.payload import EvaluationPayload
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 COLUMNS = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
 

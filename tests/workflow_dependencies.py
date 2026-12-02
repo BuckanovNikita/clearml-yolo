@@ -38,8 +38,7 @@ def _no_web_host(task: object, identity: ModelIdentity) -> IdentityLinks:
     return IdentityLinks()
 
 
-@pytest.fixture
-def workflow_dependencies() -> WorkflowDependencies:
+def make_workflow_dependencies() -> WorkflowDependencies:
     dependencies = build_dependencies()
     # Instance attribute shadows the composed static method for this bundle only.
     dependencies.tracking.identity_links = _no_web_host  # type: ignore[method-assign]

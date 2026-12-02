@@ -36,9 +36,6 @@ from clearml_yolo.application.use_cases.val import validate
 from clearml_yolo.core import artifact_names
 from clearml_yolo.core.evaluation.payload import EvaluationPayload
 from clearml_yolo.core.identity import ModelIdentity
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 _LABELS = ["0001", "ёж"]
 _THRESHOLD = 0.700000000000003

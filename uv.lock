@@ -583,7 +583,7 @@ wheels = [
 
 [[package]]
 name = "clearml-yolo"
-version = "0.53.1"
+version = "0.53.3"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
@@ -702,7 +702,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "deptry", specifier = ">=0.23" },
+    { name = "deptry", specifier = ">=0.25.1" },
     { name = "go-task-bin", specifier = ">=3.54.0" },
     { name = "hypothesis", specifier = ">=6.169.1" },
     { name = "import-linter", specifier = ">=2.13" },

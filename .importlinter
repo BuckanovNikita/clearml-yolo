@@ -89,8 +89,6 @@ forbidden_modules =
     torchvision
     ultralytics
 allow_indirect_imports = true
-# Optional backend edges may be absent; ordinary local imports are checked.
-unmatched_ignore_imports_alerting = none
 ignore_imports =
     clearml_yolo.adapters.integrations.native_ddp -> ultralytics
     clearml_yolo.adapters.integrations.native_runtime -> ultralytics
@@ -321,7 +319,6 @@ ignore_imports =
     clearml_yolo.adapters.torchvision.data -> clearml_yolo.adapters.augmentation.torch_data
     clearml_yolo.adapters.torchvision.data -> clearml_yolo.adapters.augmentation.pipeline
     clearml_yolo.adapters.torchvision.training -> clearml_yolo.adapters.storage.filesystem
-    clearml_yolo.adapters.torchvision.inference -> clearml_yolo.adapters.observability.progress
     clearml_yolo.adapters.torchvision.probe -> clearml_yolo.adapters.runtime.gpu_memory
     clearml_yolo.adapters.torchvision.probe -> clearml_yolo.adapters.augmentation.probe
 
@@ -467,8 +464,6 @@ forbidden_modules =
     clearml_yolo.adapters.torchvision
     clearml_yolo.adapters.yolo
 allow_indirect_imports = true
-# Optional backend edges may be absent; ordinary local imports are checked.
-unmatched_ignore_imports_alerting = none
 ignore_imports =
     clearml_yolo.adapters.export.build -> clearml_yolo.adapters.storage.filesystem
     clearml_yolo.adapters.export.metadata -> clearml_yolo.adapters.storage.filesystem

@@ -12,9 +12,6 @@ from clearml_yolo.adapters.observability import progress
 from clearml_yolo.application.ports import WorkflowDependencies
 from clearml_yolo.core.comparison.significance import TestResult as ComparisonTestResult
 from clearml_yolo.core.evaluation.models import SplitOutcome
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @pytest.fixture

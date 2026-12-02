@@ -165,7 +165,7 @@ def collect(files: set[str], environment: dict[str, str]) -> tuple[set[str], set
     # Collection must resolve parametrization and marker inheritance, but an empty
     # selection must never launch a pytest process. Collect inside this verifier and
     # restore environment changes made by the test isolation plugin before execution.
-    import pytest
+    import pytest  # deptry: ignore[DEP004]
 
     from scripts.verification_collection import BoundedCollection
 

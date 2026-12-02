@@ -22,9 +22,6 @@ from clearml_yolo.core.evaluation.models import EvaluatedSplit
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt, PublicationRequest
 from test_clearml_session import FakeTask
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 @contextmanager

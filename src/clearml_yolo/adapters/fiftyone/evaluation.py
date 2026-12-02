@@ -380,8 +380,9 @@ class DigitalMetricsDetectionResults(DetectionResults):  # type: ignore[misc,no-
             raise ValueError("Only authoritative IoU 0.50 PR curves are available")
         curves = [curve for curve in report.pr_curves if classes is None or curve.class_name in classes]
         # Source curves have distinct recall grids; resampling would lose evidence.
+        # FiftyOne provides both plotting backends as dependencies.
         if backend == "plotly":
-            import plotly.graph_objects as go  # type: ignore[import-untyped]
+            import plotly.graph_objects as go  # type: ignore[import-untyped]  # deptry: ignore[DEP003]
 
             figure = go.Figure()
             for curve in curves:
@@ -397,7 +398,7 @@ class DigitalMetricsDetectionResults(DetectionResults):  # type: ignore[misc,no-
             figure.update_layout(xaxis_title="Recall", yaxis_title="Precision", **kwargs)
             return figure
         if backend == "matplotlib":
-            import matplotlib.pyplot as plt
+            import matplotlib.pyplot as plt  # deptry: ignore[DEP003]
 
             figure, axes = plt.subplots()
             for curve in curves:

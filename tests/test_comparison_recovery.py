@@ -8,9 +8,6 @@ import pytest
 from clearml_yolo.application.ports import WorkflowDependencies
 from clearml_yolo.application.use_cases.compare import ModelRef, _resolve_model
 from workflow_dependencies import patch_workflow
-from workflow_dependencies import (
-    workflow_dependencies as workflow_dependencies,  # noqa: PLC0414 - fixture export
-)
 
 
 def test_weights_and_provenance_use_one_source_snapshot(

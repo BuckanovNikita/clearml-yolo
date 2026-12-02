@@ -1,14 +1,16 @@
 """Project adapter writes fail before touching external files or native runtimes."""
 
 import builtins
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 import pytest
 
 from clearml_yolo.core.export import ExportMetadata
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 @pytest.mark.parametrize("route", ["destination", "archive_leaf"])

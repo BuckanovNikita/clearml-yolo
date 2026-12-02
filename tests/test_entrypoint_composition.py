@@ -14,7 +14,6 @@ from clearml_yolo.core.models import model_preset
 from clearml_yolo.entrypoints import composition
 from clearml_yolo.entrypoints.hydra.common import _execute_direct
 from clearml_yolo.entrypoints.hydra.validation import validate_wrapper_keys
-from workflow_dependencies import workflow_dependencies as workflow_dependencies  # noqa: PLC0414
 
 
 def test_command_invocation_injects_bundle_without_changing_serializable_function(

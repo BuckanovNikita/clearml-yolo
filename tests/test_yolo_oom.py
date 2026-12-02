@@ -3,12 +3,15 @@
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from PIL import Image
 
 from clearml_yolo.adapters.integrations.native_trainer import OwnedDetectionTrainer
+
+if TYPE_CHECKING:
+    from torch.utils.hooks import RemovableHandle
 
 
 @pytest.fixture
@@ -85,7 +88,6 @@ def _assert_original_failure(
     *,
     backward: bool = False,
 ) -> None:
-    from torch.utils.hooks import RemovableHandle
 
     attempts: list[int] = []
     selected: list[int] = []

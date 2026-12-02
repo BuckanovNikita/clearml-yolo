@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 
-import pytest
+import pytest  # deptry: ignore[DEP004]
 
 
 class BoundedCollection:

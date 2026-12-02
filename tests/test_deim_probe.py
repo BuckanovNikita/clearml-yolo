@@ -6,11 +6,10 @@ from datetime import timedelta
 from operator import itemgetter
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, override
+from typing import TYPE_CHECKING, Any, override
 from uuid import uuid4
 
 import pytest
-from pydantic import JsonValue
 
 from clearml_yolo.adapters.deim.probe import (
     _coco_annotations,
@@ -23,6 +22,9 @@ from clearml_yolo.application.training_workers import BatchProbeRequest
 from clearml_yolo.core.batch_estimation import SearchSettings, SyntheticWorkload, select_models
 from clearml_yolo.core.models import ModelConfig, TrainSettings
 from test_batch_estimate_workflow import sample_profile
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
 
 
 def test_custom_batch_preserves_pixels_geometry_and_native_target_fields(monkeypatch: pytest.MonkeyPatch) -> None:
