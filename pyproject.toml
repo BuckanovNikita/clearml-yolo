@@ -37,7 +37,7 @@ dependencies = [
     "openpyxl>=3.1.5",
     "tqdm>=4.66.0",
     "digital-metrics @ git+ssh://git@github.com/Wasilkas/digital-metrics.git@v0.7.0",
-    "report-generator @ git+ssh://git@github.com/Wasilkas/report-generator.git@v0.4.0",
+    "report-generator @ git+ssh://git@github.com/Wasilkas/report-generator.git@v0.5.0",
     "ruamel-yaml>=0.18.0,<0.19",
     # Every supported runtime capability is part of the standard installation.
     "calflops>=0.3.2",
@@ -177,6 +177,7 @@ module = [
     "report_generator.reports.dev.builder",
     "report_generator.v2",
     "report_generator.v2.comparison",
+    "report_generator.v2.counts",
     "tensorrt",
     "torchvision",
     "torchvision.models",
