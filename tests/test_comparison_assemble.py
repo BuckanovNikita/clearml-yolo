@@ -921,7 +921,7 @@ def _assert_dashboards_before_statistics(
 def _pipeline_comparison(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, models: dict[str, Any], truth: Path, deps: WorkflowDependencies
 ) -> Any:
-    from report_generator import v2
+    from report_generator.v2 import reports as shared_reports
 
     from clearml_yolo.application.contracts import ClearMLConfig
     from clearml_yolo.application.use_cases.pipeline import run_pipeline
@@ -932,7 +932,7 @@ def _pipeline_comparison(
     def reject_workbook_input(*_args: Any, **_kwargs: Any) -> Any:
         pytest.fail("A current pipeline comparison reopened a report input workbook")
 
-    monkeypatch.setattr(v2, "read_metrics_table", reject_workbook_input)
+    monkeypatch.setattr(shared_reports, "read_metrics_table", reject_workbook_input)
     monkeypatch.setattr(deps.renderer, "workbook_identities", reject_workbook_input)
     monkeypatch.setattr(deps.tracking, "record_pipeline_outcome", lambda *_args: None)
     monkeypatch.setattr(deps.storage, "point_latest_at", lambda *_args: None)

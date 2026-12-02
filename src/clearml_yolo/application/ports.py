@@ -52,6 +52,7 @@ from clearml_yolo.core.pipeline_outcome import PipelineOutcome
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt, PublicationRequest
 from clearml_yolo.core.report_counts import TrainingCountIssue
 from clearml_yolo.entrypoints.comparison_defaults import default_comparison
+from clearml_yolo.entrypoints.report_defaults import stage_report_pair
 
 Stage = Literal["train", "predict"]
 ResultProducer = Literal["predict", "metrics", "compare"]
@@ -297,6 +298,13 @@ class DashboardRenderer(Protocol):
     def render_dashboards(
         self, dashboards: PairedDashboards, dev_path: Path, business_path: Path, config_path: str | Path | None
     ) -> tuple[TrainingCountIssue, ...]: ...
+
+
+@runtime_checkable
+class ReportPairStager(Protocol):
+    def stage_reports(
+        self, dev: Path, business: Path, inputs: Sequence[Path]
+    ) -> AbstractContextManager[tuple[Path, Path]]: ...
 
 
 class ReportRenderer(Protocol):
@@ -571,3 +579,11 @@ class WorkflowDependencies:
     validate_published_csv: Callable[[Path], None] | None = None
     capture_dashboards: Callable[[PairedDashboards], None] | None = field(default=None, kw_only=True)
     default_comparison: PairedComparisonEngine = field(default_factory=default_comparison, kw_only=True)
+
+    def stage_reports(
+        self, dev: Path, business: Path, inputs: Sequence[Path]
+    ) -> AbstractContextManager[tuple[Path, Path]]:
+        """Use an injected renderer transaction or the default for historical renderers."""
+        if isinstance(self.renderer, ReportPairStager):
+            return self.renderer.stage_reports(dev, business, inputs)
+        return stage_report_pair(dev, business, inputs)

@@ -104,7 +104,7 @@ CY supplies each checkpoint’s vocabulary, frozen thresholds, shared images and
 - Evaluation, candidate-only and statistical comparison workbooks preserve lexical class names in cells and matrix axes, including for data-only readers.
 - Visible cells show names and roles, never IDs or digests; identities and the exact original workbook live in hidden metadata; an annotated workbook edited afterwards fails ingestion; historical workbooks are never rewritten.
 
-Structured report callers pass two per-model metrics tables and both model identities to `adapters.reporting.reports.build_reports_from_tables`. The file workflow reads and deannotates historical dashboards. Both paths partition unknown counts before the same renderer and annotate their finished workbooks.
+Structured report callers pass two per-model metrics tables and both model identities to `adapters.reporting.reports.build_reports_from_tables`. CY supplies the scientific tables, checkpoint counts, output paths, readable aliases, role identities and ClearML links. The report-generator v2 writers own evaluation and comparison layouts, report count eligibility and both paired layouts. For file replay, the pair builder verifies the ordered identity and presentation envelopes with CY's schema validators and recovers the original dashboard bytes. Both routes return CY training-count issues and use the same annotations. CY retains its evaluation records, manifests and publication names. Both annotated reports finish in private scratch before the shared no-clobber transaction publishes the pair. Uploads begin after local publication. An unconfirmed upload propagates to the invocation owner with both local workbooks intact.
 
 ## ClearML publication
 

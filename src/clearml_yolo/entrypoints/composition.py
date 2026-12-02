@@ -29,6 +29,7 @@ from clearml_yolo.adapters.observability import diagnostics, progress, tracing
 from clearml_yolo.adapters.reporting import (
     comparison_workbook,
     evaluation_workbook,
+    report_transaction,
     reports,
     workbook_identity,
 )
@@ -156,6 +157,7 @@ class _EvaluationWriter:
 
 
 class _ReportRenderer:
+    stage_reports = staticmethod(report_transaction.staged_reports)
     annotate_population_counts = staticmethod(population_reporting.annotate_population_counts)
     write_candidate_workbook = staticmethod(evaluation_workbook.write_candidate_workbook)
     annotate_workbook = staticmethod(workbook_identity.annotate_workbook)

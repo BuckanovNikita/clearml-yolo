@@ -2,6 +2,8 @@
 
 `cy-metrics`, `cy-compare` и `cy-report` записывают результаты в книги Excel (workbook) и кладут рядом CSV- и JSON-файлы с подробными данными. Здесь описано, какие файлы появляются, какие в них листы и как читать подпись модели ([model identity](../../GLOSSARY.md#model-identity)) внизу листа.
 
+CY выбирает модели и split, получает исходные счётчики из данных обучения каждого checkpoint и задаёт пути файлов. По этим данным `report-generator` формирует сводную книгу оценки, книгу сравнения и отчёты для разработчиков и бизнеса. При повторном чтении подписанной книги библиотека проверяет её целостность и восстанавливает исходные байты, а CY проверяет сведения о модели.
+
 Во всех именах `<split>` — имя split, например `test`. Символы, кроме латинских букв, цифр, `-`, `_` и `~`, в нём кодируются как `%XX` по байтам UTF-8 (точка — `%2E`, пробел — `%20`).
 
 В сводной книге метрик, статистическом сравнении и книге оценки кандидата имена классов записываются как текст. Например, имя `=part` сохраняется при чтении значений ячеек в Excel или через openpyxl с `data_only=True`. На обеих осях листа `confusion_matrix` имена классов `NA`, `NULL` и `001` сохраняются как текст. Ячейки матрицы содержат целые числа объектов.
@@ -71,7 +73,7 @@
 
 ## Отчёт: `cy-report`
 
-[`cy-report`](../commands/cy-report.md) читает `comparison_manifest.json` из каталога `comparison_dir` и две книги `full_dashboard_...`, на которые он ссылается. Без манифеста команда останавливается: `Comparison directory <каталог> has no comparison_manifest.json; run cy-compare first`. Если книги из манифеста нет в каталоге: `Comparison candidate dashboard does not exist: <путь>` (или `baseline dashboard`). Вместо дашбордов нельзя подать `compare_workbook_<split>.xlsx`: `The candidate input is not a per-model metrics dashboard: ... Use the candidate and baseline dashboards, not the statistical comparison workbook.`
+[`cy-report`](../commands/cy-report.md) читает `comparison_manifest.json` из каталога `comparison_dir` и две книги `full_dashboard_...`, на которые он ссылается. Без манифеста команда останавливается: `Comparison directory <каталог> has no comparison_manifest.json; run cy-compare first`. Если книги из манифеста нет в каталоге: `Comparison candidate dashboard does not exist: <путь>` (или `baseline dashboard`). Если вместо дашборда кандидата указан `compare_workbook_<split>.xlsx`, команда сообщает `The candidate input is not a per-model metrics dashboard: <имя файла>`. Укажите в манифесте полные дашборды кандидата и baseline.
 
 Команда пишет две книги:
 

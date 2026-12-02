@@ -19,6 +19,7 @@ from clearml_yolo.application.use_cases.metrics import (
     _prepare,
     compute_metrics,
 )
+from clearml_yolo.core.evaluation.models import EvaluatedSplit
 from clearml_yolo.core.publication import FiftyOneConfig, PublicationReceipt, PublicationRequest
 from test_clearml_session import FakeTask
 from workflow_dependencies import patch_workflow
@@ -161,13 +162,8 @@ def test_match_tables_preserve_excel_illegal_characters_in_csv(
     assert list(matches["predict_type"]) == ["filtered"] * 4
 
 
-def test_match_table_larger_than_an_excel_sheet_is_saved_as_csv(
-    tmp_path: Path, workflow_dependencies: WorkflowDependencies
-) -> None:
-    from dataclasses import replace
-
+def _evaluated_diagnostics(tmp_path: Path, workflow_dependencies: WorkflowDependencies) -> EvaluatedSplit:
     from clearml_yolo.application.evaluation import evaluate_split
-    from clearml_yolo.application.use_cases.metrics import _write_evaluation_workbook
 
     predictions_path, truth_path = _write_inputs(tmp_path)
     frames, classes = _prepare(
@@ -176,7 +172,7 @@ def test_match_table_larger_than_an_excel_sheet_is_saved_as_csv(
         EvaluationConfig(),
         deps=workflow_dependencies,
     )
-    evaluated = evaluate_split(
+    return evaluate_split(
         frames.ground_truth,
         frames.ap_predictions,
         frames.predictions,
@@ -193,6 +189,49 @@ def test_match_table_larger_than_an_excel_sheet_is_saved_as_csv(
         suffix="test",
         deps=workflow_dependencies,
     )
+
+
+def test_evaluation_workbook_preflights_every_diagnostic_before_writing(
+    tmp_path: Path, workflow_dependencies: WorkflowDependencies
+) -> None:
+    from clearml_yolo.adapters.reporting.evaluation_workbook import write_evaluation_workbook
+
+    evaluated = _evaluated_diagnostics(tmp_path, workflow_dependencies)
+    diagnostics = [
+        evaluated.dashboard_path,
+        evaluated.dtrk_dashboard_path,
+        evaluated.confusion_matrix_path,
+        *evaluated.plot_paths.values(),
+    ]
+    before = {path: path.read_bytes() for path in diagnostics}
+    with pytest.raises(ValueError, match="alias a required diagnostic"):
+        write_evaluation_workbook(evaluated.confusion_matrix_path, evaluated, methodology={})
+    output = tmp_path / "publication"
+    output.mkdir()
+    book = output / "evaluation.xlsx"
+    titles = ("ground_truth_matches", "prediction_matches", "thresholds", "methodology")
+    outputs = [book, *(output / f"evaluation_{title}.csv" for title in titles)]
+    for diagnostic in diagnostics:
+        for alias in outputs:
+            alias.symlink_to(diagnostic)
+            with pytest.raises(ValueError, match="alias a required diagnostic"):
+                write_evaluation_workbook(book, evaluated, methodology={})
+            assert list(output.iterdir()) == [alias]
+            alias.unlink()
+    book.hardlink_to(evaluated.dashboard_path)
+    with pytest.raises(ValueError, match="alias a required diagnostic"):
+        write_evaluation_workbook(book, evaluated, methodology={})
+    assert {path: path.read_bytes() for path in diagnostics} == before
+
+
+def test_match_table_larger_than_an_excel_sheet_is_saved_as_csv(
+    tmp_path: Path, workflow_dependencies: WorkflowDependencies
+) -> None:
+    from dataclasses import replace
+
+    from clearml_yolo.application.use_cases.metrics import _write_evaluation_workbook
+
+    evaluated = _evaluated_diagnostics(tmp_path, workflow_dependencies)
     rows = 1048577
     evaluated = replace(evaluated, pred_matches=pd.DataFrame({"pred_index": pd.RangeIndex(rows)}))
     workbook = tmp_path / "metrics_evaluation_test.xlsx"

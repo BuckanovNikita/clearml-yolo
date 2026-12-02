@@ -14,22 +14,21 @@ so re-annotation is idempotent and replaces any earlier visible layout. Footer l
 literal strings; visible text never contains task IDs, model IDs or digests.
 """
 
-import io
 import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
+from shutil import copymode
 from tempfile import TemporaryDirectory
 from typing import Any, cast
 from xml.etree import ElementTree as ET
-from zipfile import ZIP_DEFLATED, ZipFile
 
 import pandas as pd
 from report_generator.v2 import (
     MetadataFormat,
-    original_workbook,
-    package_fingerprint,
+    original_workbook_layers,
     read_metadata,
+    workbook_display_labels,
 )
 from report_generator.v2 import annotate_workbook as annotate_package
 
@@ -50,9 +49,6 @@ _DISPLAY_FORMAT = MetadataFormat(
     "1",
     "clearmlYoloPresentation",
 )
-_SHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-_DRAWING_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
-_CHART_NS = "http://schemas.openxmlformats.org/drawingml/2006/chart"
 
 
 def _metadata(content: bytes) -> ET.Element | None:
@@ -77,17 +73,19 @@ def _validate_models(raw: Any) -> dict[str, ModelIdentity]:
 
 def workbook_identities(path: str | Path) -> dict[str, ModelIdentity]:
     """Recover model identities, or return empty for historical workbooks."""
-    content = Path(path).read_bytes()
-    root = _metadata(content)
-    if root is None:
-        read_metadata(content, _DISPLAY_FORMAT, _presentation_labels)
-        return {}
-    return _model_metadata(root)
+    identities: dict[str, ModelIdentity] = {}
+
+    def record_models(root: ET.Element) -> None:
+        identities.update(_model_metadata(root))
+
+    # Identity readers must also authenticate the presentation layer inside the original.
+    layers = ((_FORMAT, record_models), (_DISPLAY_FORMAT, _presentation_labels))
+    original_workbook_layers(Path(path).read_bytes(), layers)
+    return identities
 
 
 def _original(content: bytes) -> bytes:
-    identity_original = original_workbook(content, _FORMAT, _model_metadata)
-    return cast(bytes, original_workbook(identity_original, _DISPLAY_FORMAT, _presentation_labels))
+    return cast(bytes, original_workbook_layers(content, METADATA_LAYERS))
 
 
 @contextmanager
@@ -127,34 +125,8 @@ def _presentation_labels(root: ET.Element) -> dict[str, str]:
     return labels
 
 
-def _literal_groups(root: ET.Element) -> Iterator[list[ET.Element]]:
-    """Select displayed string runs; formulas, references and numeric cells stay exact."""
-    for element in root.iter():
-        if element.tag in {f"{{{_SHEET_NS}}}si", f"{{{_SHEET_NS}}}is"}:
-            yield list(element.iter(f"{{{_SHEET_NS}}}t"))
-        elif element.tag == f"{{{_SHEET_NS}}}c" and element.get("t") == "str":
-            yield list(element.iter(f"{{{_SHEET_NS}}}v"))
-        elif element.tag == f"{{{_DRAWING_NS}}}p":
-            yield list(element.iter(f"{{{_DRAWING_NS}}}t"))
-        elif element.tag == f"{{{_CHART_NS}}}strCache":
-            for value in element.iter(f"{{{_CHART_NS}}}v"):
-                yield [value]
-
-
-def _parse_display_xml(content: bytes) -> ET.Element:
-    text = content.decode("utf-8")
-    if "<!DOCTYPE" in text or "<!ENTITY" in text:
-        raise ValueError("Workbook display XML must not declare entities")
-    return ET.fromstring(text)  # noqa: S314 - DTD and entity declarations rejected above
-
-
-def _visible_parts(entries: Mapping[str, bytes]) -> dict[str, ET.Element]:
-    return {
-        name: _parse_display_xml(content)
-        for name, content in entries.items()
-        if name.endswith(".xml")
-        and (name == "xl/sharedStrings.xml" or name.startswith(("xl/worksheets/", "xl/charts/", "xl/drawings/")))
-    }
+# Verify the outer identity envelope before the embedded readable-label envelope.
+METADATA_LAYERS = ((_FORMAT, _model_metadata), (_DISPLAY_FORMAT, _presentation_labels))
 
 
 def humanize_workbook(path: str | Path) -> None:
@@ -176,14 +148,7 @@ def _humanize_labels(path: Path, *, visible_notice: bool) -> bool:
     The identity footer owns visible lines when identities exist, so its caller asks
     for a metadata-only envelope and appends the alias notice to one footer block.
     """
-    content = path.read_bytes()
-    with ZipFile(io.BytesIO(content)) as archive:
-        entries = {name: archive.read(name) for name in archive.namelist()}
-    labels = human_labels(
-        "".join(node.text or "" for node in group)
-        for root in _visible_parts(entries).values()
-        for group in _literal_groups(root)
-    )
+    labels = human_labels(workbook_display_labels(path.read_bytes()))
     if all(original == display for original, display in labels.items()):
         return False
     # Generic annotation owns relationships, footer placement and the original bytes.
@@ -195,27 +160,8 @@ def _humanize_labels(path: Path, *, visible_notice: bool) -> bool:
         format=_DISPLAY_FORMAT,
         validate=_presentation_labels,
         placement="bottom",
+        display_labels=labels,
     )
-    with ZipFile(path) as archive:
-        entries = {name: archive.read(name) for name in archive.namelist()}
-    for name, root in _visible_parts(entries).items():
-        changed = False
-        for group in _literal_groups(root):
-            value = "".join(node.text or "" for node in group)
-            display = labels.get(value, human_text(value))
-            if group and display != value:
-                group[0].text = display
-                for node in group[1:]:
-                    node.text = ""
-                changed = True
-        if changed:
-            entries[name] = ET.tostring(root, encoding="utf-8", xml_declaration=True)
-    metadata = _parse_display_xml(entries[_DISPLAY_FORMAT.path])
-    metadata.set("package_sha256", package_fingerprint(entries, _DISPLAY_FORMAT))
-    entries[_DISPLAY_FORMAT.path] = ET.tostring(metadata, encoding="utf-8", xml_declaration=True)
-    with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
-        for name, payload in entries.items():
-            archive.writestr(name, payload)
     return True
 
 
@@ -262,26 +208,32 @@ def annotate_workbook(
 
     Original table coordinates never move. Roles without links render plain text.
     """
-    path = write_path(path)
+    path = write_path(path).resolve()
     if not identities:
         raise ValueError("Workbook annotation requires at least one model identity")
-    path.write_bytes(_original(path.read_bytes()))
-    lines, targets = _footer_lines(identities, links or {})
-    if _humanize_labels(path, visible_notice=False):
-        lines.append(_ALIAS_NOTICE)
-        targets.append(None)
-    annotate_package(
-        path,
-        banner_lines=lines,
-        banner_links=targets,
-        page_footer=_page_footer(identities),
-        placement="bottom",
-        metadata_texts={
-            "models": json.dumps(
-                {role: identity.model_dump() for role, identity in identities.items()},
-                ensure_ascii=False,
-            )
-        },
-        format=_FORMAT,
-        validate=_model_metadata,
-    )
+    original = _original(path.read_bytes())
+    # Publish both envelopes together so a failed outer annotation leaves the prior workbook readable.
+    with TemporaryDirectory(prefix=".cy-identity-", dir=path.parent) as directory:
+        staged = Path(directory) / path.name
+        staged.write_bytes(original)
+        lines, targets = _footer_lines(identities, links or {})
+        if _humanize_labels(staged, visible_notice=False):
+            lines.append(_ALIAS_NOTICE)
+            targets.append(None)
+        annotate_package(
+            staged,
+            banner_lines=lines,
+            banner_links=targets,
+            page_footer=_page_footer(identities),
+            placement="bottom",
+            metadata_texts={
+                "models": json.dumps(
+                    {role: identity.model_dump() for role, identity in identities.items()},
+                    ensure_ascii=False,
+                )
+            },
+            format=_FORMAT,
+            validate=_model_metadata,
+        )
+        copymode(path, staged)
+        staged.replace(path)
