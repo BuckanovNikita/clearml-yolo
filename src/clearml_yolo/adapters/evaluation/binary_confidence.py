@@ -29,6 +29,9 @@ from fractions import Fraction
 from numbers import Real
 from typing import Any
 
+# Allow 2 KiB for directly materializing binary scales from compact inputs.
+DIRECT_EXPANSION_BITS = 16_384
+
 
 def _compare_scaled(left: int, shift: int, right: int) -> int:
     """Compare two positive integers, with a binary exponent on the left."""
@@ -79,7 +82,7 @@ def _compare_symbolic(left: int, shift: int, as_expr: Callable[[], Any]) -> int:
     """Compare a stored dyadic with a real SymPy expression at its native interface."""
     symbol = as_expr()
     # Preserve the stored mantissa independently of the active mpmath precision.
-    if -shift <= max(16384, left.bit_length()):
+    if -shift <= max(DIRECT_EXPANSION_BITS, left.bit_length()):
         # Limit extra denominator storage to 2 KiB or the input mantissa size.
         dyadic = Fraction(left, 1 << -shift)
         return int(bool(dyadic > symbol)) - int(bool(dyadic < symbol))

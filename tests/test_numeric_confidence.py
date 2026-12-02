@@ -614,3 +614,69 @@ def test_unsigned_nms_cancels_opposite_terms_in_symbolic_score(k: int, shape: st
         {"binary": (1, 0, 0), "symbolic": (0, 0, 0)} if binary_wins else {"binary": (0, 0, 1), "symbolic": (0, 1, 0)}
     )
     assert counts == {**expected, "zero": (0, 0, 0)}
+
+
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unsigned_nms_retains_exact_perturbation_inside_float_sum(offset: int, reverse: bool) -> None:
+    sympy = import_module("sympy")
+    base = sympy.Add(sympy.Float("0.25", 15), sympy.Rational(offset, 2**64), evaluate=False)
+    score = sympy.Pow(base, 2, evaluate=False)
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "binary", 0, 0, 10, 10)], columns=columns).assign(split="test")
+    source = pd.concat([truth[columns]] * 3, ignore_index=True).assign(
+        instance_label=["binary", "symbolic", "zero"],
+        source_row_id=["b", "s", "z"],
+        confidence=pd.Series([Fraction(1, 16), score, np.uint64(0)], dtype=object),
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    kept, counts = _cross_class_integer_evaluation(truth, source, ["binary", "symbolic", "zero"], operating_threshold=0)
+    binary_wins = offset < 0 or (offset == 0 and not reverse)
+    assert kept["source_row_id"].tolist() == ["b" if binary_wins else "s"]
+    expected = (
+        {"binary": (1, 0, 0), "symbolic": (0, 0, 0)} if binary_wins else {"binary": (0, 0, 1), "symbolic": (0, 1, 0)}
+    )
+    assert counts == {**expected, "zero": (0, 0, 0)}
+
+
+@pytest.mark.parametrize("floating_exponent", [False, True])
+def test_unsigned_nms_keeps_factored_large_power_compact(
+    monkeypatch: pytest.MonkeyPatch, floating_exponent: bool
+) -> None:
+    sympy = import_module("sympy")
+    quarter = sympy.Rational(1, 4)
+    exponent = 10**12
+    score = sympy.Pow(
+        sympy.Add(quarter, quarter, evaluate=False),
+        sympy.Float(exponent) if floating_exponent else exponent,
+        evaluate=False,
+    )
+    original_power = sympy.Rational._eval_power
+
+    def guard_allocation(base: object, power: object) -> object:
+        # Fail before an allocation of 125 GB if comparison expands the denominator.
+        if base == sympy.S.Half and power == exponent:
+            pytest.fail("NMS expanded the factored confidence")
+        return original_power(base, power)
+
+    monkeypatch.setattr(sympy.Rational, "_eval_power", guard_allocation)
+    frame = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": ["winner", "compact", "zero"],
+            "bbox_x_tl": 1,
+            "bbox_x_br": 2,
+            "bbox_y_tl": 1,
+            "bbox_y_br": 2,
+            "confidence": pd.Series([0.5, score, np.uint64(0)], dtype=object),
+        }
+    )
+    for source in (frame, frame.iloc[::-1]):
+        kept = scoring.prepare_predictions(
+            source,
+            preprocess_conf_threshold=None,
+            preprocess_nms_containment_threshold=None,
+            preprocess_nms_iou_threshold=0.8,
+        )
+        assert kept["instance_label"].tolist() == ["winner"]

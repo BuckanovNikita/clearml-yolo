@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
 
-from clearml_yolo.adapters.evaluation.binary_confidence import TinyBinaryConfidence
+from clearml_yolo.adapters.evaluation.binary_confidence import DIRECT_EXPANSION_BITS, TinyBinaryConfidence
 
 
 def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
@@ -47,6 +47,26 @@ def _sum_nms_key(expr: Any) -> object:  # noqa: ANN401 -- called by SymPy for an
     return -legacy_key
 
 
+def _exact_symbolic_key(expr: Any) -> object:  # noqa: ANN401 -- optional SymPy expression interface
+    if expr.is_Pow and (expr.exp.is_number is not True or abs(complex(expr.exp)) > DIRECT_EXPANSION_BITS):
+        # Keep the original factored base: even an unevaluated power of a
+        # simplified rational can allocate its denominator during comparison.
+        return expr
+    if expr.is_Float:
+        sign, mantissa, exponent, _ = expr._mpf_
+        # A stored Float is dyadic. Lift it exactly before rebuilding a parent,
+        # without expanding a compact exponent into a giant numerator/denominator.
+        if abs(exponent) <= max(DIRECT_EXPANSION_BITS, int(mantissa).bit_length()):
+            signed = -int(mantissa) if sign else int(mantissa)
+            return Fraction(signed << max(0, exponent), 1 << max(0, -exponent))
+        return expr
+    args = tuple(_exact_symbolic_key(arg) for arg in expr.args)
+    if any(new is not old for new, old in zip(args, expr.args, strict=True)):
+        # Keep powers and products compact when a cancellation changes a child.
+        expr = expr.func(*args, evaluate=False)
+    return _sum_nms_key(expr) if expr.is_Add else expr
+
+
 def _boxed_nms_key(value: object) -> object:
     """Use interoperable exact keys for the real scalars accepted by the producer."""
     if isinstance(value, np.longdouble):
@@ -60,10 +80,13 @@ def _boxed_nms_key(value: object) -> object:
         binary = getattr(value, "_mpf_", None)
         if binary is not None:
             return _libmp_nms_key(value, binary)
-    if getattr(value, "is_number", False) is True and callable(replace := getattr(value, "replace", None)):
-        # SymPy walks from the leaves upwards and rebuilds parents of changed
-        # sums, including powers and products. Only the comparison key changes.
-        return replace(lambda node: node.is_Add, _sum_nms_key)
+    if getattr(value, "is_number", False) is True and callable(as_expr := getattr(value, "as_expr", None)):
+        expr = as_expr()
+        if expr.is_Add and any(atom.is_Float for atom in expr.atoms()):
+            # A top-level sum historically receives native SymPy negation in NMS.
+            value = _sum_nms_key(expr)
+        else:
+            value = _exact_symbolic_key(expr)
     return value
 
 
