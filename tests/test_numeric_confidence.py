@@ -138,7 +138,7 @@ def test_nms_keeps_highest_integer_score_and_first_tied_occurrence(
             "bbox_y_tl": 0,
             "bbox_x_br": 10,
             "bbox_y_br": 10,
-            "confidence": pd.array(scores, dtype=dtype),
+            "confidence": pd.Series(scores, dtype=dtype).array,
             "source_row_id": ["a", "b"],
             "object_id": ["object-a", "object-b"],
             "auxiliary": [11, 23],
@@ -163,7 +163,7 @@ def test_nms_keeps_highest_integer_score_and_first_tied_occurrence(
 def test_integer_nms_operating_point_counts_use_the_winner_and_ap_uses_both_rows(dtype: str) -> None:
     columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
     truth = pd.DataFrame([("sample", "target", 0, 0, 10, 10)], columns=columns).assign(split="test")
-    predictions = pd.concat([truth[columns]] * 2, ignore_index=True).assign(confidence=pd.array([0, 1], dtype=dtype))
+    predictions = pd.concat([truth[columns]] * 2, ignore_index=True).assign(confidence=pd.Series([0, 1], dtype=dtype))
     kept = scoring.prepare_predictions(
         predictions,
         preprocess_conf_threshold=None,
