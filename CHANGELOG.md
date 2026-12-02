@@ -1,6 +1,57 @@
 # CHANGELOG
 
 
+## v0.53.6 (2026-12-02)
+
+### Bug Fixes
+
+- Complete annotated report pairs before local publication and upload
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+- Preserve excluded rows from structured report callers
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+- Preserve historical report count annotation and CY issue types
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+- Preserve text labels in CY training count issues
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+- Preserve the workflow dependency constructor for report staging
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+### Documentation
+
+- Match the released report input diagnostic
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+### Refactoring
+
+- Adopt released report-generator v0.5.0
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+- Render evaluation reports with report-generator v0.4.0
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+- Render evaluation reports with report-generator v0.5.0
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+### Testing
+
+- Exercise configured reports and historical adapter inputs
+  ([#224](https://github.com/BuckanovNikita/clearml-yolo/pull/224),
+  [`d39d75c`](https://github.com/BuckanovNikita/clearml-yolo/commit/d39d75cea2fe05c8b811d199a75a095e9a7e8d36))
+
+
 ## v0.53.5 (2026-12-02)
 
 ### Bug Fixes
