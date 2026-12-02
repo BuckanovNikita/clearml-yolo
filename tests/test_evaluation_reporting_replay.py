@@ -9,6 +9,7 @@ from pathlib import Path
 from shutil import copyfile
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 from digital_metrics.comparison import compare_paired
@@ -123,8 +124,8 @@ def test_metrics_calibration_lineage_and_pr(
     assert payload["schema_version"] == 1
     assert payload["image_names"] == ["a.png", "b.png", "c.png", "d.png", "empty.png"]
     assert payload["thresholds"] == {
-        "001": 0.65,
-        "=part": 0.6,
+        "001": float(np.float32(0.65)),
+        "=part": float(np.float32(0.6)),
         "neither": 0,
         "new": 0,
         "old": 0,
@@ -133,7 +134,7 @@ def test_metrics_calibration_lineage_and_pr(
     }
     assert payload["report"]["average_precisions"]["unused"]["ap50"] is None
     curve = next(curve for curve in payload["report"]["pr_curves"] if curve["class_name"] == "001")
-    assert curve["confidence"] == [0.875, 0.875, 0.85, 0.79, 0.55, 0.4]
+    assert curve["confidence"] == np.array([0.875, 0.875, 0.85, 0.79, 0.55, 0.4], dtype=np.float32).tolist()
     assert curve["tp"] == [1, 1, 2, 3, 4, 4]
     assert curve["fp"] == [0, 1, 1, 1, 1, 2]
     assert curve["ap50"] == payload["report"]["average_precisions"]["001"]["ap50"] == pytest.approx(0.8483333423733713)
@@ -193,7 +194,7 @@ def _workbook_digest(path: Path) -> str:
 
 
 def _assert_evaluation_workbook(path: Path) -> None:
-    """Only these five cells across the historical workbooks changed from formulas to literal labels."""
+    """Check the literal labels and the applicable semantic workbook digest."""
     expected = json.loads((FIXTURE / "workbooks-literal-labels.json").read_text(encoding="utf-8"))[path.name]
     for data_only in (False, True):
         workbook = load_workbook(path, data_only=data_only)
@@ -204,7 +205,10 @@ def _assert_evaluation_workbook(path: Path) -> None:
                     assert (cell.value, cell.data_type) == ("=part", "s"), (path.name, sheet, coordinate, data_only)
         finally:
             workbook.close()
-    assert _workbook_digest(path) == expected["sha256"]
+    # Independently derived from the verified CY 0.53.3 metrics workbook by round-tripping
+    # only per_class!F2:F3 (0.65 and 0.6) through float32 and Excel serialization.
+    digests = json.loads((FIXTURE / "workbooks-float32-confidence.json").read_text(encoding="utf-8"))
+    assert _workbook_digest(path) == digests.get(path.name, expected["sha256"])
 
 
 def _assert_reports(memory: Path, replay: Path) -> None:
@@ -274,7 +278,10 @@ def test_pipeline_and_manifest_report_share_the_scientific_evidence(
     pd.testing.assert_frame_equal(workflow_rows, _expected_comparison())
     expected_science = json.loads((FIXTURE / "science.json").read_text())
     for role, evaluated in zip(("baseline", "candidate"), evaluations, strict=True):
-        assert _scientific_evidence(evaluated) == expected_science[role]
+        expected = expected_science[role]
+        for curve in expected["pr_curves"]:
+            curve["confidence"] = np.asarray(curve["confidence"], dtype=np.float32).tolist()
+        assert _scientific_evidence(evaluated) == expected
     _assert_statistics(evaluations, events)
     _assert_candidate_lineage(evaluations[1])
 

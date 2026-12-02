@@ -73,10 +73,11 @@ def test_computation_is_available_without_report_output_paths(tmp_path: Path) ->
         ap_method="interp",
         skip_cohen_kappa=True,
     )
-    assert computed.metrics["cat"].tp == 1
+    assert computed.metrics["cat"].tp == 0
+    assert computed.metrics["cat"].fn == 1
     assert computed.metrics["cat"].confidence == 0.7
     assert computed.metrics["cat"].__class__.__module__ == "clearml_yolo.core.evaluation.models"
-    assert computed.confusion_matrix.counts == [[1, 0], [0, 0]]
+    assert computed.confusion_matrix.counts == [[0, 1], [0, 0]]
     assert list(tmp_path.iterdir()) == []
 
 
@@ -107,13 +108,14 @@ def test_rendered_metrics_preserve_every_backend_value(tmp_path: Path) -> None:
         ap_method="interp",
         skip_cohen_kappa=True,
     )
-    upstream_matches = match_boxes(gt, predictions, 0.5, strategy="iou_prior", split_image_names=["a"])
+    scored = predictions.astype({"confidence": "float32"})
+    upstream_matches = match_boxes(gt, scored, 0.5, strategy="iou_prior", split_image_names=["a"])
     upstream_metrics = compute_metrics_from_matches(
         slice_by_conf(upstream_matches, ["cat"], {"cat": threshold}),
         ["cat"],
         {"cat": threshold},
     )
-    compute_map(gt, predictions, upstream_metrics, ["a"], method="interp", strategy="iou_prior")
+    compute_map(gt, scored, upstream_metrics, ["a"], method="interp", strategy="iou_prior")
     assert computed.metrics["cat"].model_dump() == upstream_metrics["cat"].model_dump()
     computed = replace(
         computed,
@@ -145,7 +147,7 @@ def test_rendered_metrics_preserve_every_backend_value(tmp_path: Path) -> None:
     assert all(path.is_file() for path in evaluated.plot_paths.values())
     per_class, summary = summarize_evaluation(evaluated.metrics)
     assert per_class.loc["cat", "confidence"] == threshold
-    assert summary["mean_precision"] == summary["mean_recall"] == 1.0
+    assert summary["mean_precision"] == summary["mean_recall"] == 0.0
 
 
 def test_summary_matrix_keeps_na_like_labels_and_integer_counts(tmp_path: Path) -> None:

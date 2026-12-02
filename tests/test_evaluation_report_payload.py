@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 from digital_metrics.scoring import compute_map
@@ -78,11 +79,14 @@ def test_persisted_report_matches_real_producer_and_roundtrips(
     assert report.classes == classes
     assert report.confusion_matrix == evaluated.confusion_matrix
     assert report.pr_curves == evaluated.pr_curves
-    assert report.pr_curves[0].confidence == ([] if empty_predictions else [0.9, 0.8, 0.1])
+    assert (
+        report.pr_curves[0].confidence
+        == np.array([] if empty_predictions else [0.9, 0.8, 0.1], dtype=np.float32).tolist()
+    )
     authoritative = {name: Metrics() for name in classes}
     compute_map(
         truth.dropna(subset=COLUMNS[2:]),
-        raw,
+        raw.astype({"confidence": "float32"}),
         authoritative,
         ["a", "b", "empty"],
         method=method,

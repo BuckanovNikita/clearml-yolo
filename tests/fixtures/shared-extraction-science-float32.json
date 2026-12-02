@@ -1,0 +1,8 @@
+{
+  "greedy/continuous/False": "28f68761da818c9604ae0df5df0f47e14b2600e8e498f761023e9d8296370909",
+  "greedy/interp/False": "598b9b0f6e1e8199d91e45c532f7ff9a72e1736d2e1c0018df3cad8ef47cbaf6",
+  "hungarian/continuous/False": "647c846bd576ee054a9456ba74354c70b355bea54f8fcdd5753cef5aaa265714",
+  "hungarian/interp/False": "90d2c5eaa11a56ea304063010de2ac4b64a41c6afc6ae3625459d2676ba8ba67",
+  "iou_prior/continuous/False": "a87dd2c84c477a4be705639ec0e5e132339be2e6efccb8fecf50e947c0187e1f",
+  "iou_prior/interp/False": "bded82f5699b2756f45e32ac0e3751793edc8f8578c2081d16571daaaba7305a"
+}

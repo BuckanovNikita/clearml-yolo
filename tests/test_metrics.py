@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -117,8 +118,9 @@ def test_candidate_threshold_is_calibrated_on_val_and_reused_for_test(
         model_label="fixture detector",
         deps=workflow_dependencies,
     )
-    assert result.best_confidences["val"] == {"cat": 0.8}
-    assert result.best_confidences["test"] == {"cat": 0.8}
+    calibrated = {"cat": float(np.float32(0.8))}
+    assert result.best_confidences["val"] == calibrated
+    assert result.best_confidences["test"] == calibrated
     test = read_dashboard(result.dashboards["test"], index_col=0)
     assert test.loc["cat", "confidence"] == pytest.approx(0.8)
     assert test.loc["cat", "tp"] == 0

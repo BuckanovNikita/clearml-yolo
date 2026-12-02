@@ -250,6 +250,7 @@ def filter_invalid_prediction_boxes(predictions: pd.DataFrame) -> pd.DataFrame:
     the upstream validator's responsibility; only invalid coordinate cells and
     nonpositive extents are tolerated here.
     """
+    predictions = numeric_confidence(predictions)
     if predictions.empty or not {*BBOX_COLUMNS, "image_name"}.issubset(predictions.columns):
         return predictions.copy()
     boxes = predictions[BBOX_COLUMNS]
@@ -298,19 +299,20 @@ def prepare_predictions(
     preprocess_nms_iou_threshold: float | None,
 ) -> pd.DataFrame:
     """Apply the same optional prediction preprocessing as Evaluation."""
+    # Give a Python cutoff its explicit dtype so pandas keeps its precision against float32 scores.
+    cutoff = (
+        np.float64(preprocess_conf_threshold)
+        if isinstance(preprocess_conf_threshold, float)
+        else preprocess_conf_threshold
+    )
     preprocessor = PredictionPreprocessor(
-        conf_threshold=preprocess_conf_threshold,
+        conf_threshold=cutoff,
         nms_containment_threshold=preprocess_nms_containment_threshold,
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
     source = assign_source_ids(predictions, row_type="prediction")
-    processed = preprocessor.process(numeric_confidence(source)).reset_index(drop=True)
-    return _source_prediction_rows(source, processed)
-
-
-def _source_prediction_rows(source: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFrame:
-    """Publish the source spellings and auxiliary columns of each surviving occurrence."""
-    return source.set_index("source_row_id", drop=False).loc[prepared["source_row_id"]].set_axis(prepared.index)
+    prepared: pd.DataFrame = preprocessor.process(numeric_confidence(source))
+    return prepared.reset_index(drop=True)
 
 
 @trace_operation("evaluation.calibration")
@@ -331,6 +333,7 @@ def calibrate_thresholds(
         calibration_gt = _split_ground_truth(ground_truth, calibration_split)
     except ValueError as error:
         raise ValueError(f"No ground-truth rows for calibration split {calibration_split!r}") from error
+    predictions = numeric_confidence(predictions)
     validate_dataframes(predictions, calibration_gt)
     image_names = [str(value) for value in calibration_gt["image_name"].unique()]
     with trace_operation(
@@ -504,10 +507,12 @@ def compute_evaluation(
         source_predictions,
     )
     gt_df = _split_ground_truth(ground_truth, split)
+    predictions = numeric_confidence(predictions)
+    raw_predictions = numeric_confidence(raw_predictions)
     validate_dataframes(predictions, gt_df)
     gt_df = validate_dataframe(gt_df, "prepared_ground_truth")
     predictions = validate_dataframe(predictions, "evaluation_predictions")
-    raw_predictions = numeric_confidence(validate_dataframe(raw_predictions, "evaluation_predictions"))
+    raw_predictions = validate_dataframe(raw_predictions, "evaluation_predictions")
     image_names = [str(value) for value in gt_df["image_name"].unique()]
     with trace_operation(
         "evaluation.match",
@@ -674,6 +679,7 @@ def score_split(
     """
     EvaluationConfig.model_validate({"iou_threshold": iou_threshold, "matching_strategy": matching_strategy})
     validate_prediction_identity(gt_df, preds_df)
+    preds_df = numeric_confidence(preds_df)
     for frame_name, frame in (("Ground-truth", gt_df), ("Prediction", preds_df)):
         if not frame.index.is_unique:
             raise ValueError(f"{frame_name} index has duplicate labels, so match records cannot join back.")

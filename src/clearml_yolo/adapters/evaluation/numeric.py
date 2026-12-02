@@ -1,21 +1,15 @@
-"""Preserve frame indices when a Python caller supplies source-typed confidences."""
+"""Normalize prediction confidence at evaluation entry points."""
 
+import numpy as np
 import pandas as pd
-from pandas.api.types import is_numeric_dtype
+
+from clearml_yolo.core.evaluation.confidence import prediction_confidence
 
 
 def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
-    """Rank and threshold accepted string scores numerically, on a separate frame."""
-    if "confidence" not in frame or is_numeric_dtype(frame["confidence"]):
-        return frame
-    scores = frame["confidence"]
-    if not any(isinstance(score, str) for score in scores):
-        return frame
-    try:
-        # Keep Decimal, Fraction and other already-numeric objects in their
-        # original representation even when the column also contains strings.
-        values = [float(score) if isinstance(score, str) else score for score in scores]
-    except (TypeError, ValueError):
-        # The producer validates invalid scores and provides its public diagnostic.
-        return frame
-    return frame.assign(confidence=pd.Series(values, index=scores.index, dtype=object))
+    """Return real, finite float32 scores in the closed interval [0, 1]."""
+    if "confidence" not in frame:
+        return frame  # The calling interface validates its required columns.
+    source = frame["confidence"]
+    scores = prediction_confidence(source)
+    return frame if source.dtype == np.dtype(np.float32) else frame.assign(confidence=scores)

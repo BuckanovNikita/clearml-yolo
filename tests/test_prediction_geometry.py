@@ -1,5 +1,6 @@
 """Malformed prediction geometry is excluded before preprocessing and raw AP."""
 
+import numpy as np
 import pandas as pd
 import pytest
 from loguru import logger
@@ -129,7 +130,7 @@ def test_valid_numeric_strings_keep_scoring_and_unrelated_validation(
         iou_threshold=0.5,
         matching_strategy="iou_prior",
         confidence_optimization="per_class",
-    ) == {"cat": 0.8}
+    ) == {"cat": float(np.float32(0.8))}
     predictions["confidence"] = float("nan")
     with pytest.raises(ValueError, match="confidence"):
         _prepare(predictions, _truth(), EvaluationConfig(), deps=workflow_dependencies)
@@ -147,7 +148,7 @@ def test_geometry_filter_preserves_indices_extras_and_limits_warning_sample() ->
     sink = logger.add(lambda message: warnings.append(str(message)), level="WARNING")
     try:
         filtered = filter_invalid_prediction_boxes(predictions)
-        pd.testing.assert_frame_equal(filtered, predictions.iloc[[8]])
+        pd.testing.assert_frame_equal(filtered, predictions.iloc[[8]].astype({"confidence": np.float32}))
         pd.testing.assert_frame_equal(filter_invalid_prediction_boxes(filtered), filtered)
         assert filter_invalid_prediction_boxes(filtered.iloc[:0]).empty
     finally:
