@@ -56,15 +56,15 @@ def test_geometry_filter_keeps_valid_predictions_and_reports_reasons(
     )
     truth = _truth("zero.jpg", "reverse.jpg", "missing.jpg", "text.jpg", "infinite.jpg", "low.jpg")
     try:
-        prepared_truth, raw, prepared, classes = _prepare(predictions, truth, config, deps=workflow_dependencies)
+        frames, classes = _prepare(predictions, truth, config, deps=workflow_dependencies)
     finally:
         logger.remove(sink)
 
     pd.testing.assert_frame_equal(predictions, original)
-    assert prepared_truth.image_name.tolist() == truth.image_name.tolist()
-    assert prepared_truth.iloc[1:].instance_label.isna().all()
-    assert raw.image_name.tolist() == ["valid.jpg", "low.jpg"]
-    assert prepared.image_name.tolist() == (["valid.jpg"] if preprocess else ["valid.jpg", "low.jpg"])
+    assert frames.ground_truth.image_name.tolist() == truth.image_name.tolist()
+    assert frames.ground_truth.iloc[1:].instance_label.isna().all()
+    assert frames.ap_predictions.image_name.tolist() == ["valid.jpg", "low.jpg"]
+    assert frames.predictions.image_name.tolist() == (["valid.jpg"] if preprocess else ["valid.jpg", "low.jpg"])
     assert classes == ["cat"]
     assert len(warnings) == 1
     assert "5 of 7" in warnings[0]
@@ -84,13 +84,13 @@ def test_invalid_coordinate_cells_leave_empty_predictions(
         columns=COLUMNS,
     ).astype({column: object})
     predictions[column] = pd.Series([value], dtype=object)
-    gt, raw, prepared, classes = _prepare(predictions, _truth(), EvaluationConfig(), deps=workflow_dependencies)
-    assert raw.empty
-    assert prepared.empty
-    assert list(raw.columns) == COLUMNS
+    frames, classes = _prepare(predictions, _truth(), EvaluationConfig(), deps=workflow_dependencies)
+    assert frames.ap_predictions.empty
+    assert frames.predictions.empty
+    assert list(frames.ap_predictions.columns) == [*COLUMNS, "source_row_id", "object_id"]
     assert calibrate_thresholds(
-        gt,
-        prepared,
+        frames.ground_truth,
+        frames.predictions,
         calibration_split="val",
         classes=classes,
         iou_threshold=0.5,
@@ -104,9 +104,9 @@ def test_nonpositive_extent_is_dropped(
     corners: tuple[int, int, int, int], workflow_dependencies: WorkflowDependencies
 ) -> None:
     predictions = pd.DataFrame([("valid.jpg", "cat", *corners, 0.8)], columns=COLUMNS)
-    _, raw, prepared, _ = _prepare(predictions, _truth(), EvaluationConfig(), deps=workflow_dependencies)
-    assert raw.empty
-    assert prepared.empty
+    frames, _ = _prepare(predictions, _truth(), EvaluationConfig(), deps=workflow_dependencies)
+    assert frames.ap_predictions.empty
+    assert frames.predictions.empty
 
 
 @pytest.mark.parametrize("right_corner", ["10", "1_0", "\u0661\u0660"])
@@ -120,11 +120,11 @@ def test_valid_numeric_strings_keep_scoring_and_unrelated_validation(
     )
     if invalid_sibling:
         predictions = pd.concat([predictions, predictions.assign(bbox_x_tl="bad")])
-    gt, raw, prepared, classes = _prepare(predictions, _truth(), EvaluationConfig(), deps=workflow_dependencies)
-    assert len(raw) == len(prepared) == 1
+    frames, classes = _prepare(predictions, _truth(), EvaluationConfig(), deps=workflow_dependencies)
+    assert len(frames.ap_predictions) == len(frames.predictions) == 1
     assert calibrate_thresholds(
-        gt,
-        prepared,
+        frames.ground_truth,
+        frames.predictions,
         calibration_split="val",
         classes=classes,
         iou_threshold=0.5,
@@ -176,19 +176,8 @@ def test_invalid_ground_truth_still_fails_after_dropping_predictions(
         [("valid.jpg", "cat", 0, 0, 0, 10, 0.8)],
         columns=COLUMNS,
     )
-    gt, _, prepared, classes = _prepare(
-        predictions, _truth().assign(bbox_x_br=0), EvaluationConfig(), deps=workflow_dependencies
-    )
     with pytest.raises(ValueError, match="Ground-truth boxes"):
-        calibrate_thresholds(
-            gt,
-            prepared,
-            calibration_split="val",
-            classes=classes,
-            iou_threshold=0.5,
-            matching_strategy="iou_prior",
-            confidence_optimization="per_class",
-        )
+        _prepare(predictions, _truth().assign(bbox_x_br=0), EvaluationConfig(), deps=workflow_dependencies)
 
 
 @pytest.mark.parametrize(

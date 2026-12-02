@@ -2,11 +2,17 @@
 
 from collections.abc import Callable, Sequence
 
+import digital_metrics as dm
 import pandas as pd
 from digital_metrics import comparison as numerical
 
 from clearml_yolo.core.comparison.results import BHResult, TestResult
 from clearml_yolo.core.comparison.tables import (
+    NO_GROUND_TRUTH,
+    NO_PREDICTIONS,
+    UNKNOWN_TO_BASELINE,
+    UNKNOWN_TO_BOTH,
+    UNKNOWN_TO_CANDIDATE,
     ComparisonTables,
     build_comparison_rows_with_statistics,
 )
@@ -52,6 +58,13 @@ class DefaultStatistics:
         return list(numerical.adjust_benjamini_hochberg(p_values, q).adjusted_p_values)
 
 
+def _empty_status_columns(frame: pd.DataFrame, required: tuple[str, ...]) -> pd.DataFrame:
+    """Give legacy zero-row tables the schema required by the producer."""
+    if len(frame.index) or all(column in frame for column in required):
+        return frame
+    return frame.reindex(columns=[*frame.columns, *(column for column in required if column not in frame)])
+
+
 def compare_outcomes(
     baseline: SplitOutcome,
     candidate: SplitOutcome,
@@ -68,11 +81,41 @@ def compare_outcomes(
     diagnostic: Callable[[str], None] | None = None,
     summary: Callable[[str], None] | None = None,
 ) -> ComparisonTables:
-    """Keep eligibility, family and pooled policy local; compute tests upstream."""
-    return build_comparison_rows_with_statistics(
-        baseline,
-        candidate,
-        statistics=DefaultStatistics(),
+    """Translate the producer's scientific tables to the published CY vocabulary."""
+    scored = [
+        dm.ScoredOutcome(
+            {name: dm.ClassCounts(count.tp, count.fp, count.fn) for name, count in outcome.counts.items()},
+            _empty_status_columns(outcome.gt_status, ("gt_index", "image_name", "instance_label", "detected")),
+            _empty_status_columns(outcome.pred_status, ("pred_index", "image_name", "instance_label", "is_tp")),
+        )
+        for outcome in (baseline, candidate)
+    ]
+    # The historical direct API also accepts observations outside its bootstrap
+    # scope and reports their removal. The released full protocol requires a common scope.
+    if len(set(images)) != len(images) or any(
+        not frame["image_name"].isin(images).all()
+        for outcome in scored
+        for frame in (outcome.gt_status, outcome.pred_status)
+    ):
+        return build_comparison_rows_with_statistics(
+            baseline,
+            candidate,
+            statistics=DefaultStatistics(),
+            thresholds_baseline=thresholds_baseline,
+            thresholds_candidate=thresholds_candidate,
+            images=images,
+            baseline_classes=baseline_classes,
+            candidate_classes=candidate_classes,
+            q=q,
+            iterations=iterations,
+            seed=seed,
+            observe_class=observe_class,
+            diagnostic=diagnostic,
+            summary=summary,
+        )
+    result = dm.compare_outcomes(
+        scored[0],
+        scored[1],
         thresholds_baseline=thresholds_baseline,
         thresholds_candidate=thresholds_candidate,
         images=images,
@@ -85,6 +128,25 @@ def compare_outcomes(
         diagnostic=diagnostic,
         summary=summary,
     )
+    reasons = {
+        "no_ground_truth": NO_GROUND_TRUTH,
+        "no_predictions": NO_PREDICTIONS,
+        "unknown_to_baseline": UNKNOWN_TO_BASELINE,
+        "unknown_to_candidate": UNKNOWN_TO_CANDIDATE,
+        "unknown_to_both": UNKNOWN_TO_BOTH,
+    }
+    methodology_labels = {
+        "image_bootstrap": "bootstrap по изображениям (доверительный интервал и p-value)",
+        "exact_mcnemar_image_bootstrap_interval": "точный тест Макнемара (p-value), bootstrap (интервал)",
+        "benjamini_hochberg": "Benjamini-Hochberg по всем гипотезам сплита",
+    }
+    methodology = dict(result.methodology)
+    for key in ("precision_test", "recall_test", "multiple_testing"):
+        methodology[key] = methodology_labels[str(methodology[key])]
+    excluded = result.excluded.copy()
+    if not excluded.empty:
+        excluded["reason"] = excluded["reason"].map(reasons.__getitem__)
+    return ComparisonTables(result.rows, excluded, methodology)
 
 
 def mcnemar_recall(

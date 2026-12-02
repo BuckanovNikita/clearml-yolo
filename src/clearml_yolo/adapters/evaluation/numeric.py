@@ -1,9 +1,13 @@
 """Normalize prediction confidence at evaluation entry points."""
 
-import numpy as np
-import pandas as pd
+from collections.abc import Callable
 
-from clearml_yolo.core.evaluation.confidence import prediction_confidence
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
+from digital_metrics import validation
+
+prediction_confidence: Callable[[pd.Series], npt.NDArray[np.float32]] = validation.prediction_confidence
 
 
 def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:

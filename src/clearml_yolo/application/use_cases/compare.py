@@ -31,7 +31,7 @@ from clearml_yolo.application.contracts import (
     VocabularyReport,
     require_specified_candidate,
 )
-from clearml_yolo.application.evaluation import evaluate_split, identity_links
+from clearml_yolo.application.evaluation import evaluate_split, identity_links, prepare_frames
 from clearml_yolo.application.ground_truth import resolve_ground_truth
 from clearml_yolo.application.ports import (
     PairedComparisonEngine,
@@ -313,22 +313,16 @@ def _scored(
             Path(evidence.save_dir), destination, role=role, split=split, deps=deps
         )
         predictions = assign_source_ids(predictions, row_type="prediction")
-        prepared_truth = deps.evaluation.prepare_ground_truth(ground_truth, deduplicate=evaluation.preprocess)
-        raw_predictions = deps.evaluation.filter_invalid_prediction_boxes(predictions.reset_index(drop=True))
-        prepared_predictions = deps.evaluation.prepare_predictions(
-            raw_predictions,
-            preprocess_conf_threshold=evaluation.preprocess_preds_conf_threshold,
-            preprocess_nms_containment_threshold=evaluation.preprocess_preds_nms_containment_threshold,
-            preprocess_nms_iou_threshold=evaluation.preprocess_preds_nms_iou_threshold,
-        )
+        frames = prepare_frames(ground_truth, predictions, evaluation, deps=deps)
         model_classes = set(vocabulary.model_classes)
-        prediction_classes = {str(value) for value in prepared_predictions["instance_label"].dropna().unique()}
+        prediction_classes = {str(value) for value in frames.predictions["instance_label"].dropna().unique()}
         required = sorted(set(classes) & model_classes | prediction_classes)
         scored_classes = sorted(set(classes) | model_classes)
         evaluated = evaluate_split(
-            prepared_truth,
-            raw_predictions,
-            prepared_predictions,
+            frames.ground_truth,
+            frames.ap_predictions,
+            frames.predictions,
+            exclusions=frames.exclusions,
             split=split,
             classes=scored_classes,
             thresholds=thresholds,

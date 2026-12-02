@@ -211,7 +211,20 @@ def test_evaluated_fields_keep_exact_matches_and_scope(tmp_path: Path, publisher
     empty = dataset[str(tmp_path / "empty.png")]
     assert empty.split == "test"
     assert empty[receipt.fields["evaluated"]] is False
-    assert empty[receipt.fields["tp"]] is None
+    assert [empty[receipt.fields[name]] for name in ("tp", "fp", "fn")] == [None, None, None]
+
+    empty_test = payload.model_copy(
+        update={"split": "test", "image_names": ["empty.png"], "ground_truth": [], "predictions": [], "matches": []}
+    )
+    test_path = tmp_path / "evaluation_test.json"
+    test_path.write_text(empty_test.model_dump_json())
+    receipt = publisher.publish(
+        PublicationRequest(task_id="evaluation", ground_truth=truth, evaluations={"val": path, "test": test_path})
+    )
+    dataset.reload()
+    empty = dataset[str(tmp_path / "empty.png")]
+    assert empty[receipt.fields["evaluated"]] is True
+    assert [empty[receipt.fields[name]] for name in ("tp", "fp", "fn")] == [0, 0, 0]
 
 
 def test_concurrent_runs_share_one_complete_dataset(tmp_path: Path, publisher: Any, backend: Any) -> None:

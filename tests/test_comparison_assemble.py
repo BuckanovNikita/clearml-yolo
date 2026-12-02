@@ -1119,7 +1119,7 @@ def test_compare_dashboards_and_statistics_share_the_same_test_counts(
 def test_comparison_scoring_uses_the_full_evaluation_configuration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workflow_dependencies: WorkflowDependencies
 ) -> None:
-    from clearml_yolo.adapters.evaluation.scoring import compute_evaluation
+    from clearml_yolo.adapters.evaluation.scoring import compute_prepared_evaluation
     from clearml_yolo.adapters.yolo.reinfer import VocabularyReport
     from clearml_yolo.application.use_cases.compare import _scored
     from clearml_yolo.core.evaluation.models import EvaluationConfig
@@ -1177,14 +1177,9 @@ def test_comparison_scoring_uses_the_full_evaluation_configuration(
 
     def observed_evaluation(*args: Any, **kwargs: Any) -> Any:
         calls.append((args, kwargs))
-        return compute_evaluation(*args, **kwargs)
+        return compute_prepared_evaluation(*args, **kwargs)
 
-    patch_workflow(
-        monkeypatch,
-        workflow_dependencies,
-        "clearml_yolo.application.use_cases.compare.compute_evaluation",
-        observed_evaluation,
-    )
+    monkeypatch.setattr(workflow_dependencies.evaluation, "compute_prepared_evaluation", observed_evaluation)
     weights = tmp_path / "candidate.pt"
     weights.write_bytes(b"candidate")
 

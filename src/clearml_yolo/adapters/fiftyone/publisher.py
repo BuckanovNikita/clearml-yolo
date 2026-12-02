@@ -12,6 +12,7 @@ from typing import Any
 from filelock import FileLock
 from PIL import Image
 
+from clearml_yolo.adapters.evaluation.summaries import sample_counts
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.adapters.storage.publication_data import (
     DatasetSnapshot,
@@ -160,11 +161,10 @@ class _Overlay:
     """Index exact match associations once, without recomputing matching."""
 
     def __init__(self, payloads: list[EvaluationPayload]) -> None:
-        self.images: set[str] = set()
+        self.counts = sample_counts(payloads)
         self.gt: dict[str, list[tuple[EvaluationBox, list[EvaluationMatch]]]] = defaultdict(list)
         self.pred: dict[str, list[tuple[EvaluationBox, list[EvaluationMatch]]]] = defaultdict(list)
         for payload in payloads:
-            self.images.update(payload.image_names)
             gt_matches: dict[int, list[EvaluationMatch]] = defaultdict(list)
             pred_matches: dict[int, list[EvaluationMatch]] = defaultdict(list)
             for match in payload.matches:
@@ -207,7 +207,7 @@ def _write_run(
             detections=[_detection(fo, box, width, height) for box in raw.get(name, [])]
         )
         sample[fields["predicted"]] = _prediction_membership(request, sample.split, name in raw)
-        sample[fields["evaluated"]] = name in overlay.images
+        sample[fields["evaluated"]] = name in overlay.counts
         gt = overlay.gt.get(name, [])
         pred = overlay.pred.get(name, [])
         sample[fields["matched_ground_truth"]] = fo.Detections(
@@ -225,10 +225,10 @@ def _write_run(
                 if box.status != "filtered"
             ]
         )
-        for status, boxes in (("TP", pred), ("FP", pred), ("FN", gt)):
-            sample[fields[status.lower()]] = (
-                sum(box.status == status for box, _ in boxes) if name in overlay.images else None
-            )
+        tp, fp, fn = overlay.counts.get(name, (None, None, None))
+        sample[fields["tp"]] = tp
+        sample[fields["fp"]] = fp
+        sample[fields["fn"]] = fn
         sample.save()
 
 

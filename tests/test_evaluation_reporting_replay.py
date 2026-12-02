@@ -104,6 +104,33 @@ def _model(directory: Path, role: str) -> ModelRef:
     )
 
 
+def test_metrics_csv_scores_that_round_to_float32_endpoints(
+    tmp_path: Path, truth_path: Path, workflow_dependencies: WorkflowDependencies
+) -> None:
+    predictions = tmp_path / "predictions.csv"
+    predictions.write_text(
+        "image_name,instance_label,bbox_x_tl,bbox_y_tl,bbox_x_br,bbox_y_br,confidence\n"
+        "val.png,001,0,0,10,10,1.00000001\n"
+        "val.png,=part,20,0,30,10,-1e-50\n",
+        encoding="utf-8",
+    )
+    result = compute_metrics(
+        predictions,
+        truth_path,
+        tmp_path / "metrics",
+        ClearMLConfig(),
+        EvaluationConfig(),
+        splits=["val"],
+        model_label=PROTOCOL["models"]["candidate"]["label"],
+        deps=workflow_dependencies,
+    )
+    payload = json.loads(result.evaluations["val"].read_text())
+    assert [(row["label"], row["confidence"], row["status"]) for row in payload["predictions"]] == [
+        ("001", 1.0, "TP"),
+        ("=part", 0.0, "TP"),
+    ]
+
+
 def test_metrics_calibration_lineage_and_pr(
     tmp_path: Path, truth_path: Path, workflow_dependencies: WorkflowDependencies
 ) -> None:
@@ -304,6 +331,10 @@ def _scientific_evidence(evaluated: EvaluatedSplit) -> dict[str, Any]:
 def _assert_candidate_lineage(candidate: EvaluatedSplit) -> None:
     rows = candidate.result_rows.set_index("source_row_id")
     assert rows.index.is_unique
+    published = rows.loc[["gt:2", "pred:0", "pred:1", "pred:4"], ["prepared_index", "is_below_threshold"]]
+    assert published.to_csv() == (
+        "source_row_id,prepared_index,is_below_threshold\ngt:2,0.0,\npred:0,0.0,0.0\npred:1,,0.0\npred:4,3.0,1.0\n"
+    )
     first, duplicate = rows.loc["pred:0"], rows.loc["pred:1"]
     assert (first["evaluation_status"], duplicate["evaluation_status"], duplicate["exclusion_reason"]) == (
         "TP",

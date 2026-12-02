@@ -1,37 +1,26 @@
-"""Calibrate thresholds and score one split at frozen thresholds via digital-metrics.
+"""Adapt digital-metrics preparation, validation-only calibration, fixed scoring and row evidence.
 
-``compute_evaluation`` makes one ``digital_metrics.fixed.evaluate_fixed`` call with two
-populations: the prepared predictions for fixed-threshold matching, confusion counts and
-per-image outcomes, and the geometry-valid predictions before preprocessing for AP and PR
-observations, so low-confidence and NMS-suppressed boxes still count toward AP.
-Reconstructed per-class AP50 must equal the library's ``compute_map`` value, or evaluation
-fails. Library objects are converted to project records here, preserving float precision,
-confidence ties, match relationships and unavailable values; they never cross into core.
-
-``calibrate_thresholds`` runs ``match_boxes`` on the calibration split only, keeping empty
-images in the match scope. Ground-truth deduplication runs per image with the library's
-duplicate-box detection. ``filter_invalid_prediction_boxes`` drops rows for the first of
-missing, nonnumeric, nonfinite, reversed corners or zero area, only in the evaluation copy,
-after the upstream validators have seen every non-geometry error. ``score_split`` composes
-``match_boxes`` and ``slice_by_conf`` directly; only tests call it.
+The workflow uses one prepared population across splits. Its operating-point and AP
+predictions remain distinct. The historical frame-level helpers also accept caller-prepared
+inputs and preserve their indices. CY owns the published records and numeric serialization.
 """
 
 import math
+from collections import Counter
 from collections.abc import Mapping
 from copy import deepcopy
 from typing import Protocol, cast
 
+import digital_metrics as dm
 import numpy as np
 import pandas as pd
 from digital_metrics.fixed import evaluate_fixed
 from digital_metrics.matching import compute_iou_matrix, find_duplicates_bboxes, match_boxes
 from digital_metrics.preprocess import PredictionPreprocessor
 from digital_metrics.scoring import (
-    find_best_confidences,
-    find_best_global_confidence,
     slice_by_conf,
 )
-from digital_metrics.validation import REQUIRED_COLS_GT, validate_dataframes
+from digital_metrics.validation import REQUIRED_COLS_GT, REQUIRED_COLS_PREDS, validate_dataframes
 from loguru import logger
 from numpy.typing import NDArray
 from pydantic import JsonValue
@@ -43,7 +32,9 @@ from clearml_yolo.core.evaluation.models import (
     ComputedEvaluation,
     DetectionMetrics,
     EvaluationConfig,
+    EvaluationFrames,
     MatchResult,
+    PreparationExclusions,
     SplitOutcome,
 )
 from clearml_yolo.core.evaluation.payload import (
@@ -60,7 +51,7 @@ from clearml_yolo.core.evaluation.policy import (
     validate_split_membership,
     validate_thresholds,
 )
-from clearml_yolo.core.evaluation.result_rows import assign_source_ids, build_result_rows
+from clearml_yolo.core.evaluation.result_rows import assign_source_ids, build_result_rows, serialize_evidence
 from clearml_yolo.core.evaluation.schema import ConfusionMatrixPayload, PRCurve
 from clearml_yolo.core.identity import ModelIdentity
 from clearml_yolo.core.validation import validate_dataframe
@@ -299,20 +290,54 @@ def prepare_predictions(
     preprocess_nms_iou_threshold: float | None,
 ) -> pd.DataFrame:
     """Apply the same optional prediction preprocessing as Evaluation."""
-    # Give a Python cutoff its explicit dtype so pandas keeps its precision against float32 scores.
-    cutoff = (
-        np.float64(preprocess_conf_threshold)
-        if isinstance(preprocess_conf_threshold, float)
-        else preprocess_conf_threshold
-    )
     preprocessor = PredictionPreprocessor(
-        conf_threshold=cutoff,
+        conf_threshold=preprocess_conf_threshold,
         nms_containment_threshold=preprocess_nms_containment_threshold,
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
     source = assign_source_ids(predictions, row_type="prediction")
     prepared: pd.DataFrame = preprocessor.process(numeric_confidence(source))
     return prepared.reset_index(drop=True)
+
+
+@trace_operation("evaluation.prepare")
+def prepare_frames(ground_truth: pd.DataFrame, predictions: pd.DataFrame, config: EvaluationConfig) -> EvaluationFrames:
+    """Prepare once across images so split replays retain the original prepared indices."""
+    validate_split_membership(ground_truth)
+    if not REQUIRED_COLS_PREDS.issubset(predictions) or not REQUIRED_COLS_GT.issubset(ground_truth):
+        validate_dataframes(predictions, ground_truth)
+    prepared = dm.prepare_evaluation(
+        ground_truth,
+        predictions,
+        images=ground_truth["image_name"].unique().tolist(),
+        deduplicate=config.preprocess,
+        conf_threshold=config.preprocess_preds_conf_threshold,
+        nms_containment_threshold=config.preprocess_preds_nms_containment_threshold,
+        nms_iou_threshold=config.preprocess_preds_nms_iou_threshold,
+    )
+    source = prepared.source_predictions
+    validate_dataframe(numeric_confidence(source), "raw_predictions")
+    invalid = {
+        key: reason.removeprefix("invalid_geometry:")
+        for key, reason in prepared.excluded_predictions.items()
+        if reason.startswith("invalid_geometry:")
+    }
+    if invalid:
+        reasons = Counter(invalid.values())
+        sample = source.loc[source["source_row_id"].isin(invalid), "image_name"].drop_duplicates().head(5).tolist()
+        logger.warning(
+            "Dropped {} of {} prediction boxes with invalid geometry: {}; image sample: {}",
+            len(invalid),
+            len(source),
+            ", ".join(f"{key}={value}" for key, value in reasons.items()),
+            sample,
+        )
+    return EvaluationFrames(
+        prepared.ground_truth,
+        prepared.ap_predictions,
+        prepared.predictions,
+        PreparationExclusions(prepared.excluded_ground_truth, prepared.excluded_predictions),
+    )
 
 
 @trace_operation("evaluation.calibration")
@@ -333,30 +358,17 @@ def calibrate_thresholds(
         calibration_gt = _split_ground_truth(ground_truth, calibration_split)
     except ValueError as error:
         raise ValueError(f"No ground-truth rows for calibration split {calibration_split!r}") from error
-    predictions = numeric_confidence(predictions)
     validate_dataframes(predictions, calibration_gt)
     image_names = [str(value) for value in calibration_gt["image_name"].unique()]
-    with trace_operation(
-        "evaluation.calibration.match",
-        context={"split": calibration_split, "images": len(image_names), "rows": len(predictions)},
-    ):
-        matches = match_boxes(
-            calibration_gt,
-            predictions,
-            iou_threshold,
-            strategy=matching_strategy,
-            split_image_names=image_names,
-        )
-    with trace_operation("evaluation.calibration.optimize", context={"classes": len(classes)}):
-        if confidence_optimization == "global":
-            threshold = find_best_global_confidence(matches, classes)
-            calibrated = dict.fromkeys(classes, threshold)
-        elif confidence_optimization == "per_class":
-            calibrated = find_best_confidences(matches, classes)
-        else:
-            raise ValueError(
-                f"confidence_optimization must be 'per_class' or 'global', got {confidence_optimization!r}"
-            )
+    scoped = predictions[predictions["image_name"].isin(image_names)]
+    prepared = dm.PreparedEvaluation(image_names, calibration_gt, scoped, calibration_gt, scoped, scoped, {}, {})
+    calibrated = dm.calibrate_frames(
+        prepared,
+        classes=classes,
+        iou_threshold=iou_threshold,
+        matching_strategy=matching_strategy,
+        confidence_optimization=confidence_optimization,
+    )
     return validate_thresholds(calibrated, classes)
 
 
@@ -464,12 +476,51 @@ def _verify_pr_ap50(curves: list[PRCurve], metrics: Mapping[str, _BackendMetrics
             )
 
 
-@trace_operation("evaluation.compute")
 def compute_evaluation(
     ground_truth: pd.DataFrame,
     raw_predictions: pd.DataFrame,
     predictions: pd.DataFrame,
     *,
+    split: str,
+    classes: list[str],
+    thresholds: Mapping[str, float | int],
+    required_classes: list[str] | None,
+    iou_threshold: float,
+    matching_strategy: str,
+    ap_method: str,
+    skip_cohen_kappa: bool,
+    methodology: Mapping[str, JsonValue] | None = None,
+    source_ground_truth: pd.DataFrame | None = None,
+    source_predictions: pd.DataFrame | None = None,
+    model_identity: ModelIdentity | None = None,
+) -> ComputedEvaluation:
+    """Compute a split at frozen thresholds without rendering or writing outputs."""
+    return compute_prepared_evaluation(
+        ground_truth,
+        raw_predictions,
+        predictions,
+        split=split,
+        classes=classes,
+        thresholds=thresholds,
+        required_classes=required_classes,
+        iou_threshold=iou_threshold,
+        matching_strategy=matching_strategy,
+        ap_method=ap_method,
+        skip_cohen_kappa=skip_cohen_kappa,
+        methodology=methodology,
+        source_ground_truth=source_ground_truth,
+        source_predictions=source_predictions,
+        model_identity=model_identity,
+    )
+
+
+@trace_operation("evaluation.compute")
+def compute_prepared_evaluation(
+    ground_truth: pd.DataFrame,
+    raw_predictions: pd.DataFrame,
+    predictions: pd.DataFrame,
+    *,
+    exclusions: PreparationExclusions | None = None,
     split: str,
     classes: list[str],
     thresholds: Mapping[str, float | int],
@@ -570,16 +621,33 @@ def compute_evaluation(
         },
     )
     with trace_operation("evaluation.result_rows", context={"split": split}):
-        result_rows = build_result_rows(
-            source_gt,
-            source_preds,
-            prepared_ground_truth=gt_df,
-            prepared_predictions=predictions,
-            split=split,
-            thresholds=normalized,
-            matches_pre_threshold=_match_values(matches),
-            matches_post_threshold=_match_values(sliced),
-        )
+        if exclusions is None:
+            result_rows = build_result_rows(
+                source_gt,
+                source_preds,
+                prepared_ground_truth=gt_df,
+                prepared_predictions=predictions,
+                split=split,
+                thresholds=normalized,
+                matches_pre_threshold=_match_values(matches),
+                matches_post_threshold=_match_values(sliced),
+            )
+        else:
+            split_source = source_gt[source_gt["split"] == split]
+            source_images = split_source["image_name"].unique().tolist()
+            split_predictions = source_preds[source_preds["image_name"].isin(source_images)]
+            scoped = dm.PreparedEvaluation(
+                source_images,
+                split_source,
+                split_predictions,
+                gt_df,
+                predictions[predictions["image_name"].isin(source_images)],
+                raw_predictions[raw_predictions["image_name"].isin(source_images)],
+                exclusions.ground_truth,
+                exclusions.predictions,
+            )
+            evidence = dm.project_evidence(scoped, fixed, thresholds=normalized)
+            result_rows = serialize_evidence(split_source, split_predictions, evidence.rows, split)
     # The upstream frames preserve input order. CY exposes surviving predictions in source-index order.
     outcome = SplitOutcome(
         counts={name: ClassCounts.model_validate(metric, from_attributes=True) for name, metric in metrics.items()},
@@ -679,7 +747,6 @@ def score_split(
     """
     EvaluationConfig.model_validate({"iou_threshold": iou_threshold, "matching_strategy": matching_strategy})
     validate_prediction_identity(gt_df, preds_df)
-    preds_df = numeric_confidence(preds_df)
     for frame_name, frame in (("Ground-truth", gt_df), ("Prediction", preds_df)):
         if not frame.index.is_unique:
             raise ValueError(f"{frame_name} index has duplicate labels, so match records cannot join back.")

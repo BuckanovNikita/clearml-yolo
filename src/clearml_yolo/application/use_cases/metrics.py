@@ -8,12 +8,12 @@ from typing import Any
 import pandas as pd
 
 from clearml_yolo.application.contracts import ClearMLConfig, GroundTruthInput, MetricsResult
-from clearml_yolo.application.evaluation import evaluate_split
+from clearml_yolo.application.evaluation import evaluate_split, prepare_frames
 from clearml_yolo.application.ground_truth import resolve_ground_truth
 from clearml_yolo.application.ports import TaskHandle, WorkflowDependencies
 from clearml_yolo.application.use_cases.publication import prepare_publisher, publish_results
 from clearml_yolo.core import artifact_names
-from clearml_yolo.core.evaluation.models import EvaluatedSplit, EvaluationConfig
+from clearml_yolo.core.evaluation.models import EvaluatedSplit, EvaluationConfig, EvaluationFrames
 from clearml_yolo.core.evaluation.policy import (
     classes_from_ground_truth,
     validate_prediction_identity,
@@ -70,27 +70,20 @@ def _prepare(
     config: EvaluationConfig,
     *,
     deps: WorkflowDependencies,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[str]]:
+) -> tuple[EvaluationFrames, list[str]]:
     if config.backend is not None:
         raise ValueError(
             f"Frozen thresholds require the native digital-metrics backend; backend={config.backend!r} is unsupported"
         )
     validate_prediction_identity(ground_truth, predictions)
-    prepared_gt = deps.evaluation.prepare_ground_truth(ground_truth, deduplicate=config.preprocess)
-    raw_predictions = deps.evaluation.filter_invalid_prediction_boxes(predictions.reset_index(drop=True))
-    prepared_predictions = deps.evaluation.prepare_predictions(
-        raw_predictions,
-        preprocess_conf_threshold=config.preprocess_preds_conf_threshold,
-        preprocess_nms_containment_threshold=config.preprocess_preds_nms_containment_threshold,
-        preprocess_nms_iou_threshold=config.preprocess_preds_nms_iou_threshold,
-    )
+    frames = prepare_frames(ground_truth, predictions, config, deps=deps)
     classes = sorted(
-        set(classes_from_ground_truth(prepared_gt))
-        | {str(value) for value in prepared_predictions["instance_label"].dropna().unique()}
+        set(classes_from_ground_truth(frames.ground_truth))
+        | {str(value) for value in frames.predictions["instance_label"].dropna().unique()}
     )
     if not classes:
         raise ValueError("Ground truth contains no labelled objects to evaluate")
-    return (prepared_gt, raw_predictions, prepared_predictions, classes)
+    return frames, classes
 
 
 def frozen_calibration_split(requested: Sequence[str], calibration_split: str | None) -> str:
@@ -160,12 +153,10 @@ def compute_metrics(
             splits=export_splits,
             model_identity=identity,
         )
-        prepared_gt, raw_predictions, prepared_predictions, classes = _prepare(
-            predictions_frame, ground_truth_frame, evaluation, deps=deps
-        )
+        frames, classes = _prepare(predictions_frame, ground_truth_frame, evaluation, deps=deps)
         thresholds = deps.evaluation.calibrate_thresholds(
-            prepared_gt,
-            prepared_predictions,
+            frames.ground_truth,
+            frames.predictions,
             calibration_split=calibration_split,
             classes=classes,
             iou_threshold=evaluation.iou_threshold,
@@ -203,9 +194,10 @@ def compute_metrics(
         result = MetricsResult(output_dir=destination)
         for split in deps.resources.track(requested, "Scoring splits", unit="split"):
             evaluated = evaluate_split(
-                prepared_gt,
-                raw_predictions,
-                prepared_predictions,
+                frames.ground_truth,
+                frames.ap_predictions,
+                frames.predictions,
+                exclusions=frames.exclusions,
                 split=split,
                 classes=classes,
                 thresholds=thresholds,
