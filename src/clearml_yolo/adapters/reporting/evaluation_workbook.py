@@ -41,6 +41,16 @@ def write_candidate_workbook(path: Path, per_class: pd.DataFrame, summary: dict[
     humanize_workbook(path)
 
 
+def _confusion_table(path: Path) -> pd.DataFrame:
+    # Decode original cells before pandas can infer numeric or missing axis labels.
+    raw = read_dashboard(path, header=None, dtype=object, keep_default_na=False)
+    return pd.DataFrame(
+        raw.iloc[1:, 1:].to_numpy().tolist(),
+        index=pd.Index(raw.iloc[1:, 0].tolist(), name=raw.iloc[0, 0] or None),
+        columns=raw.iloc[0, 1:].tolist(),
+    )
+
+
 @trace_operation("report.evaluation.workbook")
 def write_evaluation_workbook(
     path: Path,
@@ -69,7 +79,7 @@ def write_evaluation_workbook(
             f"actual={sorted(evaluated.plot_paths)}"
         )
     per_class, summary = summarize_metrics(evaluated.metrics)
-    confusion = read_dashboard(evaluated.confusion_matrix_path, index_col=0)
+    confusion = _confusion_table(evaluated.confusion_matrix_path)
     thresholds = pd.DataFrame(sorted(evaluated.thresholds.items()), columns=["class_name", "confidence"])
     summary_frame = pd.DataFrame([summary])
     per_class_frame = per_class.rename_axis("class_name").reset_index()
