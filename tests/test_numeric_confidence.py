@@ -284,3 +284,37 @@ def test_mixed_scores_are_cast_before_nms_even_when_float32_underflows() -> None
     assert kept["source_row_id"].tolist() == ["pred:0"]
     assert kept["confidence"].dtype == np.float32
     assert kept["confidence"].tolist() == [0.0]
+
+
+@pytest.mark.parametrize(("score", "cutoff"), [(0.7, 0.7), (0.5, np.nextafter(0.5, 1.0)), (0.0, 5e-324), (0.5, 0.5)])
+def test_preprocessing_respects_supplied_cutoff_precision(score: float, cutoff: float) -> None:
+    source = pd.DataFrame(
+        [("sample", "a", 0, 0, 3, 3, score)],
+        columns=[
+            "image_name",
+            "instance_label",
+            "bbox_x_tl",
+            "bbox_y_tl",
+            "bbox_x_br",
+            "bbox_y_br",
+            "confidence",
+        ],
+    )
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=float(cutoff),
+        preprocess_nms_containment_threshold=None,
+        preprocess_nms_iou_threshold=None,
+    )
+    assert len(kept) == int(float(np.float32(score)) >= cutoff)
+
+
+@pytest.mark.parametrize("score", [pd.Timestamp(0), pd.Timedelta(1, unit="ns")])
+def test_temporal_columns_are_rejected_at_scoring_entry_points(score: pd.Timestamp | pd.Timedelta) -> None:
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 0, 0, 5, 5)], columns=columns).assign(split="test")
+    source = truth[columns].assign(confidence=[score])
+    with pytest.raises(ValueError, match="confidence"):
+        scoring.score_split(
+            truth, source, ["target"], {"target": 0.0}, iou_threshold=0.5, matching_strategy="iou_prior"
+        )

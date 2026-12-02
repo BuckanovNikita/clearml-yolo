@@ -16,7 +16,7 @@ def numeric_confidence(frame: pd.DataFrame) -> pd.DataFrame:
         # Treat NumPy's lossy complex-to-real warning as a conversion failure.
         with warnings.catch_warnings(), np.errstate(over="ignore"):
             warnings.simplefilter("error", np.exceptions.ComplexWarning)
-            scores = source.to_numpy(dtype=np.float32)
+            scores = source.astype(np.float32)
     except (TypeError, ValueError, OverflowError, np.exceptions.ComplexWarning) as exc:
         raise ValueError(message) from exc
     if not np.isfinite(scores).all() or ((scores < 0) | (scores > 1)).any():

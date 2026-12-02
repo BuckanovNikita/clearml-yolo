@@ -299,8 +299,14 @@ def prepare_predictions(
     preprocess_nms_iou_threshold: float | None,
 ) -> pd.DataFrame:
     """Apply the same optional prediction preprocessing as Evaluation."""
+    # Give a Python cutoff its explicit dtype so pandas keeps its precision against float32 scores.
+    cutoff = (
+        np.float64(preprocess_conf_threshold)
+        if isinstance(preprocess_conf_threshold, float)
+        else preprocess_conf_threshold
+    )
     preprocessor = PredictionPreprocessor(
-        conf_threshold=preprocess_conf_threshold,
+        conf_threshold=cutoff,
         nms_containment_threshold=preprocess_nms_containment_threshold,
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
