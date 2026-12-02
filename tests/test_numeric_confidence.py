@@ -1,0 +1,124 @@
+"""Public prepared-frame interfaces must rank confidence numerically and retain source observations."""
+
+from decimal import Decimal
+from fractions import Fraction
+
+import pandas as pd
+import pytest
+
+from clearml_yolo.adapters.evaluation import scoring
+from clearml_yolo.adapters.evaluation.pr_curves import build_pr_curves
+
+
+def test_prepared_frames_rank_confidence_numerically_without_changing_caller_rows() -> None:
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 0, 0, 10, 10)], columns=columns).assign(split="val")
+    source = pd.DataFrame(
+        [
+            ("sample", "target", 30, 30, 40, 40, "8e-1"),
+            ("sample", "target", 0, 0, 10, 10, "0.95"),
+        ],
+        columns=[*columns, "confidence"],
+        index=pd.Index([17, 3]),
+    )
+    source["confidence"] = source["confidence"].astype(object)
+    before = source.copy(deep=True)
+    fixed = scoring.compute_evaluation(
+        truth,
+        source,
+        source,
+        split="val",
+        classes=["target"],
+        thresholds={"target": 0.5},
+        required_classes=["target"],
+        iou_threshold=0.5,
+        matching_strategy="iou_prior",
+        ap_method="continuous",
+        skip_cohen_kappa=True,
+    )
+    (curve,) = build_pr_curves(
+        truth, source, classes=["target"], image_names=["sample"], matching_strategy="iou_prior", ap_method="continuous"
+    )
+    assert fixed.pr_curves == [curve]
+    assert curve.confidence == [0.95, 0.8]
+    assert curve.tp == [1, 1]
+    assert curve.fp == [0, 1]
+    assert fixed.metrics["target"].ap50 == pytest.approx(1.0)
+    assert fixed.pred_matches["confidence"].to_dict() == {17: "8e-1", 3: "0.95"}
+    pd.testing.assert_frame_equal(before, source)
+
+
+def test_scientific_filter_compares_scores_and_returns_original_rows() -> None:
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 0, 0, 10, 10)], columns=columns).assign(split="val")
+    source = pd.concat([truth.drop(columns="split")] * 2, ignore_index=True).assign(
+        confidence=["8e-1", "0.9_5"], source_row_id=["low", "high"], auxiliary=["first", "second"]
+    )
+    fixed = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=0.85,
+        preprocess_nms_containment_threshold=0.9,
+        preprocess_nms_iou_threshold=None,
+    )
+    assert fixed[["source_row_id", "confidence", "auxiliary"]].to_numpy().tolist() == [["high", "0.9_5", "second"]]
+
+    def calibrate(frame: pd.DataFrame) -> dict[str, float]:
+        return scoring.calibrate_thresholds(
+            truth,
+            frame,
+            calibration_split="val",
+            classes=["target"],
+            iou_threshold=0.5,
+            matching_strategy="iou_prior",
+            confidence_optimization="per_class",
+        )
+
+    assert calibrate(fixed) == calibrate(fixed.assign(confidence=0.95))
+
+
+@pytest.mark.parametrize("number", [Decimal, Fraction])
+@pytest.mark.parametrize("with_text", [False, True])
+def test_exact_scores_survive_ranking_filtering_and_nms(number: type[Decimal | Fraction], with_text: bool) -> None:
+    low = number("0.499999999999999999")
+    high = number("0.500000000000000001")
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 10, 10, 20, 20)], columns=columns).assign(split="val")
+    rows = [
+        ("sample", "target", 0, 0, 5, 5, low, "low"),
+        ("sample", "target", 10, 10, 20, 20, high, "high"),
+    ]
+    predictions = pd.DataFrame(rows, columns=[*columns, "confidence", "source_row_id"])
+    if with_text:
+        text_row = pd.DataFrame([("sample", "target", 30, 30, 40, 40, "1e-1", "text")], columns=predictions.columns)
+        predictions = pd.concat([predictions, text_row], ignore_index=True)
+
+    (curve,) = build_pr_curves(
+        truth,
+        predictions,
+        classes=["target"],
+        image_names=["sample"],
+        matching_strategy="iou_prior",
+        ap_method="continuous",
+    )
+    assert curve.ap50 == pytest.approx(1.0)
+    assert (curve.tp[0], curve.fp[0]) == (1, 0)
+
+    filtered = scoring.prepare_predictions(
+        predictions,
+        preprocess_conf_threshold=0.5,
+        preprocess_nms_containment_threshold=None,
+        preprocess_nms_iou_threshold=None,
+    )
+    assert filtered["source_row_id"].tolist() == ["high"]
+    assert filtered["confidence"].iloc[0] == high
+
+    overlapping = predictions.iloc[:2].copy()
+    overlapping.loc[:, columns[2:]] = [10, 10, 20, 20]
+    kept = scoring.prepare_predictions(
+        overlapping,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=0.9,
+        preprocess_nms_iou_threshold=None,
+    )
+    assert kept["source_row_id"].tolist() == ["high"]
+    assert kept["confidence"].iloc[0] == high

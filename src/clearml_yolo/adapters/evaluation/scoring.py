@@ -36,6 +36,7 @@ from loguru import logger
 from numpy.typing import NDArray
 from pydantic import JsonValue
 
+from clearml_yolo.adapters.evaluation.numeric import numeric_confidence
 from clearml_yolo.adapters.observability.tracing import trace_operation
 from clearml_yolo.core.evaluation.models import (
     ClassCounts,
@@ -302,8 +303,14 @@ def prepare_predictions(
         nms_containment_threshold=preprocess_nms_containment_threshold,
         nms_iou_threshold=preprocess_nms_iou_threshold,
     )
-    processed = preprocessor.process(assign_source_ids(predictions, row_type="prediction"))
-    return cast(pd.DataFrame, processed).reset_index(drop=True)
+    source = assign_source_ids(predictions, row_type="prediction")
+    processed = preprocessor.process(numeric_confidence(source)).reset_index(drop=True)
+    return _source_prediction_rows(source, processed)
+
+
+def _source_prediction_rows(source: pd.DataFrame, prepared: pd.DataFrame) -> pd.DataFrame:
+    """Publish the source spellings and auxiliary columns of each surviving occurrence."""
+    return source.set_index("source_row_id", drop=False).loc[prepared["source_row_id"]].set_axis(prepared.index)
 
 
 @trace_operation("evaluation.calibration")
@@ -500,7 +507,7 @@ def compute_evaluation(
     validate_dataframes(predictions, gt_df)
     gt_df = validate_dataframe(gt_df, "prepared_ground_truth")
     predictions = validate_dataframe(predictions, "evaluation_predictions")
-    raw_predictions = validate_dataframe(raw_predictions, "evaluation_predictions")
+    raw_predictions = numeric_confidence(validate_dataframe(raw_predictions, "evaluation_predictions"))
     image_names = [str(value) for value in gt_df["image_name"].unique()]
     with trace_operation(
         "evaluation.match",
