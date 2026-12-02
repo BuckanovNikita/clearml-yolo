@@ -554,3 +554,37 @@ def test_unsigned_nms_compares_compact_symbolic_confidences(peer: str, winner: i
         preprocess_nms_iou_threshold=0.8,
     )
     assert kept["confidence"].iloc[0] is scores[1 if reverse and peer == "equal" else winner]
+
+
+@pytest.mark.parametrize(("k", "shape"), [(1100, "flat"), (16385, "flat"), (16385, "nested"), (1100, "partial")])
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unsigned_nms_cancels_opposite_terms_in_symbolic_score(k: int, shape: str, offset: int, reverse: bool) -> None:
+    sympy = import_module("sympy")
+    mp = import_module("mpmath").mp
+    binary = mp.ldexp(1, -k)
+    power = sympy.Pow(2, offset - k, evaluate=False)
+    if shape == "flat":
+        symbolic = sympy.Add(1, power, -1, evaluate=False)
+    elif shape == "nested":
+        symbolic = sympy.Add(1, sympy.Add(power, -1, evaluate=False), evaluate=False)
+    else:
+        half = sympy.Rational(1, 2 ** (k - offset + 1))
+        symbolic = sympy.Add(1 + half, sympy.Pow(2, offset - k - 1, evaluate=False), -1, evaluate=False)
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "binary", 0, 0, 10, 10)], columns=columns).assign(split="test")
+    source = pd.concat([truth[columns]] * 3, ignore_index=True).assign(
+        instance_label=["binary", "symbolic", "zero"],
+        source_row_id=["b", "s", "z"],
+        confidence=pd.Series([binary, symbolic, np.uint64(0)], dtype=object),
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    kept, counts = _cross_class_integer_evaluation(truth, source, ["binary", "symbolic", "zero"], operating_threshold=0)
+    binary_wins = offset < 0 or (offset == 0 and not reverse)
+    assert kept["source_row_id"].tolist() == ["b" if binary_wins else "s"]
+    assert kept["confidence"].iloc[0] is (binary if binary_wins else symbolic)
+    expected = (
+        {"binary": (1, 0, 0), "symbolic": (0, 0, 0)} if binary_wins else {"binary": (0, 0, 1), "symbolic": (0, 1, 0)}
+    )
+    assert counts == {**expected, "zero": (0, 0, 0)}

@@ -49,6 +49,20 @@ def _boxed_nms_key(value: object) -> object:
         binary = getattr(value, "_mpf_", None)
         if binary is not None:
             return _libmp_nms_key(value, binary)
+    if getattr(value, "is_Add", False) and callable(as_expr := getattr(value, "as_expr", None)):
+        # Strict numerical evaluation can lose a tiny residual in an unevaluated
+        # sum. Remove exactly cancelling groups before comparing with any peer,
+        # including zero. Keep surviving terms compact and the source row intact.
+        expr = as_expr()
+        coefficients = expr.as_coefficients_dict()
+        if len(coefficients) < len(expr.args) or any(term.is_Add for term in expr.args):
+            residual = [
+                term if coefficient == 1 else coefficient * term
+                for term, coefficient in coefficients.items()
+                if coefficient
+            ]
+            # Returning a lone term directly avoids expanding a compact power.
+            value = residual[0] if len(residual) == 1 else expr.func(*residual)
     return value
 
 
