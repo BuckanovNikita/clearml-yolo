@@ -32,7 +32,7 @@ def _libmp_nms_key(value: Real, binary: tuple[int, int, int, int]) -> Fraction |
     sign, mantissa, exponent, _ = binary
     signed = -int(mantissa) if sign else int(mantissa)
     if signed and not float(value):
-        return TinyBinaryConfidence(signed, exponent)
+        return TinyBinaryConfidence(value, signed, exponent)
     return Fraction(signed << max(0, exponent), 1 << max(0, -exponent))
 
 

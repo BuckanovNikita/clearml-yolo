@@ -25,6 +25,7 @@ SOFTWARE.
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
+from numbers import Real
 
 
 def _compare_scaled(left: int, shift: int, right: int) -> int:
@@ -76,6 +77,7 @@ def _compare_decimal(mantissa: int, exponent: int, other: Decimal) -> int:
 class TinyBinaryConfidence:
     """Compare a nonzero binary real below float64 range without expanding its exponent."""
 
+    source: Real
     mantissa: int
     exponent: int
 
@@ -102,8 +104,10 @@ class TinyBinaryConfidence:
 
     def __lt__(self, other: object) -> bool:
         comparison = self._compare(other)
-        return NotImplemented if comparison is None else comparison < 0
+        # Symbolic peers can implement native ordering with the original real.
+        return bool(self.source < other) if comparison is None else comparison < 0
 
     def __gt__(self, other: object) -> bool:
         comparison = self._compare(other)
-        return NotImplemented if comparison is None else comparison > 0
+        # Python dispatches to the peer's reflected comparison for these numeric objects.
+        return bool(self.source > other) if comparison is None else comparison > 0  # type: ignore[operator]

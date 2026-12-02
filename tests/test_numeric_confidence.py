@@ -466,3 +466,29 @@ def test_unsigned_nms_orders_compact_underflow_scores_in_each_overlapping_pair()
         preprocess_nms_iou_threshold=None,
     )
     assert kept["source_row_id"].tolist() == ["0-1", "1-1", "2-1", "3-1", "4-1", "5-1", "6-0"]
+
+
+@pytest.mark.parametrize("kind", ["algebraic", "constant", "below-binary64"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unsigned_nms_compares_tiny_score_with_symbolic_expression(kind: str, reverse: bool) -> None:
+    sympy = import_module("sympy")
+    mp = import_module("mpmath").mp
+    tiny = mp.ldexp(1, -1500)
+    higher = {
+        "algebraic": sympy.sqrt(2) / 2,
+        "constant": sympy.Catalan,
+        "below-binary64": sympy.sqrt(2) / 2**1500,
+    }[kind]
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 0, 0, 10, 10)], columns=columns).assign(split="test")
+    source = pd.concat([truth[columns]] * 3, ignore_index=True).assign(
+        instance_label=["target", "tiny", "zero"],
+        source_row_id=["winner", "tiny", "zero"],
+        confidence=pd.Series([higher, tiny, np.uint64(0)], dtype=object),
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    kept, counts = _cross_class_integer_evaluation(truth, source, ["target", "tiny", "zero"])
+    assert kept["source_row_id"].tolist() == ["winner"]
+    assert kept["confidence"].iloc[0] is higher
+    assert counts["target"] == ((0, 0, 1) if kind == "below-binary64" else (1, 0, 0))
