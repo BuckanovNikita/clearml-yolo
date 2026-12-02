@@ -320,7 +320,7 @@ def test_nms_rejects_out_of_range_boxed_unsigned_before_deriving_ranks() -> None
 
 
 def _cross_class_integer_evaluation(
-    truth: pd.DataFrame, source: pd.DataFrame, classes: list[str]
+    truth: pd.DataFrame, source: pd.DataFrame, classes: list[str], *, operating_threshold: float = 0.5
 ) -> tuple[pd.DataFrame, dict[str, tuple[float, float, float]]]:
     kept = scoring.prepare_predictions(
         source,
@@ -334,7 +334,7 @@ def _cross_class_integer_evaluation(
         kept,
         split="test",
         classes=classes,
-        thresholds=dict.fromkeys(classes, 0.5),
+        thresholds=dict.fromkeys(classes, operating_threshold),
         required_classes=classes,
         iou_threshold=0.5,
         matching_strategy="iou_prior",
@@ -492,3 +492,65 @@ def test_unsigned_nms_compares_tiny_score_with_symbolic_expression(kind: str, re
     assert kept["source_row_id"].tolist() == ["winner"]
     assert kept["confidence"].iloc[0] is higher
     assert counts["target"] == ((0, 0, 1) if kind == "below-binary64" else (1, 0, 0))
+
+
+@pytest.mark.parametrize("precision", [53, 200])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unsigned_nms_uses_stored_mantissa_across_context_precisions(precision: int, reverse: bool) -> None:
+    sympy = import_module("sympy")
+    mp = import_module("mpmath").mp
+    with mp.workprec(256):
+        binary = mp.ldexp(1 + mp.ldexp(1, -100), -1500)
+    # sqrt(2) < 2, so the exact binary score is larger even when both display as zero.
+    irrational = (1 + sympy.sqrt(2) / 2**101) / 2**1500
+    columns = ["image_name", "instance_label", "bbox_x_tl", "bbox_y_tl", "bbox_x_br", "bbox_y_br"]
+    truth = pd.DataFrame([("sample", "target", 0, 0, 10, 10)], columns=columns).assign(split="test")
+    source = pd.concat([truth[columns]] * 3, ignore_index=True).assign(
+        instance_label=["target", "other", "zero"],
+        source_row_id=["binary", "irrational", "zero"],
+        confidence=pd.Series([binary, irrational, np.uint64(0)], dtype=object),
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    with mp.workprec(precision):
+        kept, counts = _cross_class_integer_evaluation(
+            truth, source, ["target", "other", "zero"], operating_threshold=0
+        )
+    assert kept["source_row_id"].tolist() == ["binary"]
+    assert kept["confidence"].iloc[0] is binary
+    assert counts == {"target": (1, 0, 0), "other": (0, 0, 0), "zero": (0, 0, 0)}
+
+
+@pytest.mark.parametrize(("peer", "winner"), [("equal", 0), ("larger", 1), ("smaller", 0)])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unsigned_nms_compares_compact_symbolic_confidences(peer: str, winner: int, reverse: bool) -> None:
+    sympy = import_module("sympy")
+    mp = import_module("mpmath").mp
+    k = 10**12
+    binary = mp.ldexp(1, -k)
+    symbolic = {
+        "equal": sympy.Pow(2, -k, evaluate=False),
+        "larger": sympy.Pow(2, 1 - k, evaluate=False),
+        "smaller": sympy.exp(-k),
+    }[peer]
+    scores = [binary, symbolic, np.uint64(0)]
+    source = pd.DataFrame(
+        {
+            "image_name": "sample",
+            "instance_label": ["binary", "symbolic", "zero"],
+            "bbox_x_tl": 1,
+            "bbox_x_br": 2,
+            "bbox_y_tl": 1,
+            "bbox_y_br": 2,
+            "confidence": pd.Series(scores, dtype=object),
+        }
+    )
+    if reverse:
+        source = source.iloc[::-1].copy()
+    kept = scoring.prepare_predictions(
+        source,
+        preprocess_conf_threshold=None,
+        preprocess_nms_containment_threshold=None,
+        preprocess_nms_iou_threshold=0.8,
+    )
+    assert kept["confidence"].iloc[0] is scores[1 if reverse and peer == "equal" else winner]

@@ -22,10 +22,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 from numbers import Real
+from typing import Any
 
 
 def _compare_scaled(left: int, shift: int, right: int) -> int:
@@ -73,6 +75,42 @@ def _compare_decimal(mantissa: int, exponent: int, other: Decimal) -> int:
         precision *= 2
 
 
+def _compare_symbolic(left: int, shift: int, as_expr: Callable[[], Any]) -> int:
+    """Compare a stored dyadic with a real SymPy expression at its native interface."""
+    symbol = as_expr()
+    # Preserve the stored mantissa independently of the active mpmath precision.
+    if -shift <= max(16384, left.bit_length()):
+        # Limit extra denominator storage to 2 KiB or the input mantissa size.
+        dyadic = Fraction(left, 1 << -shift)
+        return int(bool(dyadic > symbol)) - int(bool(dyadic < symbol))
+    # Strict evalf supplies accurate significant digits even below binary64
+    # range. Compare with conservative dyadic bounds on that approximation.
+    digits = max(32, left.bit_length() // 3 + 16)
+    approx = symbol.evalf(digits, strict=True)
+    if approx.is_zero:
+        return -1 if left < 0 else 1
+    sign, mantissa, exponent, bits = approx._mpf_
+    if (left < 0) != bool(sign):
+        return -1 if left < 0 else 1
+    # Normalise short mantissas (e.g. a power of two) before adding
+    # the error allowance. 3 bits per decimal digit leaves guard bits.
+    padding = max(0, 3 * digits - bits)
+    center = int(mantissa) << padding
+    error = 1 << max(0, center.bit_length() - 3 * digits + 4)
+    scale = shift - int(exponent) + padding
+    if _compare_scaled(abs(left), scale, center + error) > 0:
+        return -1 if left < 0 else 1
+    if _compare_scaled(abs(left), scale, center - error) < 0:
+        return 1 if left < 0 else -1
+    # Resolve remaining close or equal values by monotonic roots. Taking
+    # each root separately keeps an exact symbolic power of two compact.
+    degree = Fraction(1, -shift)
+    left_root = (abs(left) * (symbol**0)) ** degree
+    right_root = 2 * (-symbol if left < 0 else symbol) ** degree
+    order = int(bool(left_root > right_root)) - int(bool(left_root < right_root))
+    return -order if left < 0 else order
+
+
 @dataclass(frozen=True, eq=False)
 class TinyBinaryConfidence:
     """Compare a nonzero binary real below float64 range without expanding its exponent."""
@@ -95,6 +133,8 @@ class TinyBinaryConfidence:
         elif isinstance(other, (int, float, Fraction, Decimal)):
             right, denominator = other.as_integer_ratio()
             left *= denominator
+        elif getattr(other, "is_number", False) is True and callable(as_expr := getattr(other, "as_expr", None)):
+            return _compare_symbolic(left, shift, as_expr)
         else:
             return None
         if not right or (left < 0) != (right < 0):
