@@ -556,7 +556,10 @@ def test_unsigned_nms_compares_compact_symbolic_confidences(peer: str, winner: i
     assert kept["confidence"].iloc[0] is scores[1 if reverse and peer == "equal" else winner]
 
 
-@pytest.mark.parametrize(("k", "shape"), [(1100, "flat"), (16385, "flat"), (16385, "nested"), (1100, "partial")])
+@pytest.mark.parametrize(
+    ("k", "shape"),
+    [(1100, "flat"), (16385, "flat"), (16385, "nested"), (1100, "partial"), (16385, "negated"), (16385, "constant")],
+)
 @pytest.mark.parametrize("offset", [-1, 0, 1])
 @pytest.mark.parametrize("reverse", [False, True])
 def test_unsigned_nms_cancels_opposite_terms_in_symbolic_score(k: int, shape: str, offset: int, reverse: bool) -> None:
@@ -568,6 +571,12 @@ def test_unsigned_nms_cancels_opposite_terms_in_symbolic_score(k: int, shape: st
         symbolic = sympy.Add(1, power, -1, evaluate=False)
     elif shape == "nested":
         symbolic = sympy.Add(1, sympy.Add(power, -1, evaluate=False), evaluate=False)
+    elif shape == "negated":
+        inner = sympy.Add(1, -power, evaluate=False)
+        symbolic = sympy.Add(1, sympy.Mul(-1, inner, evaluate=False), evaluate=False)
+    elif shape == "constant":
+        minus_one = sympy.Mul(sympy.Rational(-1, 2), sympy.Pow(4, sympy.Rational(1, 2), evaluate=False), evaluate=False)
+        symbolic = sympy.Add(1, power, minus_one, evaluate=False)
     else:
         half = sympy.Rational(1, 2 ** (k - offset + 1))
         symbolic = sympy.Add(1 + half, sympy.Pow(2, offset - k - 1, evaluate=False), -1, evaluate=False)
