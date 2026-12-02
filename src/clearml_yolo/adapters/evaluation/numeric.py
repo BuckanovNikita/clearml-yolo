@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 from numbers import Rational, Real
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,16 @@ def _libmp_nms_key(value: Real, binary: tuple[int, int, int, int]) -> Fraction |
     return Fraction(signed << max(0, exponent), 1 << max(0, -exponent))
 
 
+def _sum_nms_key(expr: Any) -> object:  # noqa: ANN401 -- called by SymPy for an Add node
+    terms = [(term, coeff) for term, coeff in expr.as_coefficients_dict().items() if coeff]
+    if len(terms) == 1 and terms[0][1] == 1 and terms[0][0].is_Pow:
+        # Keep a compact power intact when the other terms cancel exactly.
+        return terms[0][0]
+    # Match the pinned NMS negation that simplifies nested signs and constants.
+    legacy_key = -expr
+    return -legacy_key
+
+
 def _boxed_nms_key(value: object) -> object:
     """Use interoperable exact keys for the real scalars accepted by the producer."""
     if isinstance(value, np.longdouble):
@@ -49,17 +60,10 @@ def _boxed_nms_key(value: object) -> object:
         binary = getattr(value, "_mpf_", None)
         if binary is not None:
             return _libmp_nms_key(value, binary)
-    if getattr(value, "is_Add", False) and callable(as_expr := getattr(value, "as_expr", None)):
-        expr = as_expr()
-        terms = [(term, coeff) for term, coeff in expr.as_coefficients_dict().items() if coeff]
-        if len(terms) == 1 and terms[0][1] == 1 and terms[0][0].is_Pow:
-            # Keep a compact power intact when the other terms cancel exactly.
-            value = terms[0][0]
-        else:
-            # The pinned NMS negates its sort key, which lets SymPy simplify
-            # nested signs and constants. Restore its sign for descending ranking.
-            legacy_key = -expr
-            value = -legacy_key
+    if getattr(value, "is_number", False) is True and callable(replace := getattr(value, "replace", None)):
+        # SymPy walks from the leaves upwards and rebuilds parents of changed
+        # sums, including powers and products. Only the comparison key changes.
+        return replace(lambda node: node.is_Add, _sum_nms_key)
     return value
 
 

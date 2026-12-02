@@ -558,7 +558,16 @@ def test_unsigned_nms_compares_compact_symbolic_confidences(peer: str, winner: i
 
 @pytest.mark.parametrize(
     ("k", "shape"),
-    [(1100, "flat"), (16385, "flat"), (16385, "nested"), (1100, "partial"), (16385, "negated"), (16385, "constant")],
+    [
+        (1100, "flat"),
+        (16385, "flat"),
+        (16385, "nested"),
+        (1100, "partial"),
+        (16385, "negated"),
+        (16385, "constant"),
+        (1100, "identity-power"),
+        (16385, "square"),
+    ],
 )
 @pytest.mark.parametrize("offset", [-1, 0, 1])
 @pytest.mark.parametrize("reverse", [False, True])
@@ -574,6 +583,14 @@ def test_unsigned_nms_cancels_opposite_terms_in_symbolic_score(k: int, shape: st
     elif shape == "negated":
         inner = sympy.Add(1, -power, evaluate=False)
         symbolic = sympy.Add(1, sympy.Mul(-1, inner, evaluate=False), evaluate=False)
+    elif shape in {"identity-power", "square"}:
+        # Construct the exact same score under a power. A square with an odd
+        # binary exponent needs a factor of sqrt(2) in its base.
+        degree = 1 if shape == "identity-power" else 2
+        exponent, remainder = divmod(offset - k, degree)
+        root = sympy.Rational(1, 2**-exponent) * (sympy.sqrt(2) if remainder else 1)
+        inner = sympy.Add(1, sympy.Mul(-1, sympy.Add(1, -root, evaluate=False), evaluate=False), evaluate=False)
+        symbolic = sympy.Pow(inner, degree, evaluate=False)
     elif shape == "constant":
         minus_one = sympy.Mul(sympy.Rational(-1, 2), sympy.Pow(4, sympy.Rational(1, 2), evaluate=False), evaluate=False)
         symbolic = sympy.Add(1, power, minus_one, evaluate=False)
