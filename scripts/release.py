@@ -1,6 +1,6 @@
 """Publish a metadata-only semantic release from the merged master branch.
 
-The GitHub workflow owns merge authorization and serialization. This runner never
+The master ruleset owns merge authorization; the GitHub workflow owns serialization. This runner never
 merges branches or overwrites remote history; its only push is an atomic commit/tag pair.
 """
 
