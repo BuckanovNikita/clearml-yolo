@@ -1,7 +1,7 @@
 """Native parameter classification and documented YAML without model-runtime imports."""
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from importlib.metadata import distribution
@@ -17,7 +17,7 @@ _REQUESTED_DEVICES: ContextVar[dict[str, Any] | None] = ContextVar("requested_de
 
 
 @contextmanager
-def requested_devices(values: dict[str, Any]) -> Iterator[None]:
+def requested_devices(values: dict[str, Any]) -> Generator[None, None, None]:
     """Preserve device intent while availability checks select native execution ordinals."""
     token = _REQUESTED_DEVICES.set(values)
     try:

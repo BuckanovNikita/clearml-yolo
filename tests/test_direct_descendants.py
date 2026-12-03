@@ -266,7 +266,7 @@ def test_restoration_failure_retains_original_error_and_restores_resources(
     monkeypatch.setattr(process_tree._NativeProcessTree, "terminate", terminate)
     original = ValueError("original invocation failure")
     try:
-        with pytest.raises(BaseExceptionGroup) as captured, process_tree.native_descendant_scope():
+        with pytest.raises(BaseExceptionGroup) as captured, process_tree.native_descendant_scope():  # noqa: ASYNC401 - asserts the group object and its members
             raise original
         assert captured.value.exceptions[0] is original
         assert len(captured.value.exceptions) == 2 + int(cleanup_failed)

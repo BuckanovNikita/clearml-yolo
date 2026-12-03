@@ -7,7 +7,7 @@ downloads or the SDK, and cy-compare's ``inference`` values, stay in the use cas
 """
 
 import inspect
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -613,7 +613,7 @@ def _validate_sweep_job(job: DictConfig, function: Callable[..., Any]) -> None:
 
 
 @contextmanager
-def validate_launch_arguments(name: str, function: Callable[..., Any]) -> Iterator[str | Sweep | None]:
+def validate_launch_arguments(name: str, function: Callable[..., Any]) -> Generator[str | Sweep | None, None, None]:
     """Yield the validated sweep in its Hydra context, or the local source for a single run."""
     from hydra import initialize, initialize_config_dir
     from hydra._internal.utils import get_args_parser

@@ -1,7 +1,7 @@
 """Explicit native rank setup for already selected devices; never schedules GPUs."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import timedelta
 
@@ -32,7 +32,7 @@ def global_batch_per_rank(batch: int | None, world_size: int) -> int:
 
 
 @contextmanager
-def native_rank(*, initialize: bool) -> Iterator[None]:
+def native_rank(*, initialize: bool) -> Generator[None, None, None]:
     """Set CUDA device before model construction; Lightning owns its own group setup."""
     import torch
     import torch.distributed as dist

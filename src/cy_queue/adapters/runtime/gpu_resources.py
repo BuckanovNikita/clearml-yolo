@@ -3,7 +3,7 @@
 import json
 import subprocess
 import sys
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, cast
@@ -59,7 +59,7 @@ def _nvml() -> _NVML:
 
 
 @contextmanager
-def _nvml_session() -> Iterator[_NVML]:
+def _nvml_session() -> Generator[_NVML, None, None]:
     nvml = _nvml()
     nvml.nvmlInit()
     try:

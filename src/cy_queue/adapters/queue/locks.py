@@ -6,7 +6,7 @@ import os
 import re
 import stat
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -198,7 +198,7 @@ class LocalGPULocks:
         self.root = host_directory(identity.host_id, root)
 
     @contextmanager
-    def transaction(self) -> Iterator[None]:
+    def transaction(self) -> Generator[None, None, None]:
         with host_transaction(self.identity.host_id, name="gpu-transaction.lock", root=self.local_root):
             yield
 

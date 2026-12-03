@@ -18,7 +18,7 @@ after the task exists.
 
 import inspect
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from functools import partial
@@ -79,7 +79,7 @@ from clearml_yolo.entrypoints.hydra.validation import (
 
 
 @contextmanager
-def _gpu_cleanup(enabled: bool) -> Iterator[None]:
+def _gpu_cleanup(enabled: bool) -> Generator[None, None, None]:
     """Release unused allocations before task completion, preserving primary failures."""
     try:
         yield

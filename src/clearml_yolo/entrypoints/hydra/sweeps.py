@@ -1,6 +1,6 @@
 """Resolve native Hydra launch semantics before direct or queued effects."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -105,7 +105,7 @@ class Sweep:
 
 
 @contextmanager
-def _model_composition_errors() -> Iterator[None]:
+def _model_composition_errors() -> Generator[None, None, None]:
     """Show the selected family and full CLI path when Hydra rejects an absent field."""
     try:
         yield

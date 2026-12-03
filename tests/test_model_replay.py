@@ -1,7 +1,7 @@
 """Replay keeps initialized runtime ownership and native device settings."""
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
@@ -26,12 +26,12 @@ def isolated_owner(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     events: list[str] = []
 
     @contextmanager
-    def runtime(family: str) -> Iterator[None]:
+    def runtime(family: str) -> Generator[None, None, None]:
         events.append(family)
         yield
 
     @contextmanager
-    def invocation(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def invocation(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         yield SimpleNamespace(running_locally=lambda: False)
 
     monkeypatch.setattr(common, "initialize_filesystem", lambda: None)
@@ -125,7 +125,7 @@ def test_training_replay_keeps_full_native_values_and_only_general_scientific_ov
         }
 
     @contextmanager
-    def invocation(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def invocation(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         task = SimpleNamespace(running_locally=lambda: False, get_parameters=get_parameters)
         state = session._InvocationState(task=task, stages=[command], current_stage=command)
         token = session._ACTIVE_INVOCATION.set(state)
@@ -165,7 +165,7 @@ def test_local_replay_records_complete_native_group_without_mutating_it(
     native = {"device": [2, 3], "epochs": 1, "name": "current", "classes": [], "project": None}
 
     @contextmanager
-    def invocation(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def invocation(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         yield SimpleNamespace(running_locally=lambda: True)
 
     def replay(task: Any, values: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
@@ -216,7 +216,7 @@ def test_legacy_training_replay_restores_general_execution_fields_without_old_ro
         return values | {"epochs": 17}
 
     @contextmanager
-    def invocation(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def invocation(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         task = SimpleNamespace(
             running_locally=lambda: False,
             connect=connect,
@@ -273,7 +273,7 @@ def test_explicit_canonical_native_values_never_fall_back_to_legacy_general(
         return values | {"device": [8, 9], "data": "old.yaml", "exist_ok": True}
 
     @contextmanager
-    def invocation(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def invocation(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         # A canonical native group must never read legacy General execution values.
         task = SimpleNamespace(
             running_locally=lambda: False,
@@ -376,7 +376,7 @@ def test_detector_training_replay_uses_model_group_without_importing_general_int
         return values | {"grad_accum_steps": 2, "device": "cuda:0"}
 
     @contextmanager
-    def invocation(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def invocation(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         yield SimpleNamespace(running_locally=lambda: False, connect=connect)
 
     def workflow(

@@ -1,6 +1,6 @@
 """Removed scheduling controls require migration for every command schema."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from typing import Any
 
@@ -76,12 +76,12 @@ def test_null_fiftyone_fails_before_the_task_is_created(
     entered: list[str] = []
 
     @contextmanager
-    def runtime() -> Iterator[None]:
+    def runtime() -> Generator[None, None, None]:
         entered.append("runtime")
         yield
 
     @contextmanager
-    def lifecycle() -> Iterator[bool]:
+    def lifecycle() -> Generator[bool, None, None]:
         yield False
 
     def invocation(*_args: Any, **_kwargs: Any) -> None:

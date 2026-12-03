@@ -20,7 +20,7 @@ import stat
 import sys
 import tempfile
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from io import BufferedReader
@@ -80,7 +80,7 @@ def _check(file: _File, snapshot: os.stat_result) -> None:
 
 
 @contextmanager
-def _open(file: _File) -> Iterator[BufferedReader]:
+def _open(file: _File) -> Generator[BufferedReader, None, None]:
     descriptor = os.open(file.path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     with os.fdopen(descriptor, "rb") as stream:
         _check(file, os.fstat(stream.fileno()))

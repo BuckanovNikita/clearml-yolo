@@ -1,7 +1,7 @@
 """Invalid command configuration fails before the invocation creates its ClearML task."""
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Any
@@ -52,12 +52,12 @@ def owner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
     entered: list[str] = []
 
     @contextmanager
-    def runtime() -> Iterator[None]:
+    def runtime() -> Generator[None, None, None]:
         entered.append("runtime")
         yield
 
     @contextmanager
-    def lifecycle() -> Iterator[bool]:
+    def lifecycle() -> Generator[bool, None, None]:
         yield False
 
     def invocation(*_args: Any, **_kwargs: Any) -> AbstractContextManager[Any]:
@@ -420,7 +420,7 @@ def test_valid_replayed_configuration_reaches_publication(
     owner: list[str], monkeypatch: pytest.MonkeyPatch, name: str, overrides: list[str]
 ) -> None:
     @contextmanager
-    def invocation(*_args: Any, **_kwargs: Any) -> Iterator[Any]:
+    def invocation(*_args: Any, **_kwargs: Any) -> Generator[Any, None, None]:
         owner.append("invocation")
         yield type("Task", (), {"running_locally": staticmethod(lambda: True)})()
 
@@ -443,7 +443,7 @@ def test_replayed_configuration_is_checked_again_before_publication(
     published: list[Any] = []
 
     @contextmanager
-    def invocation(*_args: Any, **_kwargs: Any) -> Iterator[Any]:
+    def invocation(*_args: Any, **_kwargs: Any) -> Generator[Any, None, None]:
         owner.append("invocation")
         yield type("Task", (), {"running_locally": staticmethod(lambda: False)})()
 

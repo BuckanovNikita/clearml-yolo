@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
@@ -86,7 +86,7 @@ class QueueProcesses:
             atomic_write(self.store.actor_root / "worker.json", record.model_dump_json())
 
     @contextmanager
-    def worker_registration(self) -> Iterator[None]:
+    def worker_registration(self) -> Generator[None, None, None]:
         require_process_supervision()
         self.pool.ensure_control_fence()
         queue_key = self.store.queue_id

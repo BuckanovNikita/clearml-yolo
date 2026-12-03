@@ -29,7 +29,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from tempfile import mkdtemp
@@ -371,7 +371,7 @@ class _OperationScratch:
 
 
 @contextmanager
-def _operation_scratch() -> Iterator[_OperationScratch]:
+def _operation_scratch() -> Generator[_OperationScratch, None, None]:
     scratch = _OperationScratch(Path(mkdtemp(prefix="fiftyone-", dir=temporary_root())))
     try:
         (scratch.path / ".cy-unsafe-cleanup.json").write_text(

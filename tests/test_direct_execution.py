@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -107,11 +107,11 @@ def test_direct_execution_preserves_native_device_and_has_no_scheduler_imports(
     received = []
 
     @contextmanager
-    def runtime() -> Iterator[None]:
+    def runtime() -> Generator[None, None, None]:
         yield
 
     @contextmanager
-    def invocation(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def invocation(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         yield SimpleNamespace(running_locally=lambda: True)
 
     def workflow(ultralytics_predict: dict[str, Any], clearml: dict[str, Any]) -> None:

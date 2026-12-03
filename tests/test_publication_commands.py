@@ -1,7 +1,7 @@
 """Command publication lifecycle and nested-owner suppression."""
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from types import SimpleNamespace
@@ -75,7 +75,6 @@ def test_training_policy_normalization_and_receipts_stay_out_of_artifacts(
     publication_dataset: PreparedDataset,
     workflow_dependencies: WorkflowDependencies,
 ) -> None:
-    from collections.abc import Iterator
     from contextlib import contextmanager, nullcontext
     from datetime import UTC, datetime
 
@@ -100,7 +99,7 @@ def test_training_policy_normalization_and_receipts_stay_out_of_artifacts(
     truth = prepared.ground_truth
 
     @contextmanager
-    def dataset(*_args: Any, **_kwargs: Any) -> Iterator[PreparedDataset]:
+    def dataset(*_args: Any, **_kwargs: Any) -> Generator[PreparedDataset, None, None]:
         yield prepared
 
     native_output = tmp_path / "native"
@@ -248,7 +247,7 @@ def test_validation_disables_nested_prediction_and_metrics_publication(
 
 
 @contextmanager
-def _replay_owner(task: Any) -> Iterator[Any]:
+def _replay_owner(task: Any) -> Generator[Any, None, None]:
     from clearml_yolo.adapters.clearml import session
 
     state = session._InvocationState(task=task, stages=["train"], current_stage="train")

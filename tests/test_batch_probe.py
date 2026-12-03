@@ -1113,7 +1113,7 @@ def test_interrupted_trial_with_cleanup_failure_still_propagates(
         [KeyboardInterrupt(), subprocess.TimeoutExpired(["probe_worker"], 2)],
     )
     _install_failure(monkeypatch, tmp_path, interrupted)
-    with pytest.raises(BaseExceptionGroup) as caught:
+    with pytest.raises(BaseExceptionGroup) as caught:  # noqa: ASYNC401 - asserts the group object and its members
         adapter.NativeBatchProbe().run(_profile(), SyntheticWorkload(), SearchSettings(), 8)
     assert caught.value is interrupted
 

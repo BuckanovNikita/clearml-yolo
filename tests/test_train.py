@@ -2,7 +2,7 @@
 
 import sys
 import types
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
@@ -82,7 +82,7 @@ def test_csv_training_uses_prepared_data_and_returns_cleaned_ground_truth(
         cache_dir: Path,
         dataset_format: str = "ndjson",
         required_splits: tuple[str, ...] = ("train", "val"),
-    ) -> Iterator[PreparedDataset]:
+    ) -> Generator[PreparedDataset, None, None]:
         assert Path(source) == tmp_path / "source.csv"
         assert cache_dir == tmp_path / "cache"
         assert dataset_format == expected_format
@@ -360,7 +360,7 @@ def test_native_ddp_events_replay_before_model_finalization(
             self.trainer.args = types.SimpleNamespace(**settings)
 
     @contextmanager
-    def relay(_task: object, _model: object) -> Iterator[Any]:
+    def relay(_task: object, _model: object) -> Generator[Any, None, None]:
         try:
             yield types.SimpleNamespace(replay=lambda _trainer: events.append("replay"))
         finally:

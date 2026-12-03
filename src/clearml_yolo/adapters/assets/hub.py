@@ -6,7 +6,7 @@ import logging  # noqa: TID251 -- sanitize the third-party SDK's stdlib logging 
 import os
 import re
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import partial
@@ -116,7 +116,7 @@ def _sdk_diagnostics_state() -> _SdkDiagnostics:
 
 
 @contextmanager
-def _safe_sdk_diagnostics() -> Iterator[None]:
+def _safe_sdk_diagnostics() -> Generator[None, None, None]:
     state = _sdk_diagnostics_state()
     with state.lock:
         for name in _LAZY_TRANSPORT_LOGGERS:

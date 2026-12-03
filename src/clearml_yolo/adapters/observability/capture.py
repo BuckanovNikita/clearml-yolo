@@ -23,7 +23,7 @@ import math
 import os
 import subprocess
 import sys
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -193,7 +193,7 @@ class OutputCapture:
 
 
 @contextmanager
-def capture_output(directory: Path) -> Iterator[OutputCapture]:
+def capture_output(directory: Path) -> Generator[OutputCapture, None, None]:
     """Own FD capture once per process, with bounded mirror shutdown and restoration."""
     global _ACTIVE  # noqa: PLW0603 - explicit process-owned capture lifetime
     existing = active_capture()

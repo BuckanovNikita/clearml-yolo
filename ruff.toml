@@ -38,6 +38,9 @@ ignore = [
     "FURB140",
     # Keep code-specific noqa compatible with other tools; RUF100 rejects unused ones.
     "RUF105",
+    # Ruff 0.17 preview rules without codes. Test-scoped autouse fixtures isolate global
+    # SDK and settings state, and the patched clocks drive single-threaded tests.
+    "pytest-fixture-autouse", "shared-clock-mock",
 ]
 
 [lint.per-file-ignores]

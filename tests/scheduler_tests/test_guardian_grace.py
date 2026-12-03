@@ -6,7 +6,7 @@ import signal
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
@@ -31,7 +31,7 @@ def _wait_for(path: Path, timeout: float = 10) -> str:
 
 
 @contextmanager
-def _job(directory: Path, script: str) -> Iterator[tuple[NFSQueueStore, QueueProcesses, PublicJob]]:
+def _job(directory: Path, script: str) -> Generator[tuple[NFSQueueStore, QueueProcesses, PublicJob], None, None]:
     identity = WorkerIdentity(owner_uid=os.geteuid(), host_id="host", boot_id="boot")
     store = NFSQueueStore(directory / "queue", identity)
     job = store.submit(
