@@ -1,6 +1,40 @@
 # CHANGELOG
 
 
+## v0.54.0 (2026-12-03)
+
+### Build System
+
+- **deps**: Allow ruff 0.17 to share an environment with report-generator
+  ([`eb3576e`](https://github.com/BuckanovNikita/clearml-yolo/commit/eb3576e7250354cab0a7dd9a151017f33d25f1da))
+
+- **deps**: Upgrade digital-metrics to v0.11.0
+  ([`97c97fd`](https://github.com/BuckanovNikita/clearml-yolo/commit/97c97fdefa0e528a01bde502ddd1e41280291374))
+
+### Continuous Integration
+
+- Trigger releases on push to master
+  ([`7894dd7`](https://github.com/BuckanovNikita/clearml-yolo/commit/7894dd7460dd5cfc2cce372d03f8056f6ad688ac))
+
+### Documentation
+
+- Correct the partition_counts boundary-cast comment
+  ([#254](https://github.com/BuckanovNikita/clearml-yolo/pull/254),
+  [`57c22d5`](https://github.com/BuckanovNikita/clearml-yolo/commit/57c22d5d46b826338dc301e68bddcc54fa3a7d8d))
+
+### Features
+
+- Use report-generator's shipped type information
+  ([#254](https://github.com/BuckanovNikita/clearml-yolo/pull/254),
+  [`57c22d5`](https://github.com/BuckanovNikita/clearml-yolo/commit/57c22d5d46b826338dc301e68bddcc54fa3a7d8d))
+
+### Refactoring
+
+- Use report-generator's shipped type information
+  ([#254](https://github.com/BuckanovNikita/clearml-yolo/pull/254),
+  [`57c22d5`](https://github.com/BuckanovNikita/clearml-yolo/commit/57c22d5d46b826338dc301e68bddcc54fa3a7d8d))
+
+
 ## v0.53.6 (2026-12-02)
 
 ### Bug Fixes
