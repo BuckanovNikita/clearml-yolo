@@ -1,7 +1,7 @@
 """Executable snapshots and concise differences reflect only the selected inputs."""
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
@@ -17,7 +17,7 @@ from clearml_yolo.entrypoints.hydra import common
 
 
 @contextmanager
-def _owner() -> Iterator[tuple[Any, dict[str, Any]]]:
+def _owner() -> Generator[tuple[Any, dict[str, Any]], None, None]:
     documents: dict[str, Any] = {}
     task = SimpleNamespace(
         name="configuration-test",

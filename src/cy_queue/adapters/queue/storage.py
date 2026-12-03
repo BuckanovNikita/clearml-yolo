@@ -6,7 +6,7 @@ import os
 import re
 import stat
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -138,7 +138,7 @@ class NFSQueueStore:
             self.queue_id = self._root_identity()
 
     @contextmanager
-    def transaction(self, host_id: str | None = None) -> Iterator[None]:
+    def transaction(self, host_id: str | None = None) -> Generator[None, None, None]:
         """Same-host processes share a local lock across every NFS root and alias."""
         if host_id is not None and host_id != self.identity.host_id:
             raise ValueError("Foreign host partitions are view-only")

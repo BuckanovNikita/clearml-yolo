@@ -13,7 +13,7 @@ Output directories are validated after native save-dir resolution and before any
 ``args.yaml`` are written.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, override
@@ -33,7 +33,7 @@ _fixed_recipe: ContextVar[tuple[int, int] | None] = ContextVar("fixed_training_r
 
 
 @contextmanager
-def fixed_training_recipe(*, batch: int, epochs: int) -> Iterator[None]:
+def fixed_training_recipe(*, batch: int, epochs: int) -> Generator[None, None, None]:
     """Opt into a fixed native execution recipe, including serialized worker classes."""
     if batch < 1 or epochs < 1:
         raise ValueError("Fixed training batch and epochs must be positive")

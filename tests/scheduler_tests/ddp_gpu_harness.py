@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 import traceback
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -159,7 +159,7 @@ class Evidence:
         (self.root / "junit.xml").write_bytes(tostring(suite, encoding="utf-8", xml_declaration=True))
 
     @contextmanager
-    def retained(self) -> Iterator["Evidence"]:
+    def retained(self) -> Generator["Evidence", None, None]:
         try:
             yield self
         except BaseException as error:

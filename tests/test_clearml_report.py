@@ -5,7 +5,7 @@ tables, scalars, single values and the warn-and-skip paths — is exercised with
 ClearML server or the SDK.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from typing import Any
 
@@ -45,7 +45,7 @@ class _FakeTask:
 
 
 @contextmanager
-def _scalar_owner(task: _FakeTask) -> Iterator[None]:
+def _scalar_owner(task: _FakeTask) -> Generator[None, None, None]:
     from clearml_yolo.adapters.clearml.session import _ACTIVE_INVOCATION, _InvocationState
 
     token = _ACTIVE_INVOCATION.set(_InvocationState(task, ["report"], "report"))

@@ -8,7 +8,7 @@ stage also calls).
 """
 
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -134,7 +134,7 @@ def _evidence(predictions: pd.DataFrame, fallback: dict[str, object]) -> Inferen
 
 
 @contextmanager
-def _atomic_text(output: Path) -> Iterator[IO[str]]:
+def _atomic_text(output: Path) -> Generator[IO[str], None, None]:
     """Keep rename atomic across filesystems and remove only our own temporary file."""
     output = write_path(output)
     temporary: Path | None = None

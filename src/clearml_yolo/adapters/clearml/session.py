@@ -14,7 +14,7 @@ import shutil
 import signal
 import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -628,7 +628,7 @@ def _release_failure_monitor(state: _InvocationState) -> None:
 
 
 @contextmanager
-def _capture_sdk_startup(sdk_logger: Any) -> Iterator[None]:
+def _capture_sdk_startup(sdk_logger: Any) -> Generator[None, None, None]:
     """Route owned SDK announcements through the required captured-byte publisher.
 
     Task.init reports these strings directly before returning its logger, even
@@ -678,7 +678,7 @@ def invocation(
     *,
     config_resolver: Callable[[Any], Any] | None = None,
     remote_replay: RemoteReplay | None = None,
-) -> Iterator[Any]:
+) -> Generator[Any, None, None]:
     """Own the sole ClearML task and its terminal status for one CLI invocation."""
     if _is_worker():
         yield None
@@ -772,7 +772,7 @@ def _task_owner(
     config_resolver: Callable[[Any], Any] | None,
     owns_signal: bool,
     previous_sigterm: Any,
-) -> Iterator[_InvocationState]:
+) -> Generator[_InvocationState, None, None]:
     """Register terminal handling before task creation diagnostics can interrupt."""
     # Partially initialized SDK tasks can lack a name during failure cleanup.
     task_name = human_text(str(getattr(task, "name", None) or resolve_task_name(config, stage)))

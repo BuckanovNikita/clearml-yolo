@@ -23,7 +23,7 @@ import os
 import re
 import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -322,7 +322,7 @@ def trace_operation(
     *,
     context: Mapping[str, object] | None = None,
     cleanup: bool = False,
-) -> Iterator[None]:
+) -> Generator[None, None, None]:
     """Measure a boundary; cleanup spans defer sink interruptions until cleanup runs."""
     if not _enabled():
         yield
@@ -361,7 +361,7 @@ def trace_operation(
 
 
 @contextmanager
-def trace_task(task_id: str) -> Iterator[None]:
+def trace_task(task_id: str) -> Generator[None, None, None]:
     """Bind the invocation-owned task in this context and explicitly copied contexts."""
     if not _enabled():
         yield

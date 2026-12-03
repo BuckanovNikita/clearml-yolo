@@ -1,6 +1,6 @@
 """Agent-recorded bare entrypoints restore detached settings before execution setup."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
@@ -43,7 +43,7 @@ def test_bare_agent_restores_before_required_inputs_and_runtime(
     monkeypatch.setattr(common, "_builtin_defaults", lambda *args: {})
 
     @contextmanager
-    def owner(*args: Any, **kwargs: Any) -> Iterator[Any]:
+    def owner(*args: Any, **kwargs: Any) -> Generator[Any, None, None]:
         assert kwargs["remote_replay"] is snapshot
         events.append("owner")
         task = SimpleNamespace(id="agent-task", running_locally=lambda: False)
@@ -55,7 +55,7 @@ def test_bare_agent_restores_before_required_inputs_and_runtime(
             session._ACTIVE_INVOCATION.reset(token)
 
     @contextmanager
-    def selected_runtime(value: str) -> Iterator[None]:
+    def selected_runtime(value: str) -> Generator[None, None, None]:
         events.append(value)
         yield
 

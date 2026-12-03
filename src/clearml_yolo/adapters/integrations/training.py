@@ -10,7 +10,7 @@ only once a completed result exists. Native detector training reuses
 ``training_publication`` for the same boundary.
 """
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -121,7 +121,7 @@ def training_population_counts(ground_truth: Path) -> dict[str, int] | None:
 
 
 @contextmanager
-def training_publication(task: object) -> Iterator[None]:
+def training_publication(task: object) -> Generator[None, None, None]:
     """Keep failed post-training publication visible without discarding trained weights."""
     try:
         yield

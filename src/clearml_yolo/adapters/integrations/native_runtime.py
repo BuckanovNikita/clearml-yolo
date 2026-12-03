@@ -1,7 +1,7 @@
 """Scope Ultralytics' native ClearML callbacks to the invocation owner."""
 
 import os
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
@@ -156,7 +156,7 @@ def _completed_training_publication(callback: Callable[[Any], None]) -> Callable
 
 
 @contextmanager
-def final_training_evaluation() -> Iterator[None]:
+def final_training_evaluation() -> Generator[None, None, None]:
     """Identify final validation callbacks separately from ordinary epoch callbacks."""
     token = _FINAL_EVALUATION.set(True)
     try:
@@ -260,7 +260,7 @@ class _CallbackTasks:
 
 
 @contextmanager
-def replayed_scalars(journaled: bool) -> Iterator[None]:
+def replayed_scalars(journaled: bool) -> Generator[None, None, None]:
     """Native replay retains previews/single values without duplicating worker scalars."""
     token = _REPLAYED_SCALARS.set(journaled)
     try:
@@ -270,7 +270,7 @@ def replayed_scalars(journaled: bool) -> Iterator[None]:
 
 
 @contextmanager
-def _scalar_callback_scope() -> Iterator[None]:
+def _scalar_callback_scope() -> Generator[None, None, None]:
     token = _SCALAR_CALLBACK.set(True)
     try:
         yield
@@ -279,7 +279,7 @@ def _scalar_callback_scope() -> Iterator[None]:
 
 
 @contextmanager
-def _sanitized_callback_scope() -> Iterator[None]:
+def _sanitized_callback_scope() -> Generator[None, None, None]:
     token = _SANITIZED_CALLBACK.set(True)
     try:
         yield
@@ -306,7 +306,7 @@ def _restore_attribute(target: Any, name: str, existed: bool, value: Any) -> Non
 
 
 @contextmanager
-def detector_runtime() -> Iterator[None]:
+def detector_runtime() -> Generator[None, None, None]:
     """Initialize Torch before owner tracking starts package discovery."""
     with runtime_environment():
         initialize_filesystem()
@@ -316,14 +316,14 @@ def detector_runtime() -> Iterator[None]:
 
 
 @contextmanager
-def native_runtime() -> Iterator[None]:
+def native_runtime() -> Generator[None, None, None]:
     """Scope in-memory callbacks without changing native storage or user settings."""
     with runtime_environment(), _configured_native_runtime():
         yield
 
 
 @contextmanager
-def _configured_native_runtime() -> Iterator[None]:
+def _configured_native_runtime() -> Generator[None, None, None]:
     """Enable native callbacks only for the owner and restore every modified global."""
     with trace_operation("native.runtime.import"):
         initialize_filesystem()

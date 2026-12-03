@@ -1,6 +1,6 @@
 """Safe diagnostic output retains actionable evidence without exception payload leaks."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import override
 
@@ -15,7 +15,7 @@ from clearml_yolo.adapters.observability.diagnostics import (
 
 
 @contextmanager
-def captured(level: str) -> Iterator[list[str]]:
+def captured(level: str) -> Generator[list[str], None, None]:
     messages: list[str] = []
     handle = logger.add(lambda message: messages.append(str(message)), level=level, format="{message}")
     try:

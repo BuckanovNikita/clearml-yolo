@@ -18,7 +18,7 @@ retained rather than inferring that every consumer has finished.
 import json
 import os
 import shutil
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from contextvars import copy_context
 from functools import partial
@@ -225,7 +225,7 @@ class _ReplayTrainer:
 
 
 @contextmanager
-def _recorded_model_info(values: dict[str, Any] | None) -> Iterator[None]:
+def _recorded_model_info(values: dict[str, Any] | None) -> Generator[None, None, None]:
     if values is None:
         yield
         return
@@ -463,7 +463,7 @@ class NativeDDPRelay:
 
 
 @contextmanager
-def native_ddp_relay(task: Any, model: Any) -> Iterator[NativeDDPRelay]:
+def native_ddp_relay(task: Any, model: Any) -> Generator[NativeDDPRelay, None, None]:
     """Yield replay storage that callers keep through native model finalization and flush."""
     directory = mkdtemp(prefix="cy-native-ddp-", dir=temporary_root())
     # Callback uploads can outlive training, and failure may leave a worker active.

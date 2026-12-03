@@ -15,7 +15,7 @@ import os
 import signal
 import tempfile
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -73,7 +73,7 @@ def invocation_temporary_root() -> Path | None:
 
 
 @contextmanager
-def runtime_environment() -> Iterator[Path]:
+def runtime_environment() -> Generator[Path, None, None]:
     """Provide explicit project scratch, retaining it after every exit outcome.
 
     Nested calls reuse the current process's arena. Spawned processes receive a

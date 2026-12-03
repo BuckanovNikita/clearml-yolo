@@ -240,7 +240,7 @@ def test_persistent_cleanup_failure_remains_visible_after_peer_completion(
             raise ValueError("original caller failure")
 
     monkeypatch.setattr(LinuxProcessTree, "terminate", fail_selected)
-    with pytest.raises(ExceptionGroup, match="Independent worker cleanup failed") as failed:
+    with pytest.raises(ExceptionGroup, match="Independent worker cleanup failed") as failed:  # noqa: ASYNC401 - asserts the group object and its members
         run()
     assert observed[0].cleanup_complete is False
     assert observed[1].cleanup_complete is True

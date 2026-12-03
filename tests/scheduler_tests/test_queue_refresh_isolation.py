@@ -2,6 +2,7 @@
 
 import os
 import sys
+from collections.abc import Generator
 from pathlib import Path
 
 import pytest
@@ -200,7 +201,6 @@ def test_publication_failure_is_not_a_private_refresh_warning(tmp_path: Path, mo
 def test_coordination_failure_during_snapshot_read_remains_queue_wide(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from collections.abc import Iterator
     from contextlib import contextmanager
 
     service, store, _ = _service(tmp_path)
@@ -209,7 +209,7 @@ def test_coordination_failure_during_snapshot_read_remains_queue_wide(
     count = 0
 
     @contextmanager
-    def fail_second_transaction() -> Iterator[None]:
+    def fail_second_transaction() -> Generator[None, None, None]:
         nonlocal count
         count += 1
         if count == 2:

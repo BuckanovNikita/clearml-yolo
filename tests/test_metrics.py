@@ -1,6 +1,6 @@
 """Validation-only calibration and frozen split evaluation."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,7 +26,9 @@ from workflow_dependencies import patch_workflow
 
 
 @contextmanager
-def _metric_owner(monkeypatch: pytest.MonkeyPatch, workflow_dependencies: WorkflowDependencies) -> Iterator[FakeTask]:
+def _metric_owner(
+    monkeypatch: pytest.MonkeyPatch, workflow_dependencies: WorkflowDependencies
+) -> Generator[FakeTask, None, None]:
     from types import SimpleNamespace
 
     import clearml

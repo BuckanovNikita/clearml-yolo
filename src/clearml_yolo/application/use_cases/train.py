@@ -1,7 +1,7 @@
 """CSV-backed native training with one verified native best model."""
 
 __all__ = ["TrainResult"]
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -50,7 +50,7 @@ def _prepare_csv_dataset(
     dataset_cache_dir: str | Path | None,
     *,
     deps: WorkflowDependencies,
-) -> Iterator[tuple[PreparedDataset, dict[str, Any]]]:
+) -> Generator[tuple[PreparedDataset, dict[str, Any]], None, None]:
     reject_csv_resume(settings)
     project = deps.storage.resolve(Path(settings["project"]))
     output = deps.storage.resolve(project / str(settings["name"]))

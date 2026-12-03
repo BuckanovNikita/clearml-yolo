@@ -15,7 +15,7 @@ literal strings; visible text never contains task IDs, model IDs or digests.
 """
 
 import json
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from shutil import copymode
@@ -89,7 +89,7 @@ def _original(content: bytes) -> bytes:
 
 
 @contextmanager
-def deannotated_workbook(path: str | Path) -> Iterator[Path]:
+def deannotated_workbook(path: str | Path) -> Generator[Path, None, None]:
     """Yield the original layout; reject edits that would make original metrics stale."""
     source = Path(path)
     content = source.read_bytes()

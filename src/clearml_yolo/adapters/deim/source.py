@@ -8,7 +8,7 @@ import importlib.util
 import shutil
 import subprocess
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from types import CodeType, ModuleType
@@ -28,7 +28,7 @@ def _coco_modules() -> dict[str, ModuleType]:
 
 
 @contextmanager
-def _preserve_coco_modules() -> Iterator[None]:
+def _preserve_coco_modules() -> Generator[None, None, None]:
     original = _coco_modules()
     try:
         yield
@@ -39,7 +39,7 @@ def _preserve_coco_modules() -> Iterator[None]:
 
 
 @contextmanager
-def native_coco_modules() -> Iterator[None]:
+def native_coco_modules() -> Generator[None, None, None]:
     """Keep native fast COCO dataset construction local to sequential DEIM execution.
 
     Torchvision delays its COCO import until dataset construction. The constructed

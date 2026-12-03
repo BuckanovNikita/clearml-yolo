@@ -3,7 +3,7 @@
 import os
 import socket
 import sys
-from collections.abc import Iterator
+from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -22,11 +22,11 @@ def test_supervised_success_does_not_enter_native_cleanup(monkeypatch: pytest.Mo
     outcomes: list[str] = []
 
     @contextmanager
-    def runtime() -> Iterator[None]:
+    def runtime() -> Generator[None, None, None]:
         yield
 
     @contextmanager
-    def invocation(*_args: Any, **_kwargs: Any) -> Iterator[Any]:
+    def invocation(*_args: Any, **_kwargs: Any) -> Generator[Any, None, None]:
         try:
             yield SimpleNamespace(running_locally=lambda: True)
         except BaseException:
@@ -36,7 +36,7 @@ def test_supervised_success_does_not_enter_native_cleanup(monkeypatch: pytest.Mo
             outcomes.append("completed")
 
     @contextmanager
-    def inaccessible_native_cleanup() -> Iterator[None]:
+    def inaccessible_native_cleanup() -> Generator[None, None, None]:
         from clearml_yolo.adapters.runtime.process_tree import UnverifiableProcessTreeError
 
         yield

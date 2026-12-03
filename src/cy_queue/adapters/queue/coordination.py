@@ -7,7 +7,7 @@ import re
 import stat
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from uuid import uuid4
@@ -182,7 +182,9 @@ def shared_descriptor(path: Path) -> int:
 
 
 @contextmanager
-def host_transaction(host_id: str, *, name: str = "nfs-transaction.lock", root: Path | None = None) -> Iterator[None]:
+def host_transaction(
+    host_id: str, *, name: str = "nfs-transaction.lock", root: Path | None = None
+) -> Generator[None, None, None]:
     descriptor = shared_descriptor(host_directory(host_id, root) / name)
     deadline = time.monotonic() + 10
     acquired = False

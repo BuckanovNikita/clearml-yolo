@@ -3,7 +3,7 @@
 import argparse
 import inspect
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass
@@ -221,7 +221,7 @@ def _resolved(
 
 
 @contextmanager
-def _mandatory_settings() -> Iterator[None]:
+def _mandatory_settings() -> Generator[None, None, None]:
     """Name a missing mandatory CY setting in one user-facing line instead of a traceback."""
     try:
         yield

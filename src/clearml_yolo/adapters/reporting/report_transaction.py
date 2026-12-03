@@ -1,6 +1,6 @@
 """Publish fully annotated workbook pairs through the reporting producer."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from shutil import copyfile
@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 
 @contextmanager
-def staged_reports(dev: Path, business: Path, inputs: Sequence[Path]) -> Iterator[tuple[Path, Path]]:
+def staged_reports(dev: Path, business: Path, inputs: Sequence[Path]) -> Generator[tuple[Path, Path], None, None]:
     """Publish two reports at destinations already validated by the caller's storage port."""
     from report_generator.v2 import staged_outputs
 

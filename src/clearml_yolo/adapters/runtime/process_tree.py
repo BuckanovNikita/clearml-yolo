@@ -25,7 +25,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
@@ -508,7 +508,7 @@ class SubreaperProcessTree(ScopedProcessTree):
 
 
 @contextmanager
-def defer_interruptions() -> Iterator[None]:
+def defer_interruptions() -> Generator[None, None, None]:
     """Finish bounded cleanup before delivering SIGINT/SIGTERM to prior handlers."""
     if threading.current_thread() is not threading.main_thread():
         yield
@@ -690,7 +690,7 @@ class _NativeProcessTree(ScopedProcessTree):
 
 
 @contextmanager
-def _collect_scope_failure(failures: list[BaseException]) -> Iterator[None]:
+def _collect_scope_failure(failures: list[BaseException]) -> Generator[None, None, None]:
     """At the cleanup boundary, retain failures while attempting every release."""
     try:
         yield
@@ -719,7 +719,7 @@ def _restore_native_scope(
 
 
 @contextmanager
-def native_descendant_scope() -> Iterator[None]:
+def native_descendant_scope() -> Generator[None, None, None]:
     """Own new native descendants without signalling the caller or old helpers.
 
     Ancestry plus subreaper adoption covers fork-only children without relying on

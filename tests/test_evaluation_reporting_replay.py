@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
@@ -263,7 +263,7 @@ def test_pipeline_and_manifest_report_share_the_scientific_evidence(
     events: list[tuple[str, str | None]] = []
 
     @contextmanager
-    def progress(_label: str, **_options: Any) -> Iterator[Callable[[str | None], None]]:
+    def progress(_label: str, **_options: Any) -> Generator[Callable[[str | None], None], None, None]:
         yield lambda label: events.append(("class", label))
 
     def observe(level: str, message: str, *_args: Any) -> None:

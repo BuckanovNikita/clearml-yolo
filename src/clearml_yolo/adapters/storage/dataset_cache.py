@@ -15,7 +15,7 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
@@ -383,7 +383,7 @@ def cached_dataset(
     cache_dir: str | Path | None = None,
     dataset_format: DatasetFormat = "ndjson",
     required_splits: tuple[str, ...] = ("train", "val"),
-) -> Iterator[PreparedDataset]:
+) -> Generator[PreparedDataset, None, None]:
     """Yield one reusable prepared dataset while holding its native-consumer lock."""
     if dataset_format not in {"ndjson", "flat", "coco"}:
         raise ValueError("dataset_format must be one of: ndjson, flat, coco")

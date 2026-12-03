@@ -17,7 +17,7 @@ Changing the token bytes, socket type or variable names breaks installed supervi
 
 import os
 import socket
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -30,7 +30,7 @@ _CHANNEL: ContextVar[tuple[int, socket.socket] | None] = ContextVar("execution_l
 
 
 @contextmanager
-def execution_lifecycle() -> Iterator[bool]:
+def execution_lifecycle() -> Generator[bool, None, None]:
     """Own the inherited channel through finalization, without exposing scheduling.
 
     The launch gate supplies the original PID across exec. Forked model workers
