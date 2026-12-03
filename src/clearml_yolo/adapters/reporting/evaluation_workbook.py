@@ -12,7 +12,7 @@ missing file or a different plot inventory fails the split.
 """
 
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pandas as pd
 from report_generator.v2 import write_candidate_workbook as write_candidate
@@ -102,4 +102,4 @@ def write_evaluation_workbook(
         annotate_workbook(path, {"model": evaluated.model_identity}, links=None if links is None else {"model": links})
     else:
         humanize_workbook(path)
-    return cast(dict[str, Path], tables)
+    return tables

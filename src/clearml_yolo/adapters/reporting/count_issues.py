@@ -3,10 +3,11 @@
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 import pandas as pd
 from report_generator.v2 import CountPartition as SharedPartition
+from report_generator.v2 import MetricsTable
 from report_generator.v2 import TrainingCountIssue as SharedIssue
 from report_generator.v2 import apply_training_counts as write_training_counts
 from report_generator.v2 import partition_counts as partition_table
@@ -47,30 +48,25 @@ class ReportTable(Protocol):
     def source_path(self) -> Path | None: ...
 
 
-class _IssueFields(Protocol):
-    model: str
-    class_name: object
-    field: object
-    reason: str
-
-
 @dataclass(frozen=True)
 class CountPartition:
     """Historical CY result for count eligibility and visible issue evidence."""
 
-    table: ReportTable
+    table: MetricsTable
     unknown: pd.DataFrame
     issues: tuple[TrainingCountIssue, ...]
 
 
-def training_count_issues(issues: Iterable[_IssueFields]) -> tuple[TrainingCountIssue, ...]:
+def training_count_issues(issues: Iterable[SharedIssue]) -> tuple[TrainingCountIssue, ...]:
     return tuple(
         TrainingCountIssue(issue.model, str(issue.class_name), str(issue.field), issue.reason) for issue in issues
     )
 
 
 def partition_counts(table: ReportTable, model: str) -> CountPartition:
-    partition = partition_table(table, model)
+    # Historical callers may pass duck-typed tables with raw labels that MetricsTable would reject.
+    # Upstream reads only frame, source_name and source_path, and validates eligible rows itself.
+    partition = partition_table(cast(MetricsTable, table), model)
     return CountPartition(partition.table, partition.unknown, training_count_issues(partition.issues))
 
 

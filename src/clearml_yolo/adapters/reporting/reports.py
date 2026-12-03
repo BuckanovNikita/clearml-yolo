@@ -65,12 +65,11 @@ def build_reports_from_tables(
     return issues
 
 
-def _dashboard_table(dashboard: ReportDashboard) -> ReportTable:
+def _dashboard_table(dashboard: ReportDashboard) -> MetricsTable:
     labels = dashboard.frame.index
     classes = [isinstance(label, str) and bool(label.strip()) and label != "Среднее" for label in labels]
     frame = dashboard.frame.loc[classes].rename_axis("Класс").reset_index()
-    table: ReportTable = MetricsTable(frame, dashboard.path.name, dashboard.path)
-    return table
+    return MetricsTable(frame, dashboard.path.name, dashboard.path)
 
 
 def render_dashboards(
@@ -86,8 +85,8 @@ def render_dashboards(
 
 
 def _render_pair(
-    candidate: ReportTable | Path,
-    baseline: ReportTable | Path,
+    candidate: MetricsTable | Path,
+    baseline: MetricsTable | Path,
     dev_path: Path,
     business_path: Path,
     config_path: str | Path | None,

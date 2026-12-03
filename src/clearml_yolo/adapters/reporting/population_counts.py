@@ -14,10 +14,7 @@ from clearml_yolo.core.identity import ModelIdentity
 __all__ = ["DATASET_COUNTS_SHEET", "annotate_population_counts", "population_evidence"]
 
 
-# The released reporting package has no py.typed marker.
-def population_evidence(  # type: ignore[no-any-unimported]
-    identity: ModelIdentity | None, counts: dict[str, dict[str, int]] | None
-) -> PopulationEvidence:
+def population_evidence(identity: ModelIdentity | None, counts: dict[str, dict[str, int]] | None) -> PopulationEvidence:
     return PopulationEvidence(
         model_name=identity.model_name if identity else None,
         training_task_id=identity.training_task_id if identity else None,

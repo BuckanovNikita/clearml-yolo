@@ -685,7 +685,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.10.0" },
     { name = "pytorch-lightning", specifier = "==2.6.6" },
     { name = "pyyaml", specifier = ">=6.0.2" },
-    { name = "report-generator", git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.5.0" },
+    { name = "report-generator", git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.6.0" },
     { name = "requests", specifier = ">=2.32.4" },
     { name = "rfdetr", extras = ["train"], specifier = "==1.11.2" },
     { name = "ruamel-yaml", specifier = ">=0.18.0,<0.19" },
@@ -3739,8 +3739,8 @@ wheels = [
 
 [[package]]
 name = "report-generator"
-version = "0.5.0"
-source = { git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.5.0#3c4e5e6134438ad702725bbcf4b7c098fa78d567" }
+version = "0.6.0"
+source = { git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.6.0#80f7e49090e7bf5fe9194f33d2c7f0ba8bc28e7f" }
 dependencies = [
     { name = "click" },
     { name = "openpyxl" },

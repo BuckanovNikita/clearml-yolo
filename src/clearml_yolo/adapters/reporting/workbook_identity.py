@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from shutil import copymode
 from tempfile import TemporaryDirectory
-from typing import Any, cast
+from typing import Any
 from xml.etree import ElementTree as ET
 
 import pandas as pd
@@ -52,7 +52,7 @@ _DISPLAY_FORMAT = MetadataFormat(
 
 
 def _metadata(content: bytes) -> ET.Element | None:
-    return cast(ET.Element | None, read_metadata(content, _FORMAT, _model_metadata))
+    return read_metadata(content, _FORMAT, _model_metadata)
 
 
 def _model_metadata(root: ET.Element) -> dict[str, ModelIdentity]:
@@ -85,7 +85,7 @@ def workbook_identities(path: str | Path) -> dict[str, ModelIdentity]:
 
 
 def _original(content: bytes) -> bytes:
-    return cast(bytes, original_workbook_layers(content, METADATA_LAYERS))
+    return original_workbook_layers(content, METADATA_LAYERS)
 
 
 @contextmanager

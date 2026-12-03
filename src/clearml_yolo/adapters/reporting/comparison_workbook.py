@@ -1,7 +1,6 @@
 """Render the application's paired comparison using shared workbook mechanics."""
 
 from pathlib import Path
-from typing import cast
 
 import pandas as pd
 from loguru import logger
@@ -54,7 +53,7 @@ def write_comparison_workbook(
     path = write_path(path)
     for title in ("excluded", "methodology"):
         write_path(path.with_name(f"{path.stem}_{title}.csv"))
-    tables = cast(dict[str, Path], write_shared_workbook(rows, excluded, methodology, path))
+    tables = write_shared_workbook(rows, excluded, methodology, path)
     humanize_workbook(path)
     logger.info(
         "Comparison workbook: {} ({} classes, {} excluded)",
