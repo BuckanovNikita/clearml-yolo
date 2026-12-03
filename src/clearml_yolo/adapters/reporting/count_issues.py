@@ -65,7 +65,7 @@ def training_count_issues(issues: Iterable[SharedIssue]) -> tuple[TrainingCountI
 
 def partition_counts(table: ReportTable, model: str) -> CountPartition:
     # Historical callers may pass duck-typed tables with raw labels that MetricsTable would reject.
-    # partition_counts reads only ``frame`` and returns a validated MetricsTable for eligible rows.
+    # Upstream reads only frame, source_name and source_path, and validates eligible rows itself.
     partition = partition_table(cast(MetricsTable, table), model)
     return CountPartition(partition.table, partition.unknown, training_count_issues(partition.issues))
 
