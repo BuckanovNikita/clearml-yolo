@@ -663,7 +663,7 @@ requires-dist = [
     { name = "clearml", specifier = ">=2.1.6" },
     { name = "cloudpickle", specifier = ">=3.1.1" },
     { name = "detection-dataset-contract", specifier = "==1.0.0" },
-    { name = "digital-metrics", git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.10.0" },
+    { name = "digital-metrics", git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.11.0" },
     { name = "faster-coco-eval", specifier = "==1.8.0" },
     { name = "fiftyone", specifier = ">=1.22.0,<2" },
     { name = "filelock", specifier = ">=3.32.0" },
@@ -1043,8 +1043,8 @@ wheels = [
 
 [[package]]
 name = "digital-metrics"
-version = "0.10.0"
-source = { git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.10.0#9a8cd94191b72cb0b8c8391af54b9fbfb977e944" }
+version = "0.11.0"
+source = { git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.11.0#50c40acd5fde718695234c0bc37a48b4e8d18771" }
 dependencies = [
     { name = "loguru" },
     { name = "matplotlib" },
