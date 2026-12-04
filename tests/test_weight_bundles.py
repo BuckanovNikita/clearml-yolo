@@ -49,7 +49,7 @@ def fixture_bundle(
             archive.addfile(entry)
     manifest = BundleManifest(
         schema_version=1,
-        repository="BuckanovNikita/clearml-yolo",
+        repository="sv-vibe/clearml-yolo",
         release_tag="weights-2026-10-29",
         archives=(BundleArchive(name=path.name, size=path.stat().st_size, sha256=digest(path.read_bytes())),),
         assets=(
@@ -157,7 +157,7 @@ def test_proxy_failure_recovers_at_original(tmp_path: Path, monkeypatch: pytest.
     monkeypatch.setattr(bundles, "download", download)
     bundles.seed_bundle_asset(spec, manifest)
     assert len(attempts) == 3
-    assert "github.com/BuckanovNikita/clearml-yolo/releases/download/weights-" in attempts[-1]
+    assert "github.com/sv-vibe/clearml-yolo/releases/download/weights-" in attempts[-1]
     assert asset_destination(spec).read_bytes() == WEIGHT
 
 
@@ -268,7 +268,7 @@ def test_mirror_repairs_native_zip_with_invalid_central_directory(
     bundles.seed_bundle_asset(spec, manifest)
     assert native.read_bytes() == WEIGHT
     assert len(transfers) == 1
-    assert "github.com/BuckanovNikita/clearml-yolo/releases/download/" in transfers[0]
+    assert "github.com/sv-vibe/clearml-yolo/releases/download/" in transfers[0]
 
 
 def test_concurrent_native_publication_is_preserved_under_destination_lock(

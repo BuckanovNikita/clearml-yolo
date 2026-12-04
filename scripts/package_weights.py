@@ -266,7 +266,7 @@ def package_catalogue(
                 assets.extend(item.asset.model_copy(update={"archive": name}) for item in group)
         manifest = BundleManifest(
             schema_version=1,
-            repository="BuckanovNikita/clearml-yolo",
+            repository="sv-vibe/clearml-yolo",
             release_tag=tag,
             archives=tuple(archives),
             assets=tuple(sorted(assets, key=lambda item: item.identity)),

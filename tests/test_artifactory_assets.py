@@ -98,7 +98,7 @@ def _bundle() -> tuple[AssetSpec, BundleManifest, bytes]:
     payload = stream.getvalue()
     manifest = BundleManifest(
         schema_version=1,
-        repository="BuckanovNikita/clearml-yolo",
+        repository="sv-vibe/clearml-yolo",
         release_tag="weights-2026-10-29",
         archives=(BundleArchive(name="weights.tar", size=len(payload), sha256=hashlib.sha256(payload).hexdigest()),),
         assets=(
@@ -122,7 +122,7 @@ def _bundle() -> tuple[AssetSpec, BundleManifest, bytes]:
 
 
 def _own_path() -> str:
-    return "/BuckanovNikita/clearml-yolo/releases/download/weights-2026-10-29/weights.tar"
+    return "/sv-vibe/clearml-yolo/releases/download/weights-2026-10-29/weights.tar"
 
 
 def test_own_bundle_uses_prefixed_ghr_and_netrc_without_hub_token(
@@ -296,7 +296,7 @@ def test_manual_failure_prints_static_setup_and_retry_only_when_needed(
         assert "CY_WEIGHTS_DOWNLOAD_TIMEOUT=3600" in output
         assert output.endswith(
             "Retry: cy-download-weights\n"
-            "Details: https://github.com/BuckanovNikita/clearml-yolo/blob/master/"
+            "Details: https://github.com/sv-vibe/clearml-yolo/blob/master/"
             "docs/commands/cy-download-weights.md\n"
         )
         assert "pinned release only" in output
