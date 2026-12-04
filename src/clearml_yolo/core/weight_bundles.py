@@ -100,7 +100,7 @@ class BundleAsset(BundleRecord):
 
 class BundleManifest(BundleRecord):
     schema_version: Literal[1]
-    repository: Literal["BuckanovNikita/clearml-yolo"]
+    repository: Literal["sv-vibe/clearml-yolo"]
     release_tag: str
     archives: tuple[BundleArchive, ...]
     assets: tuple[BundleAsset, ...]
