@@ -8,7 +8,7 @@
 | --- | --- |
 | Имя пакета | `clearml-yolo` |
 | Python | `>=3.12.13,<3.14` |
-| Исходный код | `https://github.com/BuckanovNikita/clearml-yolo` |
+| Исходный код | `https://github.com/sv-vibe/clearml-yolo` |
 
 Пакет ставит четырнадцать консольных команд:
 
@@ -37,11 +37,11 @@
 
 ### Как установить
 
-В публичном PyPI пакета `clearml-yolo` нет. Для установки по Git-ссылке нужен доступ по SSH на чтение `github.com/Wasilkas/digital-metrics` и `github.com/Wasilkas/report-generator`. Установщик получает из них релизы `v0.11.0` и `v0.6.0` соответственно. Подготовьте wheel приватного пакета `detection-dataset-contract==1.0.0` по инструкции ниже и укажите каталог с этим файлом в `--find-links`. В примере команда запускается из каталога, содержащего `external/wheelhouse/`.
+В публичном PyPI пакета `clearml-yolo` нет. Для установки по Git-ссылке нужен доступ по SSH на чтение `github.com/sv-vibe/digital-metrics` и `github.com/sv-vibe/report-generator`. Установщик получает из них релизы `v0.11.0` и `v0.6.0` соответственно. Подготовьте wheel приватного пакета `detection-dataset-contract==1.0.0` по инструкции ниже и укажите каталог с этим файлом в `--find-links`. В примере команда запускается из каталога, содержащего `external/wheelhouse/`.
 
 ```bash
 uv venv --python 3.12
-uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
+uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/sv-vibe/clearml-yolo"
 source .venv/bin/activate
 ```
 
@@ -51,7 +51,7 @@ source .venv/bin/activate
 
 Выполните команды из корня клона `clearml-yolo`.
 
-1. Войдите через `gh` с доступом на чтение приватного релиза `v1.0.0` репозитория `BuckanovNikita/detection-dataset-contract` либо положите оригинальный файл `detection_dataset_contract-1.0.0-py3-none-any.whl` из этого релиза в `external/wheelhouse/`. Подготовьте wheel для установки.
+1. Войдите через `gh` с доступом на чтение приватного релиза `v1.0.0` репозитория `sv-vibe/detection-dataset-contract` либо положите оригинальный файл `detection_dataset_contract-1.0.0-py3-none-any.whl` из этого релиза в `external/wheelhouse/`. Подготовьте wheel для установки.
 
    ```bash
    uvx --from go-task-bin task local-deps

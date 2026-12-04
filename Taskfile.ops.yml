@@ -22,7 +22,7 @@ tasks:
         if [ -f "external/wheelhouse/$asset" ]; then
           cp "external/wheelhouse/$asset" "$staging/$asset"
         else
-          gh release download v1.0.0 --repo BuckanovNikita/detection-dataset-contract --pattern "$asset" --dir "$staging"
+          gh release download v1.0.0 --repo sv-vibe/detection-dataset-contract --pattern "$asset" --dir "$staging"
         fi
         (cd "$staging" && echo "8053e2c8766051a8984f33e9228442464034bc4885530907b20c57e9a53089aa  $asset" | sha256sum -c -)
         mv "$staging/$asset" external/wheelhouse/
