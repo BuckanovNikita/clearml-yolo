@@ -663,7 +663,7 @@ requires-dist = [
     { name = "clearml", specifier = ">=2.1.6" },
     { name = "cloudpickle", specifier = ">=3.1.1" },
     { name = "detection-dataset-contract", specifier = "==1.0.0" },
-    { name = "digital-metrics", git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.11.0" },
+    { name = "digital-metrics", git = "ssh://git@github.com/sv-vibe/digital-metrics.git?rev=v0.11.0" },
     { name = "faster-coco-eval", specifier = "==1.8.0" },
     { name = "fiftyone", specifier = ">=1.22.0,<2" },
     { name = "filelock", specifier = ">=3.32.0" },
@@ -685,7 +685,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.10.0" },
     { name = "pytorch-lightning", specifier = "==2.6.6" },
     { name = "pyyaml", specifier = ">=6.0.2" },
-    { name = "report-generator", git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.6.0" },
+    { name = "report-generator", git = "ssh://git@github.com/sv-vibe/report-generator.git?rev=v0.6.0" },
     { name = "requests", specifier = ">=2.32.4" },
     { name = "rfdetr", extras = ["train"], specifier = "==1.11.2" },
     { name = "ruamel-yaml", specifier = ">=0.18.0,<0.19" },
@@ -1044,7 +1044,7 @@ wheels = [
 [[package]]
 name = "digital-metrics"
 version = "0.11.0"
-source = { git = "ssh://git@github.com/Wasilkas/digital-metrics.git?rev=v0.11.0#50c40acd5fde718695234c0bc37a48b4e8d18771" }
+source = { git = "ssh://git@github.com/sv-vibe/digital-metrics.git?rev=v0.11.0#50c40acd5fde718695234c0bc37a48b4e8d18771" }
 dependencies = [
     { name = "loguru" },
     { name = "matplotlib" },
@@ -3740,7 +3740,7 @@ wheels = [
 [[package]]
 name = "report-generator"
 version = "0.6.0"
-source = { git = "ssh://git@github.com/Wasilkas/report-generator.git?rev=v0.6.0#80f7e49090e7bf5fe9194f33d2c7f0ba8bc28e7f" }
+source = { git = "ssh://git@github.com/sv-vibe/report-generator.git?rev=v0.6.0#80f7e49090e7bf5fe9194f33d2c7f0ba8bc28e7f" }
 dependencies = [
     { name = "click" },
     { name = "openpyxl" },

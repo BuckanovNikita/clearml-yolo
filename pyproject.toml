@@ -36,8 +36,8 @@ dependencies = [
     "scipy>=1.14.1",
     "openpyxl>=3.1.5",
     "tqdm>=4.66.0",
-    "digital-metrics @ git+ssh://git@github.com/Wasilkas/digital-metrics.git@v0.11.0",
-    "report-generator @ git+ssh://git@github.com/Wasilkas/report-generator.git@v0.6.0",
+    "digital-metrics @ git+ssh://git@github.com/sv-vibe/digital-metrics.git@v0.11.0",
+    "report-generator @ git+ssh://git@github.com/sv-vibe/report-generator.git@v0.6.0",
     "ruamel-yaml>=0.18.0,<0.19",
     # Every supported runtime capability is part of the standard installation.
     "calflops>=0.3.2",

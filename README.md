@@ -29,7 +29,7 @@ clearml-yolo (CY) — набор консольных команд для обу
 
 ```bash
 uv venv --python 3.12
-uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/BuckanovNikita/clearml-yolo"
+uv pip install --find-links external/wheelhouse "torch-hungarian==0.1.0rc0" "clearml-yolo @ git+https://github.com/sv-vibe/clearml-yolo"
 source .venv/bin/activate
 ```
 

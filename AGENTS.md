@@ -3,7 +3,7 @@
 ## Start and deliver
 
 - Fetch remote refs. Report worktree, branch and relation to local and remote default branches. Inspect working and staged changes. Preserve local overrides. Stage task-owned hunks and inspect the staged diff.
-- Search open and closed GitHub issues in `BuckanovNikita/clearml-yolo` before filing one. Each change has an issue, a task branch on the existing SSH remote and a PR. Use one open stage label. Start current work in `stage: In Progress`, then move it to `stage: In Review`.
+- Search open and closed GitHub issues in `sv-vibe/clearml-yolo` before filing one. Each change has an issue, a task branch on the existing SSH remote and a PR. Use one open stage label. Start current work in `stage: In Progress`, then move it to `stage: In Review`.
 - For triage use `stage: Triage`, for missing information `stage: Backlog`, for agent-ready work `stage: Todo`, and for human implementation `stage: Triage` plus `ready-for-human`. Remove that extra label when the role changes. Use `bug` or `enhancement` for category. Explain a wontfix decision, apply `wontfix` and close as not planned. For duplicates, link the canonical issue and close as not planned. Imported SIP identifiers support historical search.
 - Record dependencies as GitHub blocked-by relations or qualified issue URLs. Verify a prerequisite on its base branch before starting dependent work. Replan if the prerequisite was canceled.
 - Split large changes among independent agents with explicit write ownership and acceptance evidence. Delegates work directly. Record checks, SHAs, environment and outstanding gaps in the issue and PR. Split automated formatting from logic. Conventional local commits need no approval.

@@ -24,7 +24,7 @@ jobs:
       - name: Fetch the contract release
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          repository: BuckanovNikita/detection-dataset-contract
+          repository: sv-vibe/detection-dataset-contract
           ref: refs/tags/v1.0.0
           path: contract
           ssh-key: ${{ secrets.DATASET_CONTRACT_READ_KEY }}
@@ -53,10 +53,10 @@ jobs:
         # Keep the contract deploy key scoped to its checkout.
         env:
           GIT_CONFIG_COUNT: '2'
-          GIT_CONFIG_KEY_0: url.https://github.com/Wasilkas/digital-metrics.git.insteadOf
-          GIT_CONFIG_VALUE_0: ssh://git@github.com/Wasilkas/digital-metrics.git
-          GIT_CONFIG_KEY_1: url.https://github.com/Wasilkas/report-generator.git.insteadOf
-          GIT_CONFIG_VALUE_1: ssh://git@github.com/Wasilkas/report-generator.git
+          GIT_CONFIG_KEY_0: url.https://github.com/sv-vibe/digital-metrics.git.insteadOf
+          GIT_CONFIG_VALUE_0: ssh://git@github.com/sv-vibe/digital-metrics.git
+          GIT_CONFIG_KEY_1: url.https://github.com/sv-vibe/report-generator.git.insteadOf
+          GIT_CONFIG_VALUE_1: ssh://git@github.com/sv-vibe/report-generator.git
         run: |
           df -h . "$RUNNER_TEMP"
           uvx --from go-task-bin task --exit-code local-deps
